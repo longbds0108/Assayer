@@ -383,26 +383,67 @@ function sourceReq() {
 
 const gasPossible = () => S.cfg.gno && S.src.mode !== "path" && sourceReady();
 
-function renderAudit() {
-  view.innerHTML = `<div class="page split">
-    <div>
-      <h1>Test a realm before you deploy it</h1>
-      <p class="lead">Assayer reads your Gno code, flags logic bugs and costly state with the exact line, measures how gas grows as the state fills up,
-        and stamps the result. Publish it to the on-chain board so anyone can check it.</p>
-      <div style="margin-top:30px">${hallmarks({ overall: 64, security: 92, state: 61, cost: 11, quality: 89 }, false, true)}</div>
-      <p class="small" style="margin-top:10px">Example: the slowboard demo. Security is fine, but posts live in a slice, so cost collapses as the board grows.</p>
-    </div>
-    <div class="sheet">
-      <section class="step"><div class="step-head"><span class="step-no">1</span><h2>Choose the code</h2></div>
-        <div class="picker" role="tablist" aria-label="Source">
-          ${[["demo", "Examples"], ["files", "Your files"], ["path", "Deployed realm"]].map(([k, l]) => `<button role="tab" data-mode="${k}" aria-selected="${S.src.mode === k}">${l}</button>`).join("")}
-        </div><div id="srcBody"></div></section>
-      <section class="step"><div class="step-head"><span class="step-no">2</span><h2>Measure gas</h2><span class="small">optional</span></div><div id="gasBody"></div></section>
-      <section class="step"><div class="step-head"><span class="step-no">3</span><h2>Run</h2></div>
-        <div class="row"><button class="btn lg" id="run">Run audit</button><span class="small" id="runHint"></span></div>
-        <div id="runState"></div></section>
+// The hero shows Assayer at work on the slowboard example: its real marks,
+// findings and the line the worst one is pinned to. Every number is the
+// demo's measured output.
+const HERO_CODE = [
+  [54, "func TopAuthor() string {"],
+  [55, "\tbest, bestN := \"\", 0"],
+  [56, "\tfor _, p := range posts {"],
+  [57, "\t\tn := 0"],
+  [58, "\t\tfor _, q := range posts {"],
+  [59, "\t\t\tif q.Author == p.Author {"],
+  [60, "\t\t\t\tn++"],
+];
+
+function heroFrame() {
+  const items = [
+    ["high", "Nested loops over state", "board.gno:56", true],
+    ["high", "Slice state re-saved on every write", "board.gno:19"],
+    ["medium", "Render walks all the state", "board.gno:73"],
+    ["low", "String built with += in a loop", "board.gno:74"],
+  ];
+  return `<div class="app-frame enter-frame" role="img" aria-label="An Assayer report on the slowboard example: overall 64, the nested loop in TopAuthor pinned to line 56">
+    <div class="app-bar"><b>slowboard</b><span>gno.land/r/demo/slowboard</span><span class="spacer"></span><span>report</span></div>
+    <div class="app-body">
+      <div class="app-list">${hallmarks({ overall: 64, security: 92, state: 61, cost: 11, quality: 89 }, false, true)}
+        ${items.map(([sev, t, loc, on]) => `<div class="app-item${on ? " on" : ""}">${sevMark(sev)}<b>${t}</b><span>${loc}</span></div>`).join("")}</div>
+      <div class="app-code">${HERO_CODE.map(([n, l]) => `<div class="${n === 56 ? "hit" : ""}"><span>${n}</span><span>${esc(l.replace(/\t/g, "    "))}</span></div>`).join("")}
+        <p class="app-note"><b>AS-G04, confirmed by measurement.</b> TopAuthor grows O(n²): 1.48M more gas for each post. It stops fitting in a block after about 1,270 posts.</p></div>
     </div></div>`;
-  $$("[data-mode]").forEach((b) => (b.onclick = () => { S.src.mode = b.dataset.mode; renderAudit(); }));
+}
+
+function renderAudit() {
+  const enter = S.entered ? "" : "enter";
+  S.entered = true;
+  view.innerHTML = `
+    <section class="hero" aria-labelledby="hero-h">
+      <div class="${enter}">
+        <h1 id="hero-h">Pre-deploy audits for Gno realms</h1>
+        <p class="lead">Assayer reads a realm's code, pins each logic bug and costly piece of state to its line, measures gas as the state grows, and publishes the result on chain.</p>
+        <p class="fact">In the slowboard example, <b>TopAuthor</b> stops fitting in a block after about <b>1,270 posts</b>, because it loops over every post inside a loop over every post.</p>
+        <div class="actions"><button class="btn lg" id="toStart" type="button">Audit a realm</button><a class="btn line lg" href="#/board">See the board</a></div>
+      </div>
+      ${S.entered && !enter ? heroFrame().replace(" enter-frame", "") : heroFrame()}
+    </section>
+    <section class="start" id="start" aria-labelledby="start-h">
+      <div class="start-head">
+        <div><h2 id="start-h">Audit a realm</h2>
+          <p class="lead">Pick an example, add your own files, or read a deployed realm from the chain. Gas measurement runs the code locally with <code>gno test</code>; nothing is sent anywhere.</p></div>
+        <div class="sheet">
+          <section class="step"><div class="step-head"><span class="step-no">01</span><h3>Choose the code</h3></div>
+            <div class="picker" role="tablist" aria-label="Source">
+              ${[["demo", "Examples"], ["files", "Your files"], ["path", "Deployed realm"]].map(([k, l]) => `<button role="tab" data-mode="${k}" aria-selected="${S.src.mode === k}">${l}</button>`).join("")}
+            </div><div id="srcBody"></div></section>
+          <section class="step"><div class="step-head"><span class="step-no">02</span><h3>Measure gas</h3><span class="small">optional</span></div><div id="gasBody"></div></section>
+          <section class="step"><div class="step-head"><span class="step-no">03</span><h3>Run</h3></div>
+            <div class="row"><button class="btn lg" id="run">Run audit</button><span class="small" id="runHint"></span></div>
+            <div id="runState"></div></section>
+        </div>
+      </div>
+    </section>`;
+  $("#toStart").onclick = () => $("#start").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  $$("[data-mode]").forEach((b) => (b.onclick = () => { S.src.mode = b.dataset.mode; renderAudit(); $("#start").scrollIntoView(); }));
   renderSourceBody();
   renderGasBody();
   refreshRun();

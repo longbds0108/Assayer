@@ -255,6 +255,8 @@ Tests: `make test` runs the Go tests (golden rule test, fit, real offline bench 
 
 ## Acknowledgements
 
+The dApp's design follows the principles of [taste-skill](https://github.com/Leonxlnx/taste-skill) for a developer tool: its "Stone and blueprint" and "Night and sky blue" palettes, Geist type, sharp corners, the product's own UI as the hero, plain verb-and-object buttons, and its hover, press and entrance timings (no code from it is used).
+
 Techniques inspired by other Gnome Tavern entries: deterministic rule IDs, severity scoring, line-cited findings, explain cards, an importable rules package and agent mode ([RealmCheck](https://github.com/dunoil/realmcheck)); versioned on-chain reviews, category scores, "deterministic checks score, the LLM writes the verdict" and scheduled scans ([GnoSage](https://github.com/cezo484/gnosage)). No code was copied.
 
 ## License

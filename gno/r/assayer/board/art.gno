@@ -19,7 +19,7 @@ const (
 	passColor   = "#2c6e49"
 	warnColor   = "#8f6200"
 	failColor   = "#a3201b"
-	stampColor  = "#5a2d82"
+	stampColor  = "#2456d6"
 	displayFont = "Impact,Haettenschweiler,'Arial Narrow Bold','Arial Narrow',sans-serif"
 	textFont    = "Arial,Helvetica,sans-serif"
 
