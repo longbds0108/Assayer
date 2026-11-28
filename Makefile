@@ -22,8 +22,10 @@ demo: build
 	./bin/assayer audit demo/r/fastboard -config demo/bench/slowboard.json -out out/fastboard
 	-./bin/assayer diff out/slowboard/report.json out/fastboard/report.json
 
+# make chain ADENA=g1...   also premines 100,000 GNOT to your Adena address
 chain:
-	gnodev local gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board demo/r/slowboard demo/r/fastboard demo/r/leakyvault
+	gnodev local $(if $(ADENA),-add-account $(ADENA)=100000000000ugnot) \
+		gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board demo/r/slowboard demo/r/fastboard demo/r/leakyvault
 
 serve: build
 	./bin/assayer serve -dev-key test1

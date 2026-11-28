@@ -71,6 +71,27 @@ const rpcURL = (r) => (/^https?:\/\//.test(r) ? r : (r.endsWith(":443") ? "https
 const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const unb64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
 
+async function abci(net, path, data = "") {
+  const res = await fetch(rpcURL(net.rpc), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path, data: data ? b64(data) : "" } }),
+  });
+  const j = await res.json();
+  if (j.error) throw new Error(j.error.message);
+  const rb = j.result.response.ResponseBase;
+  if (rb.Error) throw new Error((rb.Log || "query failed").split("\n").find((l) => l.trim() && !l.startsWith("--=")) || "query failed");
+  return unb64(rb.Data || "");
+}
+
+// balance returns ugnot held by addr on net (bank/balances).
+async function balance(net, addr) {
+  const raw = (await abci(net, "bank/balances/" + addr)).replace(/"/g, "");
+  const m = raw.match(/(\d+)ugnot/);
+  return m ? Number(m[1]) : 0;
+}
+const gnot = (u) => (u / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " GNOT";
+const NEEDED = 3e6; // ~1 GNOT gas fee headroom + ~2 GNOT storage deposit for one Submit
+
 async function qrender(net, pkg, path) {
   const res = await fetch(rpcURL(net.rpc), {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -103,6 +124,7 @@ async function pingNet() {
 // ---------------------------------------------------------------- wallet (Adena)
 
 const adena = () => window.adena;
+const gnowebLink = (suffix) => S.net.gnoweb + S.net.board.replace(/^gno\.land/, "") + suffix;
 
 async function adenaCall(fn, ...args) {
   try { return await adena()[fn](...args); } catch (e) { return { status: "failure", message: e?.message || String(e) }; }
@@ -141,6 +163,49 @@ function renderWallet() {
     b.textContent = "Connect Adena";
     b.title = "";
   }
+}
+
+// fundingHTML explains how to get GNOT on the selected network.
+function fundingHTML(net) {
+  if (net.id === "local") {
+    return S.cfg.devKey
+      ? `<button class="btn ghost small" data-fund>Send 10,000 local GNOT from test1</button>`
+      : `<span class="faint">Restart gnodev with <code>-add-account ${esc(S.account?.address || "g1…")}=10000000000ugnot</code>, or start the server with <code>-dev-key test1</code>.</span>`;
+  }
+  if (net.faucet) return `<a class="btn ghost small" href="${esc(net.faucet)}" target="_blank" rel="noopener">Get testnet GNOT at the faucet</a>`;
+  return `<span class="faint">Mainnet has no faucet.</span>`;
+}
+
+function wireFunding(root, after) {
+  $$("[data-fund]", root).forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await api("fund-dev", { address: S.account.address, network: S.net.id });
+      toast("Sent 10,000 GNOT on gnodev");
+      after && after();
+    } catch (e) { toast(e.message, 5000); b.disabled = false; }
+  }));
+}
+
+async function walletModal() {
+  const a = S.account, net = S.net;
+  const m = openModal(`<div class="modal-in"><h2>Wallet</h2><p class="mono" style="word-break:break-all;margin:6px 0">${esc(a.address)}</p>
+    <div class="chips"><span class="chip">Adena on <b>${esc(a.chainId || "?")}</b></span><span class="chip">App on <b>${esc(net.chainId)}</b></span>
+      <span class="chip" id="balChip">balance …</span></div>
+    ${a.chainId && a.chainId !== net.chainId ? `<div class="warn" style="margin-top:12px">Adena is on another network.
+      <button class="btn ghost small" id="switchNet" style="margin-left:8px">Switch Adena to ${esc(net.chainId)}</button></div>` : ""}
+    <div class="opt"><b>Funds on ${esc(net.name)}</b><p class="faint" style="margin:4px 0 10px">A board submission pays gas (fee at least 1 ugnot per 1000 gas)
+      and locks a storage deposit of 100 ugnot per byte: plan for about 3 GNOT.</p><div id="fundBox">${fundingHTML(net)}</div></div>
+    ${net.gnoweb ? `<p class="faint" style="margin-top:12px">Browse this network on <a href="${esc(net.gnoweb)}" target="_blank" rel="noopener">${esc(net.gnoweb)}</a></p>` : ""}
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>Close</button></div></div>`);
+  const refresh = async () => {
+    try { $("#balChip", m).innerHTML = "balance <b>" + gnot(await balance(net, a.address)) + "</b>"; } catch { $("#balChip", m).textContent = "balance unavailable"; }
+  };
+  refresh();
+  wireFunding(m, () => setTimeout(refresh, 1500));
+  $("#switchNet", m)?.addEventListener("click", async () => {
+    try { await ensureNetwork(net); walletModal(); } catch (e) { toast(e.message, 5000); }
+  });
 }
 
 function installAdena() {
@@ -454,7 +519,7 @@ function renderSourceBody() {
       <label class="field"><span>Package path</span><input id="path" placeholder="gno.land/r/gnoland/blog" value="${esc(s.path)}"></label>
       <div class="chips" style="margin-top:10px">${(S.net.id === "local"
         ? ["gno.land/r/demo/slowboard", "gno.land/r/demo/leakyvault", "gno.land/r/assayer/board"]
-        : ["gno.land/r/gnoland/blog", "gno.land/r/gnoland/home"]).map((p) => `<button class="chip" data-p="${p}">${p}</button>`).join("")}</div>`;
+        : ["gno.land/r/gnoland/blog", "gno.land/r/gnoland/home", "gno.land/r/sys/users"]).map((p) => `<button class="chip" data-p="${p}">${p}</button>`).join("")}</div>`;
     $("#path").oninput = (e) => { s.path = e.target.value; refreshRun(); };
     $$("[data-p]", box).forEach((b) => (b.onclick = () => { s.path = b.dataset.p; $("#path").value = s.path; refreshRun(); }));
   }
@@ -637,7 +702,9 @@ async function submitDialog(rep) {
   let call;
   try { call = await api("submit-args", { report: rep, network: S.net.id }); } catch (e) {
     openModal(`<div class="modal-in"><h2>Can't submit yet</h2><p class="err">${esc(e.message)}</p>
-      ${S.net.id !== "local" ? `<p class="muted">Deploy the board with <code>scripts/deploy-onyx.sh</code> and start the server with <code>-onyx-board gno.land/r/&lt;you&gt;/board</code>.</p>` : ""}
+      ${S.net.id === "testnet" ? `<p class="muted">Deploy the board under your address (no name registration needed) with
+        <code>scripts/deploy-onyx.sh &lt;your-g1-address&gt; &lt;key&gt;</code>, then restart the server with <code>-testnet-board gno.land/r/&lt;your-g1-address&gt;/board</code>.</p>`
+        : S.net.id === "mainnet" ? `<p class="muted">Mainnet is audit-only here. Start the server with <code>-mainnet-board</code> once a board is deployed there.</p>` : ""}
       <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Close</button></div></div>`);
     return;
   }
@@ -659,7 +726,8 @@ async function submitDialog(rep) {
     let id = info.id;
     if (!id) { try { const h = await boardAPI(`pkg/${rep.pkgpath}?page=1&size=1`); id = h.items[0]?.id; } catch { /* board lag */ } }
     state.innerHTML = `<div class="banner ok"><b>On chain.</b><span>${info.hash ? `tx <code>${esc(short(info.hash, 10))}</code> · ` : ""}${info.height ? "height " + esc(info.height) + " · " : ""}
-      ${id ? `<a href="#/board/report/${esc(id)}">open report #${esc(id)}</a>` : `<a href="#/board">open the board</a>`}</span></div>`;
+      ${id ? `<a href="#/board/report/${esc(id)}">open report #${esc(id)}</a>` : `<a href="#/board">open the board</a>`}
+      ${id && S.net.gnoweb ? ` · <a href="${esc(gnowebLink(`:report/${id}`))}" target="_blank" rel="noopener">gnoweb</a>` : ""}</span></div>`;
     $$("a", state).forEach((a) => a.addEventListener("click", () => m.close()));
   };
   $("#copyCmd", m).onclick = () => navigator.clipboard.writeText(call.gnokey).then(() => toast("Copied"));
@@ -670,6 +738,18 @@ async function submitDialog(rep) {
       if (!adena()) { m.close(); openModal(installAdena()); return; }
       if (!S.account) await connectWallet();
       await ensureNetwork(S.net);
+      let bal = null;
+      for (let i = 0; i < 2 && bal === null; i++) {
+        try { bal = await balance(S.net, S.account.address); } catch { await new Promise((r) => setTimeout(r, 600)); }
+      }
+      if (bal !== null && bal < NEEDED) {
+        state.innerHTML = `<div class="warn">This account holds ${gnot(bal)} on ${esc(S.net.name)}; a submission needs about ${gnot(NEEDED)}.
+          <div style="margin-top:8px">${fundingHTML(S.net)}</div></div>`;
+        wireFunding(state, () => { state.innerHTML = `<div class="note">Funded. Press the button again to sign.</div>`; });
+        e.target.disabled = false;
+        return;
+      }
+      state.innerHTML = `<div class="row"><span class="spin"></span>Approve the transaction in Adena…</div>`;
       const res = await adenaCall("DoContract", {
         messages: [{ type: "/vm.m_call", value: { caller: S.account.address, send: "", pkg_path: call.pkg_path, func: call.func, args: call.args } }],
         memo: "assayer",
@@ -697,7 +777,8 @@ function boardDown(err) {
   return `<div class="card empty"><h2>Board not reachable</h2><p class="muted">${esc(err.message)}</p>
     <p class="faint">${S.net.id === "local"
       ? "Start gnodev with the board: <code>gnodev local gno/p/assayer/pager/v0 gno/r/assayer/board</code>"
-      : "Deploy it with <code>scripts/deploy-onyx.sh</code>, then restart the server with <code>-onyx-board</code>."}</p></div>`;
+      : S.net.id === "mainnet" ? "Mainnet is audit-only until a board is deployed there (<code>-mainnet-board</code>)."
+      : "Deploy it under your g1 address with <code>scripts/deploy-onyx.sh</code> (testnet GNOT from faucet.gno.land), then restart the server with <code>-testnet-board</code>."}</p></div>`;
 }
 
 async function renderBoard(page = 1) {
@@ -756,6 +837,7 @@ async function renderBoardReport(id) {
         ${files.length ? `<span class="chip" style="color:var(--ok)">✓ matches deployed source</span>` : ""}</div>
       ${catBlocks(b.scores)}
       <div class="row" style="margin-top:16px"><a class="btn ghost" href="#/board/pkg/${esc(b.pkgpath)}">Version history</a>
+        ${S.net.gnoweb ? `<a class="btn ghost" href="${esc(gnowebLink(`:report/${b.id}`))}" target="_blank" rel="noopener">On gnoweb ↗</a>` : ""}
         <button class="btn ghost" id="toDiff">Compare…</button></div></div></div>
     ${b.funcs.length ? `<h2 style="margin:26px 0 12px">Measured cost</h2><div class="card scroll"><table class="tbl"><thead><tr><th>Function</th><th>Complexity</th>
       <th class="num">Gas @ n</th><th class="num">Per extra item</th><th class="num">Storage Δ</th></tr></thead><tbody>
@@ -926,11 +1008,8 @@ async function init() {
   if (S.demos[1] && !S.src.demo) { S.src.demo = S.demos[1].name; S.bench = S.demos[1].bench || ""; }
   $("#walletBtn").onclick = async () => {
     try {
-      if (S.account) {
-        openModal(`<div class="modal-in"><h2>Wallet</h2><p class="mono" style="word-break:break-all">${esc(S.account.address)}</p>
-          <p class="muted">Adena network: <b>${esc(S.account.chainId || "?")}</b> · selected: <b>${esc(S.net.chainId)}</b></p>
-          <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Close</button></div></div>`);
-      } else { await connectWallet(); if (S.account) toast("Connected " + short(S.account.address, 8)); }
+      if (!S.account) { await connectWallet(); if (!S.account) return; toast("Connected " + short(S.account.address, 8)); }
+      walletModal();
     } catch (e) { toast(e.message, 4000); }
   };
   if (adena()) {

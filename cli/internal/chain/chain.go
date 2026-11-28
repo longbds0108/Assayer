@@ -20,13 +20,51 @@ import (
 	"time"
 )
 
-// Well-known endpoints.
+// Well-known endpoints (docs.gno.land/resources/gnoland-networks).
 const (
 	OnyxRPC     = "https://rpc.onyx.testnets.gno.land:443"
 	OnyxChainID = "onyx-1"
 	OnyxIndexer = "https://indexer.onyx.testnets.gno.land/graphql/query"
-	LocalRPC    = "127.0.0.1:26657"
+	// LatestTestnetRPC always points at the current testnet; its chain ID
+	// changes with each testnet, so read it from /status.
+	LatestTestnetRPC = "https://rpc.latest.testnets.gno.land:443"
+	TestnetGnoweb    = "https://latest.testnets.gno.land"
+	TestnetFaucet    = "https://faucet.gno.land"
+	MainnetRPC       = "https://rpc.gno.land:443"
+	MainnetChainID   = "gnoland-1"
+	MainnetGnoweb    = "https://gno.land"
+	LocalRPC         = "127.0.0.1:26657"
+	LocalGnoweb      = "http://127.0.0.1:8888"
 )
+
+// ChainID reads the chain ID from the node's /status.
+func (c *Client) ChainID() (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL()+"/status", nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	var st struct {
+		Result struct {
+			NodeInfo struct {
+				Network string `json:"network"`
+			} `json:"node_info"`
+		} `json:"result"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&st); err != nil {
+		return "", err
+	}
+	if st.Result.NodeInfo.Network == "" {
+		return "", errors.New("no chain id in /status")
+	}
+	return st.Result.NodeInfo.Network, nil
+}
 
 // Client queries a node.
 type Client struct {
@@ -268,6 +306,12 @@ func (g Gnokey) CallArgs(pkgPath, fn string, args []string, o TxOpts) []string {
 // Call executes a realm function.
 func (g Gnokey) Call(pkgPath, fn string, args []string, o TxOpts) (TxResult, string, error) {
 	return g.exec(g.CallArgs(pkgPath, fn, args, o))
+}
+
+// Send transfers coins (e.g. "10000000000ugnot") to an address.
+func (g Gnokey) Send(to, amount string, o TxOpts) (TxResult, string, error) {
+	a := append([]string{"maketx", "send", "-to", to, "-send", amount}, g.common(o)...)
+	return g.exec(append(a, g.Key))
 }
 
 // Run executes a Gno script with `maketx run`.

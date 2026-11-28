@@ -45,6 +45,25 @@ type Network struct {
 	ChainID string `json:"chainId"`
 	Board   string `json:"board"`
 	Indexer string `json:"indexer,omitempty"`
+	Gnoweb  string `json:"gnoweb,omitempty"`
+	Faucet  string `json:"faucet,omitempty"`
+	Up      bool   `json:"up"`
+}
+
+// Discover reads each network's chain ID from its RPC, since testnet IDs
+// change with every testnet. Unreachable networks keep their configured ID.
+func (c *Config) Discover() {
+	var wg sync.WaitGroup
+	for i := range c.Networks {
+		wg.Add(1)
+		go func(n *Network) {
+			defer wg.Done()
+			if id, err := chain.NewClient(n.RPC).ChainID(); err == nil {
+				n.ChainID, n.Up = id, true
+			}
+		}(&c.Networks[i])
+	}
+	wg.Wait()
 }
 
 // Config of the server.
@@ -94,6 +113,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/diff", s.handleDiff)
 	mux.HandleFunc("/api/submit-args", s.handleSubmitArgs)
 	mux.HandleFunc("/api/submit-dev", s.handleSubmitDev)
+	mux.HandleFunc("/api/fund-dev", s.handleFundDev)
 	mux.HandleFunc("/api/source", s.handleSource)
 	sub, _ := fs.Sub(webFS, "web")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
@@ -636,3 +656,39 @@ func (s *Server) handleSubmitDev(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSuffix(strings.TrimSpace(res.Data), " int")
 	writeJSON(w, http.StatusOK, map[string]any{"gasUsed": res.GasUsed, "storage": res.StorageDelta, "id": id, "hash": res.Hash, "height": res.Height})
 }
+
+// handleFundDev sends local GNOT from the dev key to the user's wallet, so an
+// Adena account can pay gas on gnodev. Local network only.
+func (s *Server) handleFundDev(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.DevKey.Key == "" {
+		fail(w, http.StatusForbidden, errors.New("server started without -dev-key"))
+		return
+	}
+	var req struct {
+		Address string `json:"address"`
+		Network string `json:"network"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	n, ok := s.network(req.Network)
+	if !ok || n.ID != "local" {
+		fail(w, http.StatusForbidden, errors.New("funding is for the local network only; use the faucet on testnet"))
+		return
+	}
+	if !addrRe.MatchString(req.Address) {
+		fail(w, http.StatusBadRequest, errors.New("not a g1 address"))
+		return
+	}
+	k := s.cfg.DevKey
+	k.Remote, k.ChainID = n.RPC, n.ChainID
+	res, out, err := k.Send(req.Address, "10000000000ugnot", chain.TxOpts{GasWanted: 2_000_000, GasFee: "1000000ugnot"})
+	if err != nil {
+		fail(w, http.StatusBadGateway, fmt.Errorf("%v %s", err, strings.TrimSpace(out)))
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"sent": "10000 GNOT", "hash": res.Hash, "height": res.Height})
+}
+
+var addrRe = regexp.MustCompile(`^g1[02-9ac-hj-np-z]{38}$`)

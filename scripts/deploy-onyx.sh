@@ -1,21 +1,27 @@
 #!/usr/bin/env bash
-# Deploy Assayer's on-chain packages (pager, guard, board) to Onyx under your
-# namespace. Simulates every package first, then asks before broadcasting.
+# Deploy Assayer's on-chain packages (pager, guard, board) to the testnet under
+# your namespace. Simulates every package first, then asks before broadcasting.
 #
 #   scripts/deploy-onyx.sh <namespace> <gnokey-key> [remote] [chainid]
 #
-# <namespace> is your registered name or your g1… address (Onyx accepts
-# gno.land/r/<g1address>/… for anyone). Example:
+# <namespace> is your g1… address: every account owns gno.land/r/<g1addr>/…
+# with nothing to register (a name like gno.land/r/<name>/… must be
+# registered on chain first). Get testnet GNOT at https://faucet.gno.land;
+# the three packages lock roughly 5 GNOT of storage deposit (100 ugnot/byte).
 #   scripts/deploy-onyx.sh g1abc…xyz mykey
 #
-# Afterwards point the CLI at your board:
-#   export ASSAYER_BOARD=gno.land/r/<namespace>/board
+# Afterwards:
+#   assayer serve -testnet-board gno.land/r/<namespace>/board
+#   export ASSAYER_BOARD=gno.land/r/<namespace>/board   # for assayer submit
 set -euo pipefail
 
 NS="${1:?namespace (registered name or g1 address)}"
 KEY="${2:?gnokey key name}"
-REMOTE="${3:-https://rpc.onyx.testnets.gno.land:443}"
-CHAINID="${4:-onyx-1}"
+REMOTE="${3:-https://rpc.latest.testnets.gno.land:443}"
+# The testnet chain ID changes with each testnet: ask the node.
+CHAINID="${4:-$(curl -fsS "$REMOTE/status" | sed -n 's/.*"network": *"\([^"]*\)".*/\1/p' | head -1)}"
+[ -n "$CHAINID" ] || { echo "could not read the chain id from $REMOTE/status; pass it as the 4th argument"; exit 1; }
+echo "remote $REMOTE, chain $CHAINID"
 GAS_WANTED="${GAS_WANTED:-30000000}" # 5M is known to run out of gas on Onyx
 GAS_FEE="${GAS_FEE:-1000000ugnot}"
 

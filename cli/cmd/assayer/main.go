@@ -38,7 +38,7 @@ Usage:
   assayer submit report.json [-exec] [-board gno.land/r/assayer/board] [-key k] [-remote r] [-chainid c]
   assayer watch [-since height] [-max 10] [-submit] [-out dir]
   assayer mcp
-  assayer serve [-addr 127.0.0.1:8080] [-dev-key test1] [-onyx-board gno.land/r/<ns>/board]
+  assayer serve [-addr 127.0.0.1:8080] [-dev-key test1] [-testnet-board gno.land/r/<g1addr>/board]
   assayer version
 
 Remote packages are fetched from Onyx (` + chain.OnyxRPC + `) unless -remote is set.
@@ -635,7 +635,9 @@ func cmdServe(args []string) error {
 	ws := fs.String("workspace", "", "gno workspace with demo/ and the assayer packages (default: found from the current dir)")
 	localRPC := fs.String("local-rpc", chain.LocalRPC, "gnodev RPC")
 	localBoard := fs.String("local-board", defaultBoard, "board realm on gnodev")
-	onyxBoard := fs.String("onyx-board", os.Getenv("ASSAYER_BOARD"), "your board realm on Onyx (empty: board views disabled there)")
+	testnetBoard := fs.String("testnet-board", os.Getenv("ASSAYER_BOARD"), "your board realm on the testnet, e.g. gno.land/r/<g1addr>/board (empty: board views off there)")
+	fs.StringVar(testnetBoard, "onyx-board", *testnetBoard, "alias of -testnet-board")
+	mainnetBoard := fs.String("mainnet-board", "", "board realm on mainnet (empty: mainnet is audit-only)")
 	devKey := fs.String("dev-key", "", "gnokey key the UI may use to submit on the LOCAL network only (e.g. test1)")
 	home := fs.String("home", os.Getenv("ASSAYER_GNOKEY_HOME"), "gnokey home for -dev-key")
 	if _, err := parse(fs, args); err != nil {
@@ -648,9 +650,22 @@ func cmdServe(args []string) error {
 		Addr:      *addr,
 		Workspace: *ws,
 		Networks: []server.Network{
-			{ID: "local", Name: "Local gnodev", RPC: *localRPC, ChainID: "dev", Board: *localBoard},
-			{ID: "onyx", Name: "Onyx testnet", RPC: chain.OnyxRPC, ChainID: chain.OnyxChainID, Board: *onyxBoard, Indexer: chain.OnyxIndexer},
+			{ID: "local", Name: "Local gnodev", RPC: *localRPC, ChainID: "dev", Board: *localBoard, Gnoweb: chain.LocalGnoweb},
+			{ID: "testnet", Name: "Testnet", RPC: chain.LatestTestnetRPC, ChainID: chain.OnyxChainID, Board: *testnetBoard,
+				Indexer: chain.OnyxIndexer, Gnoweb: chain.TestnetGnoweb, Faucet: chain.TestnetFaucet},
+			{ID: "mainnet", Name: "Mainnet", RPC: chain.MainnetRPC, ChainID: chain.MainnetChainID, Board: *mainnetBoard, Gnoweb: chain.MainnetGnoweb},
 		},
+	}
+	cfg.Discover()
+	for i, n := range cfg.Networks {
+		if n.ID == "testnet" {
+			cfg.Networks[i].Name = "Testnet (" + n.ChainID + ")"
+		}
+		state := "unreachable"
+		if n.Up {
+			state = "chain " + n.ChainID
+		}
+		fmt.Printf("  %-18s %-42s %s\n", cfg.Networks[i].Name, n.RPC, state)
 	}
 	if *devKey != "" {
 		cfg.DevKey = chain.Gnokey{Key: *devKey, Home: *home, Password: os.Getenv("ASSAYER_KEY_PASSWORD")}
