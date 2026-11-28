@@ -1,0 +1,21 @@
+{
+  "pkgpath": "gno.land/r/demo/slowboard",
+  "dir": "../r/slowboard",
+  "remote": "127.0.0.1:26657",
+  "chainid": "dev",
+  "key": "test1",
+  "sizes": [10, 50, 100, 200, 400],
+  "projectTo": 10000,
+  "maxTxGas": 3000000000,
+  "setup": {
+    "func": "AddPost",
+    "args": ["seed post number {i}"],
+    "batchSize": 50
+  },
+  "calls": [
+    { "func": "AddPost", "args": ["bench {n}"] },
+    { "func": "Like", "args": ["{mid}"] },
+    { "func": "TopAuthor", "args": [], "query": true },
+    { "render": "" }
+  ]
+}

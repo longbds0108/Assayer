@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assayer</title>
+<meta name="description" content="Audit Gno realms before you deploy them: logic bugs, state layout and measured gas cost.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='none' stroke='%23a87a1f' stroke-width='6'/%3E%3Cpath d='M20 44 32 18l12 26' fill='none' stroke='%23a87a1f' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#/audit" aria-label="Assayer home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" /><path d="M20 44 32 18l12 26M24.5 35h15" /></svg>
+      <span>Assayer</span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#/audit" data-route="audit">Audit</a>
+      <a href="#/report" data-route="report">Report</a>
+      <a href="#/board" data-route="board">Board</a>
+      <a href="#/diff" data-route="diff">Compare</a>
+      <a href="#/rules" data-route="rules">Rules</a>
+    </nav>
+    <div class="top-actions">
+      <label class="net" title="Network">
+        <span class="dot" id="netDot"></span>
+        <select id="netSel" aria-label="Network"></select>
+      </label>
+      <button class="btn ghost" id="walletBtn" type="button">Connect Adena</button>
+    </div>
+  </div>
+</header>
+<main id="view" class="wrap" tabindex="-1"></main>
+<footer class="foot wrap">
+  <span>Assayer <span id="ver"></span> · deterministic checks score, the AI only comments</span>
+  <span id="envInfo"></span>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal"><div id="modalBody"></div></dialog>
+<script src="app.js" type="module"></script>
+</body>
+</html>

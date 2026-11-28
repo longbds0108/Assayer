@@ -1,0 +1,9 @@
+/bin/
+report.json
+report.md
+review.json
+review.md
+/assayer-watch/
+.assayer-watch.json
+.DS_Store
+/out/

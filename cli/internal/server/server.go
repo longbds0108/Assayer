@@ -1,0 +1,638 @@
+// Package server is `assayer serve`: the Assayer dApp. It serves the web app
+// (embedded) and a JSON API that runs audits, gas benchmarks, AI reviews and
+// diffs. On-chain reads go straight from the browser to the RPC, and
+// submissions are signed in the browser by the user's Adena wallet; the server
+// never holds a user key (an optional dev key is for local gnodev only).
+package server
+
+import (
+	"context"
+	"crypto/rand"
+	"embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"assayer/internal/ai"
+	"assayer/internal/audit"
+	"assayer/internal/chain"
+	"assayer/internal/gas"
+	"assayer/internal/report"
+	"assayer/internal/rules"
+	"assayer/internal/source"
+)
+
+//go:embed web
+var webFS embed.FS
+
+// Network is one chain the dApp can talk to.
+type Network struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	RPC     string `json:"rpc"`
+	ChainID string `json:"chainId"`
+	Board   string `json:"board"`
+	Indexer string `json:"indexer,omitempty"`
+}
+
+// Config of the server.
+type Config struct {
+	Addr      string
+	Workspace string // gno workspace with demo/ and the assayer packages
+	Networks  []Network
+	DevKey    chain.Gnokey // optional: lets the UI submit on local gnodev without a wallet
+}
+
+// Server is the HTTP handler.
+type Server struct {
+	cfg     Config
+	mu      sync.Mutex // one gas benchmark at a time
+	cacheMu sync.Mutex
+	cache   map[string]*entry // audit id -> package and report
+	order   []string
+	tmp     string
+}
+
+type entry struct {
+	pkg    *source.Package
+	report *report.Report
+}
+
+// New creates a server.
+func New(cfg Config) (*Server, error) {
+	tmp, err := os.MkdirTemp("", "assayer-serve-")
+	if err != nil {
+		return nil, err
+	}
+	return &Server{cfg: cfg, cache: map[string]*entry{}, tmp: tmp}, nil
+}
+
+// Close removes temporary uploads.
+func (s *Server) Close() { os.RemoveAll(s.tmp) }
+
+// Handler returns the routes.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/config", s.handleConfig)
+	mux.HandleFunc("/api/rules", s.handleRules)
+	mux.HandleFunc("/api/demos", s.handleDemos)
+	mux.HandleFunc("/api/audit", s.handleAudit)
+	mux.HandleFunc("/api/suggest", s.handleSuggest)
+	mux.HandleFunc("/api/review", s.handleReview)
+	mux.HandleFunc("/api/diff", s.handleDiff)
+	mux.HandleFunc("/api/submit-args", s.handleSubmitArgs)
+	mux.HandleFunc("/api/submit-dev", s.handleSubmitDev)
+	mux.HandleFunc("/api/source", s.handleSource)
+	sub, _ := fs.Sub(webFS, "web")
+	mux.Handle("/", http.FileServer(http.FS(sub)))
+	return securityHeaders(mux)
+}
+
+func securityHeaders(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		h.ServeHTTP(w, r)
+	})
+}
+
+// ---------------------------------------------------------------- helpers
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func fail(w http.ResponseWriter, code int, err error) {
+	writeJSON(w, code, map[string]string{"error": err.Error()})
+}
+
+func readJSON(r *http.Request, v any) error {
+	if r.Method != http.MethodPost {
+		return errors.New("POST only")
+	}
+	dec := json.NewDecoder(io.LimitReader(r.Body, 8<<20))
+	return dec.Decode(v)
+}
+
+func newID() string {
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func (s *Server) remember(pkg *source.Package, rep *report.Report) string {
+	s.cacheMu.Lock()
+	defer s.cacheMu.Unlock()
+	id := newID()
+	s.cache[id] = &entry{pkg: pkg, report: rep}
+	s.order = append(s.order, id)
+	for len(s.order) > 64 {
+		delete(s.cache, s.order[0])
+		s.order = s.order[1:]
+	}
+	return id
+}
+
+func (s *Server) lookup(id string) *entry {
+	s.cacheMu.Lock()
+	defer s.cacheMu.Unlock()
+	return s.cache[id]
+}
+
+// ---------------------------------------------------------------- config & rules
+
+func (s *Server) handleConfig(w http.ResponseWriter, _ *http.Request) {
+	_, gnoErr := exec.LookPath("gno")
+	writeJSON(w, http.StatusOK, map[string]any{
+		"version":    report.Version,
+		"networks":   s.cfg.Networks,
+		"gno":        gnoErr == nil,
+		"ai":         ai.Provider(),
+		"devKey":     s.cfg.DevKey.Key != "",
+		"devAddress": s.devAddress(),
+	})
+}
+
+func (s *Server) devAddress() string {
+	if s.cfg.DevKey.Key == "" {
+		return ""
+	}
+	if strings.HasPrefix(s.cfg.DevKey.Key, "g1") {
+		return s.cfg.DevKey.Key
+	}
+	if s.cfg.DevKey.Key == "test1" {
+		return gas.BenchUser
+	}
+	return ""
+}
+
+type ruleJSON struct {
+	ID, Category, Severity, Title, Risk, Attacker, Check, Fix, Example string
+}
+
+func (s *Server) handleRules(w http.ResponseWriter, _ *http.Request) {
+	var out []ruleJSON
+	for _, id := range rules.IDs() {
+		r := rules.Catalog[id]
+		out = append(out, ruleJSON{r.ID, r.Category, r.Severity, r.Title, r.Risk, r.Attacker, r.Check, r.Fix, r.Example})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// ---------------------------------------------------------------- demos
+
+type demo struct {
+	Name    string `json:"name"`
+	Dir     string `json:"dir"`
+	PkgPath string `json:"pkgpath"`
+	Summary string `json:"summary"`
+	Bench   string `json:"bench,omitempty"` // bench config JSON text
+}
+
+var demoBlurb = map[string]string{
+	"leakyvault": "Deliberately buggy ugnot vault: unguarded drain, negative balances, fake deposits.",
+	"slowboard":  "Deliberately expensive guestbook: slice state, O(n²) query, unpaginated Render.",
+	"fastboard":  "slowboard with every finding fixed: avl.Tree, pager, guard, ownable.",
+}
+
+func (s *Server) demos() []demo {
+	if s.cfg.Workspace == "" {
+		return nil
+	}
+	dirs, _ := filepath.Glob(filepath.Join(s.cfg.Workspace, "demo", "r", "*"))
+	benches, _ := filepath.Glob(filepath.Join(s.cfg.Workspace, "demo", "bench", "*.json"))
+	// A bench config written for slowboard also fits fastboard (same API).
+	benchFor := func(name string) string {
+		for _, b := range benches {
+			if strings.TrimSuffix(filepath.Base(b), ".json") == name {
+				return b
+			}
+		}
+		if name == "fastboard" {
+			for _, b := range benches {
+				if strings.HasSuffix(b, "slowboard.json") {
+					return b
+				}
+			}
+		}
+		return ""
+	}
+	var out []demo
+	for _, d := range dirs {
+		pkg, err := source.LoadDir(d)
+		if err != nil {
+			continue
+		}
+		name := filepath.Base(d)
+		dm := demo{Name: name, Dir: d, PkgPath: pkg.PkgPath, Summary: demoBlurb[name]}
+		if b := benchFor(name); b != "" {
+			if raw, err := os.ReadFile(b); err == nil {
+				var m map[string]any
+				if json.Unmarshal(raw, &m) == nil {
+					delete(m, "dir")
+					m["pkgpath"] = pkg.PkgPath
+					pretty, _ := json.MarshalIndent(m, "", "  ")
+					dm.Bench = string(pretty)
+				}
+			}
+		}
+		out = append(out, dm)
+	}
+	order := map[string]int{"leakyvault": 0, "slowboard": 1, "fastboard": 2}
+	sort.SliceStable(out, func(i, j int) bool {
+		oi, ok1 := order[out[i].Name]
+		oj, ok2 := order[out[j].Name]
+		if !ok1 {
+			oi = 99
+		}
+		if !ok2 {
+			oj = 99
+		}
+		return oi < oj
+	})
+	return out
+}
+
+func (s *Server) handleDemos(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.demos())
+}
+
+// ---------------------------------------------------------------- audit
+
+type fileIn struct {
+	Name string `json:"name"`
+	Body string `json:"body"`
+}
+
+type auditReq struct {
+	Source  string   `json:"source"` // files | path | demo
+	Files   []fileIn `json:"files"`
+	PkgPath string   `json:"pkgpath"`
+	Path    string   `json:"path"`
+	Remote  string   `json:"remote"`
+	Demo    string   `json:"demo"`
+	Bench   string   `json:"bench"` // bench config JSON; empty = static only
+	Gas     string   `json:"gas"`   // offline (default) | none
+}
+
+var (
+	fileNameRe = regexp.MustCompile(`^[A-Za-z0-9_\-]+\.gno$`)
+	pkgPathRe  = regexp.MustCompile(`^gno\.land/[rp]/[a-z0-9_]+(/[a-z0-9_]+)*$`)
+	pkgNameRe  = regexp.MustCompile(`(?m)^package\s+([a-z_][a-z0-9_]*)`)
+)
+
+// stage writes uploaded files to a fresh package directory.
+func (s *Server) stage(req auditReq) (string, error) {
+	if len(req.Files) == 0 {
+		return "", errors.New("no files")
+	}
+	if len(req.Files) > 40 {
+		return "", errors.New("at most 40 files")
+	}
+	pkgPath := strings.TrimSpace(req.PkgPath)
+	dir := filepath.Join(s.tmp, newID())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	total, gnoFiles, pkgName := 0, 0, ""
+	for _, f := range req.Files {
+		name := filepath.Base(f.Name)
+		total += len(f.Body)
+		if total > 2<<20 {
+			return "", errors.New("upload larger than 2 MB")
+		}
+		switch {
+		case name == "gnomod.toml":
+			if pkgPath == "" {
+				pkgPath = source.ModulePath(f.Body)
+			}
+			continue
+		case strings.EqualFold(name, "README.md"):
+		case fileNameRe.MatchString(name):
+			gnoFiles++
+			if pkgName == "" && !source.IsTest(name) {
+				if m := pkgNameRe.FindStringSubmatch(f.Body); m != nil {
+					pkgName = m[1]
+				}
+			}
+		default:
+			continue // ignore anything else
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(f.Body), 0o644); err != nil {
+			return "", err
+		}
+	}
+	if gnoFiles == 0 {
+		return "", errors.New("no .gno files in the upload")
+	}
+	if pkgPath == "" {
+		if pkgName == "" {
+			pkgName = "upload"
+		}
+		pkgPath = "gno.land/r/demo/" + pkgName
+	}
+	if !pkgPathRe.MatchString(pkgPath) {
+		return "", fmt.Errorf("invalid package path %q (want gno.land/r/<ns>/<name>)", pkgPath)
+	}
+	mod := fmt.Sprintf("module = %q\ngno = \"0.9\"\n", pkgPath)
+	return dir, os.WriteFile(filepath.Join(dir, "gnomod.toml"), []byte(mod), 0o644)
+}
+
+func (s *Server) target(req auditReq) (string, string, error) {
+	switch req.Source {
+	case "files":
+		dir, err := s.stage(req)
+		return dir, "", err
+	case "path":
+		p := strings.TrimSpace(req.Path)
+		if !strings.HasPrefix(p, "gno.land/") {
+			return "", "", errors.New("package path must start with gno.land/")
+		}
+		return p, req.Remote, nil
+	case "demo":
+		for _, d := range s.demos() {
+			if d.Name == req.Demo {
+				return d.Dir, "", nil
+			}
+		}
+		return "", "", fmt.Errorf("unknown demo %q", req.Demo)
+	}
+	return "", "", errors.New("source must be files, path or demo")
+}
+
+type auditResp struct {
+	ID       string         `json:"id"`
+	Report   *report.Report `json:"report"`
+	Markdown string         `json:"markdown"`
+	Files    []fileIn       `json:"files"`
+	Took     string         `json:"took"`
+}
+
+func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
+	var req auditReq
+	if err := readJSON(r, &req); err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	target, remote, err := s.target(req)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	start := time.Now()
+	o := audit.Options{Target: target, Remote: remote, Workspace: s.cfg.Workspace}
+	if strings.TrimSpace(req.Bench) != "" && req.Gas != "none" {
+		if source.IsPkgPath(target) {
+			fail(w, http.StatusBadRequest, errors.New("gas is measured on source you upload or a demo; deployed realms get the static audit"))
+			return
+		}
+		cfgPath, err := s.writeBench(req.Bench)
+		if err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		defer os.Remove(cfgPath)
+		o.Config, o.GasMode = cfgPath, "offline"
+		s.mu.Lock()
+		defer s.mu.Unlock()
+	}
+	rep, err := audit.Run(o)
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, err)
+		return
+	}
+	pkg, _ := audit.Load(target, remote)
+	resp := auditResp{Report: rep, Markdown: rep.Markdown(), Took: time.Since(start).Round(10 * time.Millisecond).String()}
+	if pkg != nil {
+		for _, f := range pkg.Sources() {
+			resp.Files = append(resp.Files, fileIn{Name: f.Name, Body: f.Body})
+		}
+	}
+	resp.ID = s.remember(pkg, rep)
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (s *Server) writeBench(text string) (string, error) {
+	var probe map[string]any
+	if err := json.Unmarshal([]byte(text), &probe); err != nil {
+		return "", fmt.Errorf("bench config is not valid JSON: %w", err)
+	}
+	delete(probe, "dir") // never let the browser point at server paths
+	b, _ := json.Marshal(probe)
+	f, err := os.CreateTemp(s.tmp, "bench-*.json")
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	if _, err := f.Write(b); err != nil {
+		return "", err
+	}
+	if _, err := gas.Load(f.Name()); err != nil {
+		os.Remove(f.Name())
+		return "", err
+	}
+	return f.Name(), nil
+}
+
+// handleSuggest proposes a bench config for uploaded files or a demo.
+func (s *Server) handleSuggest(w http.ResponseWriter, r *http.Request) {
+	var req auditReq
+	if err := readJSON(r, &req); err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	target, remote, err := s.target(req)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	pkg, err := audit.Load(target, remote)
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, err)
+		return
+	}
+	t, err := gas.NewTarget(pkg.PkgPath, pkg)
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, err)
+		return
+	}
+	c := gas.Suggest(t)
+	if c.Setup.Func == "" {
+		fail(w, http.StatusUnprocessableEntity, errors.New("no exported crossing function with simple arguments to grow the state with"))
+		return
+	}
+	b, _ := json.MarshalIndent(c, "", "  ")
+	writeJSON(w, http.StatusOK, map[string]string{"bench": string(b)})
+}
+
+// handleSource returns the files of a deployed package (for the board view).
+func (s *Server) handleSource(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Query().Get("path")
+	remote := r.URL.Query().Get("remote")
+	if !strings.HasPrefix(path, "gno.land/") {
+		fail(w, http.StatusBadRequest, errors.New("path must start with gno.land/"))
+		return
+	}
+	pkg, err := audit.Load(path, remote)
+	if err != nil {
+		fail(w, http.StatusNotFound, err)
+		return
+	}
+	var files []fileIn
+	for _, f := range pkg.Sources() {
+		files = append(files, fileIn{Name: f.Name, Body: f.Body})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"files": files, "sourceHash": pkg.SourceHash()})
+}
+
+// ---------------------------------------------------------------- review, diff
+
+func (s *Server) handleReview(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ID string `json:"id"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	e := s.lookup(req.ID)
+	if e == nil {
+		fail(w, http.StatusNotFound, errors.New("audit expired: run it again"))
+		return
+	}
+	if ai.Provider() == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"ai": false, "markdown": ai.Offline(e.report)})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Minute)
+	defer cancel()
+	rv, err := ai.Run(ctx, e.report, e.pkg)
+	if err != nil {
+		fail(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ai": true, "review": rv, "markdown": rv.Markdown(e.report)})
+}
+
+func (s *Server) handleDiff(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Old    *report.Report `json:"old"`
+		New    *report.Report `json:"new"`
+		MaxPct float64        `json:"maxPct"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	if req.Old == nil || req.New == nil {
+		fail(w, http.StatusBadRequest, errors.New("need old and new reports"))
+		return
+	}
+	if req.MaxPct == 0 {
+		req.MaxPct = 10
+	}
+	d := report.Compare(req.Old, req.New, req.MaxPct)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"funcs": d.Funcs, "newFindings": d.NewFindings, "goneFindings": d.GoneFindings,
+		"regressions": d.Regressions, "markdown": d.Markdown(),
+	})
+}
+
+// ---------------------------------------------------------------- submit
+
+type submitReq struct {
+	Report  *report.Report `json:"report"`
+	Network string         `json:"network"`
+}
+
+func (s *Server) network(id string) (Network, bool) {
+	for _, n := range s.cfg.Networks {
+		if n.ID == id {
+			return n, true
+		}
+	}
+	return Network{}, false
+}
+
+func submitArgs(rep *report.Report) ([]string, string, error) {
+	if rep == nil || !strings.HasPrefix(rep.PkgPath, "gno.land/") {
+		return nil, "", errors.New("report has no gno.land package path")
+	}
+	if len(rep.SourceHash) != 64 {
+		return nil, "", errors.New("report has no source hash")
+	}
+	scores, funcs, findings, warn := rep.SubmitArgs()
+	return []string{rep.PkgPath, rep.SourceHash, report.ToolID(), scores, funcs, findings}, warn, nil
+}
+
+// handleSubmitArgs returns the MsgCall the wallet should sign.
+func (s *Server) handleSubmitArgs(w http.ResponseWriter, r *http.Request) {
+	var req submitReq
+	if err := readJSON(r, &req); err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	n, ok := s.network(req.Network)
+	if !ok || n.Board == "" {
+		fail(w, http.StatusBadRequest, errors.New("this network has no board configured"))
+		return
+	}
+	args, warn, err := submitArgs(req.Report)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	k := chain.Gnokey{Key: "<your-key>", Remote: n.RPC, ChainID: n.ChainID}
+	cmd := chain.ShellQuote("gnokey", k.CallArgs(n.Board, "Submit", args, chain.TxOpts{GasWanted: 50_000_000, GasFee: "1000000ugnot"}))
+	writeJSON(w, http.StatusOK, map[string]any{"pkg_path": n.Board, "func": "Submit", "args": args, "warning": warn, "gnokey": cmd})
+}
+
+// handleSubmitDev submits with the server's dev key (local gnodev only).
+func (s *Server) handleSubmitDev(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.DevKey.Key == "" {
+		fail(w, http.StatusForbidden, errors.New("server started without -dev-key"))
+		return
+	}
+	var req submitReq
+	if err := readJSON(r, &req); err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	n, ok := s.network(req.Network)
+	if !ok || n.ID != "local" {
+		fail(w, http.StatusForbidden, errors.New("the dev key only submits to the local network"))
+		return
+	}
+	args, _, err := submitArgs(req.Report)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	k := s.cfg.DevKey
+	k.Remote, k.ChainID = n.RPC, n.ChainID
+	res, out, err := k.Call(n.Board, "Submit", args, chain.TxOpts{GasWanted: 50_000_000, GasFee: "10000000ugnot"})
+	if err != nil {
+		msg := err.Error()
+		if strings.Contains(out, "already submitted") {
+			msg = "this exact source was already submitted by this key"
+		}
+		fail(w, http.StatusBadGateway, errors.New(msg))
+		return
+	}
+	id := strings.TrimSuffix(strings.TrimSpace(res.Data), " int")
+	writeJSON(w, http.StatusOK, map[string]any{"gasUsed": res.GasUsed, "storage": res.StorageDelta, "id": id, "hash": res.Hash, "height": res.Height})
+}

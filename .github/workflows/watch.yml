@@ -1,0 +1,59 @@
+# Scheduled scan: audit realms newly deployed on Onyx and (optionally) post
+# the reports to the on-chain board.
+#
+# To submit, add repository secrets ASSAYER_MNEMONIC (a funded Onyx key used
+# only for this) and ASSAYER_BOARD (e.g. gno.land/r/<you>/board). Without
+# them the job only writes reports and the job summary.
+name: assayer-watch
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      max:
+        description: packages per run
+        default: "10"
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    env:
+      HAS_MNEMONIC: ${{ secrets.ASSAYER_MNEMONIC != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Build assayer and gnokey
+        run: |
+          (cd cli && go build -o "$HOME/go/bin/assayer" ./cmd/assayer)
+          git clone -q --depth 1 --branch v1.8.0 https://github.com/gnolang/gno.git "$HOME/gno"
+          (cd "$HOME/gno" && go install ./gno.land/cmd/gnokey)
+
+      - name: Restore watch state
+        uses: actions/cache@v4
+        with:
+          path: .assayer-watch.json
+          key: assayer-watch-${{ github.run_id }}
+          restore-keys: assayer-watch-
+
+      - name: Import submit key
+        if: env.HAS_MNEMONIC == 'true'
+        env:
+          MNEMONIC: ${{ secrets.ASSAYER_MNEMONIC }}
+        run: |
+          printf '%s\n\n\n' "$MNEMONIC" | gnokey add -recover -insecure-password-stdin assayer-bot >/dev/null
+          echo "SUBMIT=-submit -key assayer-bot" >> "$GITHUB_ENV"
+
+      - name: Watch
+        env:
+          ASSAYER_BOARD: ${{ secrets.ASSAYER_BOARD }}
+        run: |
+          assayer watch -max "${{ github.event.inputs.max || '10' }}" -out assayer-watch $SUBMIT
+          cat assayer-watch/SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assayer-watch
+          path: assayer-watch/

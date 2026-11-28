@@ -1,0 +1,2 @@
+module = "gno.land/r/demo/leakyvault"
+gno = "0.9"

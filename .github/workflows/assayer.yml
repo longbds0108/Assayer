@@ -1,0 +1,94 @@
+# Assayer pre-deploy check for pull requests.
+#
+# Template for your own repo: set REALM_DIR (and BENCH if you have a bench
+# config), keep the rest. The job audits the realm on the PR head and on the
+# base branch, posts the diff to the job summary, and fails on a regression
+# (a function gets more than MAX_GAS_PCT % more expensive, a complexity class
+# gets worse, a new critical/high finding, or a lower overall score).
+name: assayer
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  REALM_DIR: demo/r/fastboard
+  BENCH: demo/bench/slowboard.json
+  MAX_GAS_PCT: "10"
+  GNO_VERSION: v1.8.0
+  ASSAYER_REPO: ${{ github.repository }} # where the assayer CLI source lives
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: head
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: base
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Install gno ${{ env.GNO_VERSION }}
+        run: |
+          git clone -q --depth 1 --branch "$GNO_VERSION" https://github.com/gnolang/gno.git "$HOME/gno"
+          (cd "$HOME/gno" && go install ./gnovm/cmd/gno)
+          echo "GNOROOT=$HOME/gno" >> "$GITHUB_ENV"
+
+      - name: Build assayer
+        run: |
+          if [ -d head/cli ]; then src=head/cli; else
+            git clone -q --depth 1 "https://github.com/$ASSAYER_REPO.git" assayer-src; src=assayer-src/cli; fi
+          (cd "$src" && go build -o "$HOME/go/bin/assayer" ./cmd/assayer)
+
+      - name: Audit head
+        working-directory: head
+        run: |
+          args=""; [ -f "$BENCH" ] && args="-config $BENCH"
+          assayer audit "$REALM_DIR" $args -out "$RUNNER_TEMP/head"
+
+      - name: Audit base
+        working-directory: base
+        continue-on-error: true # the realm may not exist on the base branch yet
+        run: |
+          args=""; [ -f "$BENCH" ] && args="-config $BENCH"
+          assayer audit "$REALM_DIR" $args -out "$RUNNER_TEMP/base"
+
+      - name: Diff and summary
+        run: |
+          cat "$RUNNER_TEMP/head/report.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/base/report.json" ]; then
+            echo >> "$GITHUB_STEP_SUMMARY"
+            assayer diff "$RUNNER_TEMP/base/report.json" "$RUNNER_TEMP/head/report.json" -max "$MAX_GAS_PCT" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: assayer-report
+          path: ${{ runner.temp }}/head/
+
+  test:
+    runs-on: ubuntu-latest
+    if: hashFiles('cli/go.mod') != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Install gno
+        run: |
+          git clone -q --depth 1 --branch v1.8.0 https://github.com/gnolang/gno.git "$HOME/gno"
+          (cd "$HOME/gno" && go install ./gnovm/cmd/gno)
+          echo "GNOROOT=$HOME/gno" >> "$GITHUB_ENV"
+      - name: Go tests (rules golden test, gas fit, offline bench)
+        run: cd cli && go vet ./... && go test ./...
+      - name: Gno tests
+        run: |
+          for d in gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board demo/r/fastboard; do
+            gno test "./$d"
+          done
