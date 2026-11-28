@@ -1,40 +1,36 @@
 // Assayer dApp. Talks to `assayer serve` (/api/*) for audits, to the chain RPC
-// for the board, and to the Adena wallet for signing.
+// for the board and balances, and to the Adena wallet for signing.
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const view = $("#view");
 
+const SEV = ["critical", "high", "medium", "low", "info"];
+const SEV_LETTER = { critical: "C", high: "H", medium: "M", low: "L", info: "i" };
+const CATS = ["security", "state", "cost", "quality"];
+const CAT = { security: ["Security", "S"], state: ["State", "T"], cost: ["Cost", "C"], quality: ["Quality", "Q"] };
+const SIMPLE = new Set(["string", "int", "int64", "int32", "uint", "uint64", "uint32", "bool", "address"]);
+const NEEDED = 3e6; // ugnot: ~1 GNOT gas fee headroom + ~2 GNOT storage deposit for one Submit
+
 const S = {
-  cfg: null,
-  net: null,
-  rules: {},
-  current: null, // { id, report, files, markdown, took, review }
-  history: [], // [{ key, label, report, at }]
-  account: null,
+  cfg: null, net: null, rules: {}, demos: [],
+  current: null, // { id, report, files, markdown, took, review, gasAsked }
+  history: [], account: null,
   src: { mode: "demo", demo: "", files: [], pkgpath: "", path: "" },
-  bench: "",
-  measure: true,
-  demos: [],
+  measure: true, bench: null, funcs: [], funcsKey: "",
+  diffPick: null,
 };
 
-const SEV = ["critical", "high", "medium", "low", "info"];
-const CATS = ["security", "state", "cost", "quality"];
-const CAT_LABEL = { security: "Security", state: "State", cost: "Cost", quality: "Quality" };
-
-// ---------------------------------------------------------------- storage
+// ---------------------------------------------------------------- storage & format
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem("assayer:" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("assayer:" + k, JSON.stringify(v)); } catch { /* full or blocked */ } },
+  set(k, v) { try { localStorage.setItem("assayer:" + k, JSON.stringify(v)); } catch { /* full or blocked: the page still works */ } },
 };
 
-// ---------------------------------------------------------------- formatting
-
 function human(g) {
-  const a = Math.abs(g);
-  const t = (x, d) => String(+x.toFixed(d));
+  const a = Math.abs(g), t = (x, d) => String(+x.toFixed(d));
   if (a >= 1e9) return t(g / 1e9, 2) + "B";
   if (a >= 1e6) return t(g / 1e6, 2) + "M";
   if (a >= 1e3) return t(g / 1e3, 1) + "k";
@@ -43,11 +39,14 @@ function human(g) {
 const group = (n) => Number(n).toLocaleString("en-US");
 const cls = (c) => String(c || "?").replace("^2", "²");
 const short = (s, n = 10) => (s && s.length > n + 6 ? s.slice(0, n) + "…" + s.slice(-4) : s || "");
-const mark = (s) => (s < 50 ? "var(--crit)" : s < 80 ? "var(--med)" : "var(--ok)");
-const verdictWord = (s) => (s < 50 ? "Not safe to deploy" : s < 80 ? "Deployable after fixes" : "Ready to deploy");
+const band = (s) => (s < 50 ? "var(--fail)" : s < 80 ? "var(--warn)" : "var(--pass)");
+const verdictText = (s) => (s < 50 ? "Not safe to deploy" : s < 80 ? "Fix before deploying" : "Ready to deploy");
 const growing = (c) => ["O(n)", "O(n log n)", "O(n^2)"].includes(c);
+const clsTone = (c) => (c === "O(n^2)" ? "worse" : growing(c) ? "bad" : "good");
+const gnot = (u) => (u / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " GNOT";
+const sevRank = (s) => SEV.indexOf(s);
 
-function toast(msg, ms = 2600) {
+function toast(msg, ms = 2800) {
   const t = $("#toast");
   t.textContent = msg;
   t.classList.add("show");
@@ -55,14 +54,14 @@ function toast(msg, ms = 2600) {
   toast.h = setTimeout(() => t.classList.remove("show"), ms);
 }
 
-// ---------------------------------------------------------------- api & rpc
+// ---------------------------------------------------------------- api & chain
 
 async function api(path, body) {
   const res = await fetch("/api/" + path, body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   let data;
-  try { data = await res.json(); } catch { throw new Error(`server returned ${res.status}`); }
+  try { data = await res.json(); } catch { throw new Error(`The server answered ${res.status} without data.`); }
   if (!res.ok || (data && data.error)) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
 }
@@ -83,32 +82,16 @@ async function abci(net, path, data = "") {
   return unb64(rb.Data || "");
 }
 
-// balance returns ugnot held by addr on net (bank/balances).
 async function balance(net, addr) {
   const raw = (await abci(net, "bank/balances/" + addr)).replace(/"/g, "");
   const m = raw.match(/(\d+)ugnot/);
   return m ? Number(m[1]) : 0;
 }
-const gnot = (u) => (u / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " GNOT";
-const NEEDED = 3e6; // ~1 GNOT gas fee headroom + ~2 GNOT storage deposit for one Submit
-
-async function qrender(net, pkg, path) {
-  const res = await fetch(rpcURL(net.rpc), {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qrender", data: b64(pkg + ":" + path) } }),
-  });
-  const j = await res.json();
-  if (j.error) throw new Error(j.error.message);
-  const rb = j.result.response.ResponseBase;
-  if (rb.Error) throw new Error((rb.Log || "query failed").split("\n").find((l) => l.trim() && !l.startsWith("--=")) || "query failed");
-  return unb64(rb.Data || "");
-}
 
 async function boardAPI(route) {
-  if (!S.net.board) throw new Error("No board configured for this network.");
-  const txt = await qrender(S.net, S.net.board, "api/" + route);
-  const data = JSON.parse(txt);
-  if (data.error) throw new Error(data.error);
+  if (!S.net.board) throw new Error("No board is set up for this network.");
+  const data = JSON.parse(await abci(S.net, "vm/qrender", S.net.board + ":api/" + route));
+  if (data.error) throw new Error(data.error === "not found" ? "Not found on the board." : data.error);
   return data;
 }
 
@@ -118,105 +101,11 @@ async function pingNet() {
   try {
     const r = await fetch(rpcURL(S.net.rpc) + "/status", { signal: AbortSignal.timeout(4000) });
     dot.className = "dot " + (r.ok ? "up" : "down");
-  } catch { dot.className = "dot down"; }
+    dot.title = r.ok ? `${S.net.name} is reachable` : `${S.net.name} is not answering`;
+  } catch { dot.className = "dot down"; dot.title = `${S.net.name} is not answering`; }
 }
 
-// ---------------------------------------------------------------- wallet (Adena)
-
-const adena = () => window.adena;
 const gnowebLink = (suffix) => S.net.gnoweb + S.net.board.replace(/^gno\.land/, "") + suffix;
-
-async function adenaCall(fn, ...args) {
-  try { return await adena()[fn](...args); } catch (e) { return { status: "failure", message: e?.message || String(e) }; }
-}
-
-async function connectWallet() {
-  if (!adena()) { openModal(installAdena()); return null; }
-  const c = await adenaCall("AddEstablish", "Assayer");
-  if (c.status !== "success" && c.type !== "ALREADY_CONNECTED") throw new Error(c.message || "Connection rejected");
-  const acc = await adenaCall("GetAccount");
-  if (acc.status !== "success") throw new Error(acc.message || "Could not read the account");
-  S.account = { address: acc.data.address, chainId: acc.data.chainId || acc.data.chain_id };
-  renderWallet();
-  return S.account;
-}
-
-async function ensureNetwork(net) {
-  if (!S.account || S.account.chainId === net.chainId) return;
-  let r = await adenaCall("SwitchNetwork", net.chainId);
-  if (r.status !== "success" && r.type !== "REDUNDANT_CHANGE_REQUEST") {
-    const add = await adenaCall("AddNetwork", { chainId: net.chainId, chainName: net.name, rpcUrl: rpcURL(net.rpc) });
-    if (add.status !== "success" && add.type !== "NETWORK_ALREADY_EXISTS") throw new Error(add.message || "Could not add the network to Adena");
-    r = await adenaCall("SwitchNetwork", net.chainId);
-    if (r.status !== "success") throw new Error(r.message || "Switch the network in Adena to " + net.chainId);
-  }
-  S.account.chainId = net.chainId;
-  renderWallet();
-}
-
-function renderWallet() {
-  const b = $("#walletBtn");
-  if (S.account) {
-    b.textContent = short(S.account.address, 8);
-    b.title = `${S.account.address} on ${S.account.chainId}`;
-  } else {
-    b.textContent = "Connect Adena";
-    b.title = "";
-  }
-}
-
-// fundingHTML explains how to get GNOT on the selected network.
-function fundingHTML(net) {
-  if (net.id === "local") {
-    return S.cfg.devKey
-      ? `<button class="btn ghost small" data-fund>Send 10,000 local GNOT from test1</button>`
-      : `<span class="faint">Restart gnodev with <code>-add-account ${esc(S.account?.address || "g1…")}=10000000000ugnot</code>, or start the server with <code>-dev-key test1</code>.</span>`;
-  }
-  if (net.faucet) return `<a class="btn ghost small" href="${esc(net.faucet)}" target="_blank" rel="noopener">Get testnet GNOT at the faucet</a>`;
-  return `<span class="faint">Mainnet has no faucet.</span>`;
-}
-
-function wireFunding(root, after) {
-  $$("[data-fund]", root).forEach((b) => (b.onclick = async () => {
-    b.disabled = true;
-    try {
-      await api("fund-dev", { address: S.account.address, network: S.net.id });
-      toast("Sent 10,000 GNOT on gnodev");
-      after && after();
-    } catch (e) { toast(e.message, 5000); b.disabled = false; }
-  }));
-}
-
-async function walletModal() {
-  const a = S.account, net = S.net;
-  const m = openModal(`<div class="modal-in"><h2>Wallet</h2><p class="mono" style="word-break:break-all;margin:6px 0">${esc(a.address)}</p>
-    <div class="chips"><span class="chip">Adena on <b>${esc(a.chainId || "?")}</b></span><span class="chip">App on <b>${esc(net.chainId)}</b></span>
-      <span class="chip" id="balChip">balance …</span></div>
-    ${a.chainId && a.chainId !== net.chainId ? `<div class="warn" style="margin-top:12px">Adena is on another network.
-      <button class="btn ghost small" id="switchNet" style="margin-left:8px">Switch Adena to ${esc(net.chainId)}</button></div>` : ""}
-    <div class="opt"><b>Funds on ${esc(net.name)}</b><p class="faint" style="margin:4px 0 10px">A board submission pays gas (fee at least 1 ugnot per 1000 gas)
-      and locks a storage deposit of 100 ugnot per byte: plan for about 3 GNOT.</p><div id="fundBox">${fundingHTML(net)}</div></div>
-    ${net.gnoweb ? `<p class="faint" style="margin-top:12px">Browse this network on <a href="${esc(net.gnoweb)}" target="_blank" rel="noopener">${esc(net.gnoweb)}</a></p>` : ""}
-    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>Close</button></div></div>`);
-  const refresh = async () => {
-    try { $("#balChip", m).innerHTML = "balance <b>" + gnot(await balance(net, a.address)) + "</b>"; } catch { $("#balChip", m).textContent = "balance unavailable"; }
-  };
-  refresh();
-  wireFunding(m, () => setTimeout(refresh, 1500));
-  $("#switchNet", m)?.addEventListener("click", async () => {
-    try { await ensureNetwork(net); walletModal(); } catch (e) { toast(e.message, 5000); }
-  });
-}
-
-function installAdena() {
-  return `<div class="modal-in"><h2>Adena wallet not found</h2>
-    <p class="muted">Assayer signs board submissions with <a href="https://adena.app/" target="_blank" rel="noopener">Adena</a>,
-    the Gno.land browser wallet. Install it, then reload this page.</p>
-    <p class="muted">You can still audit, measure gas and compare without a wallet. To submit, you can also copy the
-    <code>gnokey</code> command from the submit dialog${S.cfg.devKey ? ", or use the local test key on gnodev" : ""}.</p>
-    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" data-close>Close</button>
-    <a class="btn" href="https://adena.app/" target="_blank" rel="noopener">Get Adena</a></div></div>`;
-}
 
 // ---------------------------------------------------------------- modal
 
@@ -229,139 +118,230 @@ function openModal(html) {
 }
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") e.target.close(); });
 
-// ---------------------------------------------------------------- components
+// ---------------------------------------------------------------- wallet (Adena)
 
-function hallmark(score, label = "OVERALL", size = 150) {
-  const r = 58, c = 2 * Math.PI * r, frac = Math.max(0, Math.min(100, score)) / 100;
-  const ticks = Array.from({ length: 48 }, (_, i) => {
-    const a = (i / 48) * 2 * Math.PI, r1 = 70, r2 = i % 4 === 0 ? 64 : 67;
-    return `<line x1="${75 + r1 * Math.sin(a)}" y1="${75 - r1 * Math.cos(a)}" x2="${75 + r2 * Math.sin(a)}" y2="${75 - r2 * Math.cos(a)}"/>`;
-  }).join("");
-  return `<svg class="hallmark" viewBox="0 0 150 150" width="${size}" height="${size}" role="img" aria-label="${label} score ${score} of 100">
-    <g stroke="var(--line)" stroke-width="1.2">${ticks}</g>
-    <circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--sunk)" stroke-width="9"/>
-    <circle cx="75" cy="75" r="${r}" fill="none" stroke="${mark(score)}" stroke-width="9" stroke-linecap="round"
-      stroke-dasharray="${c * frac} ${c}" transform="rotate(-90 75 75)"/>
-    <circle cx="75" cy="75" r="46" fill="none" stroke="var(--line)" stroke-width="1"/>
-    <text class="num" x="75" y="84" text-anchor="middle">${score}</text>
-    <text class="lbl" x="75" y="104" text-anchor="middle">${label}</text></svg>`;
+const adena = () => window.adena;
+async function adenaCall(fn, ...args) {
+  try { return await adena()[fn](...args); } catch (e) { return { status: "failure", message: e?.message || String(e) }; }
 }
 
-function catBlocks(scores) {
-  return `<div class="cats">${CATS.map((k) => `<div class="cat"><div class="k">${CAT_LABEL[k]}</div>
-    <div class="v">${scores[k]}</div><div class="bar"><i style="width:${scores[k]}%;background:${mark(scores[k])}"></i></div></div>`).join("")}</div>`;
+async function connectWallet() {
+  if (!adena()) { openModal(installAdena()); return null; }
+  const c = await adenaCall("AddEstablish", "Assayer");
+  if (c.status !== "success" && c.type !== "ALREADY_CONNECTED") throw new Error(c.message || "The wallet refused the connection.");
+  const acc = await adenaCall("GetAccount");
+  if (acc.status !== "success") throw new Error(acc.message || "Could not read the wallet account.");
+  S.account = { address: acc.data.address, chainId: acc.data.chainId || acc.data.chain_id };
+  renderWallet();
+  return S.account;
 }
 
-const sevBadge = (s) => `<span class="sev ${esc(s)}">${esc(s)}</span>`;
+async function ensureNetwork(net) {
+  if (!S.account || S.account.chainId === net.chainId) return;
+  let r = await adenaCall("SwitchNetwork", net.chainId);
+  if (r.status !== "success" && r.type !== "REDUNDANT_CHANGE_REQUEST") {
+    const add = await adenaCall("AddNetwork", { chainId: net.chainId, chainName: net.name, rpcUrl: rpcURL(net.rpc) });
+    if (add.status !== "success" && add.type !== "NETWORK_ALREADY_EXISTS") throw new Error(add.message || "Adena did not add the network.");
+    r = await adenaCall("SwitchNetwork", net.chainId);
+    if (r.status !== "success") throw new Error(r.message || `Switch Adena to ${net.chainId} and try again.`);
+  }
+  S.account.chainId = net.chainId;
+  renderWallet();
+}
+
+function renderWallet() {
+  const b = $("#walletBtn");
+  b.textContent = S.account ? short(S.account.address, 8) : "Connect wallet";
+  b.title = S.account ? `${S.account.address} on ${S.account.chainId}` : "Connect the Adena wallet";
+}
+
+function installAdena() {
+  return `<div class="modal-in"><h2 id="modalTitle">Install Adena to publish</h2>
+    <p class="muted">Assayer signs board submissions with <a href="https://adena.app/" target="_blank" rel="noopener">Adena</a>, the Gno.land browser wallet.
+    Install it, then reload this page.</p>
+    <p class="muted">Audits, gas measurement and comparisons work without a wallet. The publish dialog also gives you the <code>gnokey</code> command${S.cfg.devKey ? ", and on the local network a test key" : ""}.</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn quiet" data-close>Close</button>
+    <a class="btn" href="https://adena.app/" target="_blank" rel="noopener">Get Adena</a></div></div>`;
+}
+
+function fundingHTML(net) {
+  if (net.id === "local") {
+    return S.cfg.devKey
+      ? `<button class="btn quiet sm" data-fund>Send 10,000 local GNOT to this wallet</button>`
+      : `<p class="small">Restart gnodev with <code>-add-account ${esc(S.account?.address || "g1…")}=10000000000ugnot</code>, or start the server with <code>-dev-key test1</code>.</p>`;
+  }
+  if (net.faucet) return `<a class="btn quiet sm" href="${esc(net.faucet)}" target="_blank" rel="noopener">Get testnet GNOT from the faucet</a>`;
+  return `<p class="small">Mainnet has no faucet.</p>`;
+}
+
+function wireFunding(root, after) {
+  $$("[data-fund]", root).forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await api("fund-dev", { address: S.account.address, network: S.net.id });
+      toast("Sent 10,000 GNOT on the local network");
+      after && after();
+    } catch (e) { toast(e.message, 5000); b.disabled = false; }
+  }));
+}
+
+function walletModal() {
+  const a = S.account, net = S.net;
+  const m = openModal(`<div class="modal-in"><h2 id="modalTitle">Wallet</h2>
+    <dl class="facts"><div><dt>Address</dt><dd><code>${esc(a.address)}</code></dd></div>
+      <div><dt>Adena network</dt><dd>${esc(a.chainId || "unknown")}</dd></div>
+      <div><dt>Balance on ${esc(net.name)}</dt><dd id="balVal">reading…</dd></div></dl>
+    ${a.chainId && a.chainId !== net.chainId ? `<div class="msg warn">Adena is on <b>${esc(a.chainId)}</b>, the app on <b>${esc(net.chainId)}</b>.
+      <button class="link" id="switchNet">Switch Adena to ${esc(net.chainId)}</button></div>` : ""}
+    <div class="opt"><b>Funding</b><p class="small">Publishing a report pays a gas fee (at least 1 ugnot per 1,000 gas) and locks a storage
+      deposit of 100 ugnot per byte. Keep about 3 GNOT.</p><div>${fundingHTML(net)}</div></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn quiet" data-close>Close</button></div></div>`);
+  const refresh = async () => {
+    try { $("#balVal", m).textContent = gnot(await balance(net, a.address)); } catch { $("#balVal", m).textContent = "unavailable"; }
+  };
+  refresh();
+  wireFunding(m, () => setTimeout(refresh, 1500));
+  $("#switchNet", m)?.addEventListener("click", async () => {
+    try { await ensureNetwork(net); walletModal(); } catch (e) { toast(e.message, 5000); }
+  });
+}
+
+// ---------------------------------------------------------------- hallmarks (signature element)
+
+const SHIELD = "M4 4H68V48C68 66 52 78 36 82C20 78 4 66 4 48Z";
+const SHIELD_IN = "M9 9H63V47C63 62 50 72 36 76C22 72 9 62 9 47Z";
+const LOZ = "M34 3H86L117 34V86L86 117H34L3 86V34Z";
+const LOZ_IN = "M37 9H83L111 37V83L83 111H37L9 83V37Z";
+
+function hallmarks(scores, animate = false, compact = false) {
+  const anim = (i) => (animate ? ` class="mark stamp-in" style="animation-delay:${i * 70}ms"` : ` class="mark"`);
+  const [ow, sw, sh] = compact ? [92, 54, 64] : [120, 72, 86];
+  const overall = `<div${anim(0)}><svg width="${ow}" height="${ow}" viewBox="0 0 120 120" role="img" aria-label="Overall ${scores.overall} of 100">
+      <path class="plate" d="${LOZ}"/><path class="edge" d="${LOZ}"/><path class="edge-in" d="${LOZ_IN}"/>
+      <text class="big" x="60" y="76" text-anchor="middle" fill="${band(scores.overall)}">${scores.overall}</text>
+      <text class="of" x="60" y="97" text-anchor="middle">of 100</text></svg><span class="name">Overall</span></div>`;
+  const cats = CATS.map((k, i) => `<div${anim(i + 1)}><svg width="${sw}" height="${sh}" viewBox="0 0 72 86" role="img" aria-label="${CAT[k][0]} ${scores[k]} of 100">
+      <path class="plate" d="${SHIELD}"/><path class="edge" d="${SHIELD}"/><path class="edge-in" d="${SHIELD_IN}"/>
+      <text class="letter" x="36" y="28" text-anchor="middle">${CAT[k][1]}</text>
+      <text class="num" x="36" y="62" text-anchor="middle" fill="${band(scores[k])}">${scores[k]}</text></svg>
+      <span class="name">${CAT[k][0]}</span></div>`).join("");
+  return `<div class="marks${compact ? " compact" : ""}">${overall}${cats}</div>`;
+}
+
+const miniMark = (s) => `<span class="mini"><svg viewBox="0 0 120 120" role="img" aria-label="Score ${s}"><path d="${LOZ}" fill="var(--plate-2)" stroke="var(--ink)" stroke-width="6"/>
+  <text x="60" y="80" text-anchor="middle" style="font:800 56px var(--display)" fill="${band(s)}">${s}</text></svg></span>`;
+
+const sevMark = (s) => `<svg class="sevmark" viewBox="0 0 72 86" role="img" aria-label="${esc(s)}"><path d="${SHIELD}" fill="var(--${s === "critical" ? "crit" : s === "high" ? "high" : s === "medium" ? "med" : s === "low" ? "low" : "info"})"/>
+  <text x="36" y="56" text-anchor="middle" style="font:800 40px var(--display)" fill="#fff">${SEV_LETTER[s] || "?"}</text></svg>`;
 
 function counts(findings) {
   const c = {};
   for (const f of findings || []) c[f.severity] = (c[f.severity] || 0) + 1;
   return c;
 }
-
-function countChips(c) {
-  const parts = SEV.filter((s) => c[s]).map((s) => `<span class="sev ${s}">${c[s]} ${s}</span>`);
-  return parts.length ? parts.join(" ") : `<span class="sev info">no findings</span>`;
+const sevColor = { critical: "var(--crit)", high: "var(--high)", medium: "var(--med)", low: "var(--low)", info: "var(--info)" };
+function countsLine(c) {
+  const parts = SEV.filter((s) => c[s]).map((s) => `<span><i style="background:${sevColor[s]}"></i>${c[s]} ${s}</span>`);
+  return `<div class="counts">${parts.length ? parts.join("") : "<span>No findings</span>"}</div>`;
 }
+const countsText = (c) => SEV.filter((s) => c[s]).map((s) => `${c[s]} ${s}`).join(", ") || "none";
 
-function snippet(files, f, ctx = 2) {
-  const file = (files || []).find((x) => x.name === f.file);
-  if (!file) return f.code ? `<div class="snippet"><div class="hit"><span>${f.line}</span><span>${esc(f.code)}</span></div></div>` : "";
-  const lines = file.body.split("\n");
-  const from = Math.max(1, f.line - ctx), to = Math.min(lines.length, f.line + ctx);
-  let out = "";
-  for (let i = from; i <= to; i++) out += `<div class="${i === f.line ? "hit" : ""}"><span>${i}</span><span>${esc(lines[i - 1])}</span></div>`;
-  return `<div class="snippet">${out}</div>`;
-}
+// ---------------------------------------------------------------- findings
 
 function explainHTML(id) {
   const r = S.rules[id];
   if (!r) return "";
-  return `<div class="explain"><p><b>Risk.</b> ${esc(r.Risk)}</p>
-    ${r.Attacker ? `<p><b>Attacker's view.</b> ${esc(r.Attacker)}</p>` : ""}
-    <p><b>What to check.</b> ${esc(r.Check)}</p><p><b>Fix.</b> ${esc(r.Fix)}</p>
+  return `<div class="card-explain"><p><b>Risk.</b> ${esc(r.Risk)}</p>
+    ${r.Attacker ? `<p><b>How it gets abused.</b> ${esc(r.Attacker)}</p>` : ""}
+    <p><b>Check.</b> ${esc(r.Check)}</p><p><b>Fix.</b> ${esc(r.Fix)}</p>
     ${r.Example ? `<pre><code>${esc(r.Example)}</code></pre>` : ""}</div>`;
 }
 
-function findingCard(f, files, withSourceLink) {
-  const r = S.rules[f.rule] || {};
-  const v = f.verdict ? `<div class="verdict ${f.verdict.startsWith("confirmed") ? "ok" : "fp"}">${f.verdict.startsWith("confirmed") ? "✓" : "?"} ${esc(f.verdict)}</div>` : "";
-  return `<article class="finding ${esc(f.severity)}">
-    <div class="head">${sevBadge(f.severity)}<span class="rule">${esc(f.rule)}</span><span class="title">${esc(r.Title || "")}</span>
-      <span class="loc">${esc(f.file)}:${f.line}</span></div>
-    ${f.message ? `<p class="msg">${esc(f.message)}${f.note ? ` <span class="faint">(${esc(f.note)})</span>` : ""}</p>` : ""}
-    ${f.category === "quality" ? "" : snippet(files, f)}${v}
-    <div class="row" style="margin-top:10px;gap:16px"><button class="linkbtn" data-explain="${esc(f.rule)}">Explain &amp; fix</button>
-    ${withSourceLink && f.category !== "quality" && files?.some((x) => x.name === f.file) ? `<button class="linkbtn" data-goto="${esc(f.file)}:${f.line}">View in source</button>` : ""}</div>
-    <div class="exp"></div></article>`;
+function context(files, f, n = 3) {
+  const file = (files || []).find((x) => x.name === f.file);
+  if (!file) return "";
+  const lines = file.body.split("\n");
+  let out = "";
+  for (let i = Math.max(1, f.line - n); i <= Math.min(lines.length, f.line + n); i++) {
+    out += `<div class="${i === f.line ? "hit" : ""}"><span>${i}</span><span>${esc(lines[i - 1])}</span></div>`;
+  }
+  return `<div class="ctx">${out}</div>`;
 }
 
-function wireFindings(root) {
-  $$("[data-explain]", root).forEach((b) => (b.onclick = () => {
-    const box = $(".exp", b.closest(".finding"));
-    box.innerHTML = box.innerHTML ? "" : explainHTML(b.dataset.explain);
+function entry(f, files, withSource) {
+  const r = S.rules[f.rule] || {};
+  const pkgLevel = f.category === "quality" && !f.code;
+  const proof = f.verdict ? `<div class="proof ${f.verdict.startsWith("confirmed") ? "ok" : "fp"}">${f.verdict.startsWith("confirmed")
+    ? "Confirmed by measurement:" : "Measurement disagrees:"} ${esc(f.verdict.replace(/^(confirmed|possible false positive):\s*(measured\s*)?/, ""))}</div>` : "";
+  return `<li class="entry" data-sev="${esc(f.severity)}" data-cat="${esc(f.category)}">${sevMark(f.severity)}<div>
+    <div class="top-line"><span class="title">${esc(r.Title || f.rule)}</span><span class="rid">${esc(f.rule)}</span>
+      ${pkgLevel ? "" : `<span class="loc">${esc(f.file)}:${f.line}</span>`}</div>
+    ${f.message ? `<p class="what">${esc(f.message)}${f.note ? ` (${esc(f.note)})` : ""}</p>` : ""}
+    ${!pkgLevel && f.code ? `<div class="line1"><b>${f.line}</b>${esc(f.code)}</div>` : ""}
+    ${proof}
+    <div class="more"><button class="link" data-more data-label="${pkgLevel ? "the fix" : "context and fix"}">Show ${pkgLevel ? "the fix" : "context and fix"}</button>
+      ${withSource && !pkgLevel && files?.some((x) => x.name === f.file) ? `<button class="link" data-goto="${esc(f.file)}:${f.line}">Open in source</button>` : ""}</div>
+    <div class="exp" hidden>${pkgLevel ? "" : context(files, f)}${explainHTML(f.rule)}</div></div></li>`;
+}
+
+const sortFindings = (fs) => fs.slice().sort((a, b) => sevRank(a.severity) - sevRank(b.severity) || CATS.indexOf(a.category) - CATS.indexOf(b.category) || a.line - b.line);
+
+function wireEntries(root) {
+  $$("[data-more]", root).forEach((b) => (b.onclick = () => {
+    const box = $(".exp", b.closest(".entry"));
+    box.hidden = !box.hidden;
+    b.textContent = (box.hidden ? "Show " : "Hide ") + b.dataset.label;
   }));
 }
 
-// Gas chart: measured points and the fitted curve.
+// ---------------------------------------------------------------- charts & markdown
+
 const MODELS = {
-  "O(log n)": (n) => Math.log2(Math.max(n, 1)),
-  "O(n)": (n) => n,
-  "O(n log n)": (n) => n * Math.log2(Math.max(n, 1)),
-  "O(n^2)": (n) => n * n,
+  "O(log n)": (n) => Math.log2(Math.max(n, 1)), "O(n)": (n) => n,
+  "O(n log n)": (n) => n * Math.log2(Math.max(n, 1)), "O(n^2)": (n) => n * n,
 };
 
 function gasChart(fn) {
   const pts = fn.points || [];
   if (pts.length < 2) return "";
-  const W = 340, H = 190, L = 58, R = 12, T = 14, B = 30;
-  const maxN = Math.max(...pts.map((p) => p.n)), maxG = Math.max(...pts.map((p) => p.gas)) * 1.12 || 1;
-  const x = (n) => L + (n / maxN) * (W - L - R), y = (g) => H - B - (g / maxG) * (H - T - B);
+  const W = 340, H = 180, L = 58, R = 10, T = 10, B = 28;
+  const maxN = Math.max(...pts.map((p) => p.n)), top = Math.max(...pts.map((p) => p.gas)) * 1.12 || 1;
+  const x = (n) => L + (n / maxN) * (W - L - R), y = (g) => H - B - (g / top) * (H - T - B);
   const m = MODELS[fn.fit?.class];
   let curve = "";
   if (m || fn.fit?.class === "O(1)") {
-    const steps = 40, d = [];
-    for (let i = 0; i <= steps; i++) {
-      const n = (i / steps) * maxN;
-      const g = m ? fn.fit.a + fn.fit.b * m(n) : fn.fit.a;
+    const d = [];
+    for (let i = 0; i <= 40; i++) {
+      const n = (i / 40) * maxN, g = m ? fn.fit.a + fn.fit.b * m(n) : fn.fit.a;
       d.push(`${i ? "L" : "M"}${x(n).toFixed(1)},${y(Math.max(0, g)).toFixed(1)}`);
     }
     curve = `<path class="fit" d="${d.join("")}"/>`;
   }
-  const yt = [0, 0.5, 1].map((t) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(maxG * t / 1.12)}" y2="${y(maxG * t / 1.12)}"/>
-    <text x="${L - 6}" y="${y(maxG * t / 1.12) + 4}" text-anchor="end">${human(maxG * t / 1.12)}</text>`).join("");
-  const xt = pts.map((p) => `<text x="${x(p.n)}" y="${H - 10}" text-anchor="middle">${p.n}</text>`).join("");
-  const dots = pts.map((p) => `<circle class="pt" r="3.6" cx="${x(p.n)}" cy="${y(p.gas)}"><title>n=${p.n}: ${group(p.gas)} gas, storage ${p.storage >= 0 ? "+" : ""}${p.storage} B</title></circle>`).join("");
-  return `<div class="card pad chart"><div class="row"><b class="mono">${esc(fn.name)}</b><span class="cls ${growing(fn.class) ? (fn.class === "O(n^2)" ? "worse" : "bad") : "good"}">${esc(cls(fn.class))}</span>
-    <span class="spacer"></span><span class="faint">${fn.crossing ? "transaction" : "query"}</span></div>
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gas of ${esc(fn.name)} by state size">${yt}
-    <line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${curve}${dots}${xt}</svg>
-    <div class="faint">gas per call vs. items in state · R² ${fn.fit?.r2 != null ? fn.fit.r2.toFixed(3) : "—"}</div></div>`;
+  const yt = [0, 0.5, 1].map((t) => { const g = (top * t) / 1.12; return `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}"/><text x="${L - 6}" y="${y(g) + 4}" text-anchor="end">${human(g)}</text>`; }).join("");
+  const xt = pts.map((p) => `<text x="${x(p.n)}" y="${H - 8}" text-anchor="middle">${p.n}</text>`).join("");
+  const dots = pts.map((p) => `<circle class="pt" r="3.8" cx="${x(p.n)}" cy="${y(p.gas)}"><title>${p.n} items: ${group(p.gas)} gas</title></circle>`).join("");
+  return `<figure class="chart" style="margin:0"><div class="row"><b class="code-font">${esc(fn.name)}</b><span class="cls ${clsTone(fn.class)}">${esc(cls(fn.class))}</span>
+    <span class="spacer"></span><span class="small">${fn.crossing ? "transaction" : "query"}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gas of ${esc(fn.name)} as the state grows">${yt}<line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${curve}${dots}${xt}</svg>
+    <figcaption class="small">Gas per call by items in state. Line: fitted ${esc(cls(fn.fit?.class))}${fn.fit?.r2 != null ? `, R² ${fn.fit.r2.toFixed(3)}` : ""}.</figcaption></figure>`;
 }
 
-// Minimal markdown for AI reviews and explain cards.
 function md(src) {
   const lines = String(src).split("\n");
   let out = "", i = 0;
   const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
-    .replace(/(^|\W)_([^_]+)_(?=\W|$)/g, "$1<i>$2</i>").replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   while (i < lines.length) {
     const l = lines[i];
     if (l.startsWith("```")) {
-      const lang = l.slice(3).trim(); const body = [];
+      const lang = l.slice(3).trim(), body = [];
+      for (i++; i < lines.length && !lines[i].startsWith("```"); i++) body.push(lines[i]);
       i++;
-      while (i < lines.length && !lines[i].startsWith("```")) body.push(lines[i++]);
-      i++;
-      const code = body.map((b) => {
-        const e = esc(b);
-        return lang === "diff" ? (b.startsWith("+") ? `<span class="add">${e}</span>` : b.startsWith("-") ? `<span class="del">${e}</span>` : e) : e;
-      }).join("\n");
-      out += `<pre><code>${code}</code></pre>`;
+      out += `<pre><code>${body.map((b) => { const e = esc(b); return lang === "diff" ? (b.startsWith("+") ? `<span class="add">${e}</span>` : b.startsWith("-") ? `<span class="del">${e}</span>` : e) : e; }).join("\n")}</code></pre>`;
       continue;
     }
     let m;
-    if ((m = l.match(/^(#{1,3})\s+(.*)/))) out += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`;
+    if ((m = l.match(/^(#{1,3})\s+(.*)/))) out += `<h${m[1].length + 1}>${inline(m[2])}</h${m[1].length + 1}>`;
     else if (l.startsWith("> ")) out += `<blockquote>${inline(l.slice(2))}</blockquote>`;
     else if (/^[-*] /.test(l)) {
       out += "<ul>";
@@ -388,7 +368,7 @@ function sourceReady() {
   const s = S.src;
   if (s.mode === "demo") return !!s.demo;
   if (s.mode === "files") return s.files.some((f) => f.name.endsWith(".gno"));
-  return /^gno\.land\//.test(s.path.trim());
+  return /^gno\.land\/[rp]\//.test(s.path.trim());
 }
 
 function sourceReq() {
@@ -398,88 +378,71 @@ function sourceReq() {
   return { source: "path", path: s.path.trim(), remote: S.net.rpc };
 }
 
+const gasPossible = () => S.cfg.gno && S.src.mode !== "path" && sourceReady();
+
 function renderAudit() {
-  const s = S.src;
-  const gasPossible = S.cfg.gno && s.mode !== "path";
-  view.innerHTML = `
-  <section class="hero-intro">
-    <div class="kicker">Pre-deploy assay for Gno.land realms</div>
-    <h1>Know what your realm is worth before it goes on chain.</h1>
-    <p>21 deterministic rules for logic bugs, state layout and cost, each pinned to a line. Measured gas as the state grows,
-    a forecast of when calls stop fitting in a block, and a report you can sign onto the on-chain board.</p>
-  </section>
-  <div class="grid2 section" style="padding-top:18px">
-    <div class="card pad">
-      <div class="panel-title"><span class="n">1</span><h2>Source</h2><span class="spacer"></span>
-        <div class="seg" role="tablist">
-          <button data-mode="demo" class="${s.mode === "demo" ? "on" : ""}">Demos</button>
-          <button data-mode="files" class="${s.mode === "files" ? "on" : ""}">Upload</button>
-          <button data-mode="path" class="${s.mode === "path" ? "on" : ""}">Deployed</button>
-        </div></div>
-      <div id="srcBody"></div>
+  view.innerHTML = `<div class="page split">
+    <div>
+      <h1>Test a realm before you deploy it</h1>
+      <p class="lead">Assayer reads your Gno code, flags logic bugs and costly state with the exact line, measures how gas grows as the state fills up,
+        and stamps the result. Publish it to the on-chain board so anyone can check it.</p>
+      <div style="margin-top:30px">${hallmarks({ overall: 64, security: 92, state: 61, cost: 11, quality: 89 }, false, true)}</div>
+      <p class="small" style="margin-top:10px">Example: the slowboard demo. Security is fine, but posts live in a slice, so cost collapses as the board grows.</p>
     </div>
-    <div class="card pad">
-      <div class="panel-title"><span class="n">2</span><h2>Gas measurement</h2></div>
-      <label class="chk"><input type="checkbox" id="measure" ${S.measure && gasPossible ? "checked" : ""} ${gasPossible ? "" : "disabled"}>
-        <span><b>Measure gas offline</b><br><span class="faint">${!S.cfg.gno ? "The server has no <code>gno</code> binary (v1.8.0) on PATH."
-          : s.mode === "path" ? "Deployed realms get the static audit. Upload the source to measure gas."
-          : "Generates filetests at each state size and runs <code>gno test</code>. Takes a few seconds."}</span></span></label>
-      <div id="benchBox" style="margin-top:14px" class="${S.measure && gasPossible ? "" : "hidden"}">
-        <label class="field"><span>Bench config: how to grow the state and what to call</span>
-          <textarea id="bench" rows="14" spellcheck="false">${esc(S.bench)}</textarea></label>
-        <div class="row" style="margin-top:8px"><button class="btn ghost small" id="suggest" type="button">Suggest from code</button>
-          <span class="faint">Placeholders: {i} item index · {n} size · {mid} n/2 · {last} n−1</span></div>
-      </div>
-      <div style="margin-top:20px" class="row"><button class="btn big" id="run" ${sourceReady() ? "" : "disabled"}>Run assay</button>
-        <span class="faint" id="runHint">${sourceReady() ? "" : "Pick a source first."}</span></div>
-      <div id="runState" style="margin-top:16px"></div>
-    </div>
-  </div>`;
+    <div class="sheet">
+      <section class="step"><div class="step-head"><span class="step-no">1</span><h2>Choose the code</h2></div>
+        <div class="picker" role="tablist" aria-label="Source">
+          ${[["demo", "Examples"], ["files", "Your files"], ["path", "Deployed realm"]].map(([k, l]) => `<button role="tab" data-mode="${k}" aria-selected="${S.src.mode === k}">${l}</button>`).join("")}
+        </div><div id="srcBody"></div></section>
+      <section class="step"><div class="step-head"><span class="step-no">2</span><h2>Measure gas</h2><span class="small">optional</span></div><div id="gasBody"></div></section>
+      <section class="step"><div class="step-head"><span class="step-no">3</span><h2>Run</h2></div>
+        <div class="row"><button class="btn lg" id="run">Run audit</button><span class="small" id="runHint"></span></div>
+        <div id="runState"></div></section>
+    </div></div>`;
   $$("[data-mode]").forEach((b) => (b.onclick = () => { S.src.mode = b.dataset.mode; renderAudit(); }));
   renderSourceBody();
-  $("#measure")?.addEventListener("change", (e) => { S.measure = e.target.checked; $("#benchBox").classList.toggle("hidden", !S.measure); });
-  $("#bench")?.addEventListener("input", (e) => (S.bench = e.target.value));
-  $("#suggest")?.addEventListener("click", suggestBench);
+  renderGasBody();
+  refreshRun();
   $("#run").onclick = runAudit;
 }
 
 function refreshRun() {
   const ok = sourceReady();
   $("#run").disabled = !ok;
-  $("#runHint").textContent = ok ? "" : "Pick a source first.";
+  $("#runHint").textContent = ok ? "" : S.src.mode === "path" ? "Enter a path that starts with gno.land/r/ or gno.land/p/." : "Choose the code first.";
+}
+
+function sourceChanged() {
+  refreshRun();
+  loadFuncs();
 }
 
 function renderSourceBody() {
   const box = $("#srcBody"), s = S.src;
   if (s.mode === "demo") {
-    box.innerHTML = S.demos.length ? `<p class="muted" style="margin-top:0">Realms shipped with Assayer, each written to trip specific rules.</p>
-      <div class="stack">${S.demos.map((d) => `<button class="demo ${s.demo === d.name ? "on" : ""}" data-demo="${esc(d.name)}" style="width:100%">
-        <div class="row"><b>${esc(d.name)}</b><span class="spacer"></span>${d.bench ? `<span class="chip">bench config</span>` : ""}</div>
-        <span class="muted">${esc(d.summary || "")}</span><span class="faint mono">${esc(d.pkgpath)}</span></button>`).join("")}</div>`
-      : `<div class="note">No demos found: start the server from the Assayer repo (or pass <code>-workspace</code>).</div>`;
-    $$("[data-demo]", box).forEach((b) => (b.onclick = () => {
-      s.demo = b.dataset.demo;
-      const d = S.demos.find((x) => x.name === s.demo);
-      if (d?.bench) { S.bench = d.bench; const t = $("#bench"); if (t) t.value = S.bench; }
-      renderSourceBody(); refreshRun();
-    }));
+    box.innerHTML = S.demos.length ? S.demos.map((d) => `<button class="choice" data-demo="${esc(d.name)}" aria-pressed="${s.demo === d.name}">
+        <span class="radio"></span><b>${esc(d.name)}</b><span class="d">${esc(d.summary || d.pkgpath)}</span></button>`).join("")
+      : `<div class="msg note">No examples found. Start the server from the Assayer repository, or pass <code>-workspace</code>.</div>`;
+    $$("[data-demo]", box).forEach((b) => (b.onclick = () => { s.demo = b.dataset.demo; S.bench = null; renderSourceBody(); sourceChanged(); }));
   } else if (s.mode === "files") {
-    box.innerHTML = `<div class="drop" id="drop"><b>Drop .gno files or a package folder here</b>
-      <div class="faint" style="margin:6px 0 12px">gnomod.toml and README.md are picked up too. Nothing leaves this machine except to your local Assayer server.</div>
-      <div class="row" style="justify-content:center"><label class="btn ghost small">Choose files<input type="file" id="pick" multiple accept=".gno,.toml,.md" hidden></label>
-      <label class="btn ghost small">Choose folder<input type="file" id="pickDir" webkitdirectory hidden></label>
-      <button class="btn ghost small" id="paste" type="button">Paste code</button></div></div>
-      <ul class="files">${s.files.map((f, i) => `<li>${esc(f.name)}<button data-rm="${i}" aria-label="Remove ${esc(f.name)}">×</button></li>`).join("")}</ul>
-      <label class="field" style="margin-top:14px"><span>Package path (optional; read from gnomod.toml or the package name)</span>
-        <input id="pkgpath" placeholder="gno.land/r/you/myrealm" value="${esc(s.pkgpath)}"></label>`;
+    box.innerHTML = `<div class="drop" id="drop"><b>Drop .gno files or a package folder</b>
+      <p class="small" style="margin:6px 0 12px">gnomod.toml and README.md are read too. Files go only to the Assayer server on this machine.</p>
+      <div class="row" style="justify-content:center"><label class="btn quiet sm">Choose files<input type="file" id="pick" multiple accept=".gno,.toml,.md" hidden></label>
+      <label class="btn quiet sm">Choose folder<input type="file" id="pickDir" webkitdirectory hidden></label>
+      <button class="btn quiet sm" id="paste" type="button">Paste code</button></div></div>
+      ${s.files.length ? `<ul class="files">${s.files.map((f, i) => `<li>${esc(f.name)}<button data-rm="${i}" aria-label="Remove ${esc(f.name)}">×</button></li>`).join("")}</ul>` : ""}
+      <p class="small" id="skipped"></p>
+      <label class="field" style="margin-top:14px"><span>Package path</span><input id="pkgpath" placeholder="gno.land/r/you/myrealm" value="${esc(s.pkgpath)}">
+        <span class="hint">Leave empty to use gnomod.toml, or gno.land/r/demo/&lt;package name&gt;.</span></label>`;
     const add = async (list) => {
+      const skipped = [];
       for (const file of list) {
-        const name = file.name;
-        if (!/\.gno$|^gnomod\.toml$|^readme\.md$/i.test(name)) continue;
+        if (!/\.gno$|^gnomod\.toml$|^readme\.md$/i.test(file.name)) { skipped.push(file.name); continue; }
         const body = await file.text();
-        s.files = s.files.filter((f) => f.name !== name).concat({ name, body });
+        s.files = s.files.filter((f) => f.name !== file.name).concat({ name: file.name, body });
       }
-      renderSourceBody(); refreshRun();
+      renderSourceBody(); sourceChanged();
+      if (skipped.length) $("#skipped").textContent = `Skipped ${skipped.length} other file${skipped.length > 1 ? "s" : ""}: ${skipped.slice(0, 4).join(", ")}${skipped.length > 4 ? "…" : ""}`;
     };
     $("#pick").onchange = (e) => add(e.target.files);
     $("#pickDir").onchange = (e) => add(e.target.files);
@@ -489,248 +452,333 @@ function renderSourceBody() {
     drop.ondrop = async (e) => {
       e.preventDefault(); drop.classList.remove("over");
       const files = [];
-      const walk = async (entry) => {
-        if (entry.isFile) files.push(await new Promise((r) => entry.file(r)));
-        else if (entry.isDirectory) {
-          const rd = entry.createReader();
-          const ents = await new Promise((r) => rd.readEntries(r));
-          for (const en of ents) await walk(en);
-        }
+      const walk = async (en) => {
+        if (en.isFile) files.push(await new Promise((r) => en.file(r)));
+        else if (en.isDirectory) { const ents = await new Promise((r) => en.createReader().readEntries(r)); for (const x of ents) await walk(x); }
       };
       const items = [...(e.dataTransfer.items || [])].map((it) => it.webkitGetAsEntry?.()).filter(Boolean);
       if (items.length) { for (const it of items) await walk(it); add(files); } else add(e.dataTransfer.files);
     };
     $("#paste").onclick = () => {
-      const m = openModal(`<div class="modal-in"><h2>Paste a .gno file</h2>
-        <label class="field" style="margin-top:12px"><span>File name</span><input id="pName" value="realm.gno"></label>
-        <label class="field" style="margin-top:10px"><span>Code</span><textarea id="pBody" rows="14" spellcheck="false" placeholder="package myrealm&#10;&#10;func Render(path string) string { … }"></textarea></label>
-        <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="pOk">Add file</button></div></div>`);
+      const m = openModal(`<div class="modal-in"><h2 id="modalTitle">Paste a .gno file</h2>
+        <label class="field"><span>File name</span><input id="pName" value="realm.gno"></label>
+        <label class="field"><span>Code</span><textarea id="pBody" rows="14" spellcheck="false" placeholder="package myrealm"></textarea></label>
+        <div class="row" style="justify-content:flex-end"><button class="btn quiet" data-close>Cancel</button><button class="btn" id="pOk">Add file</button></div></div>`);
       $("#pOk").onclick = () => {
         let name = $("#pName").value.trim() || "realm.gno";
         if (!name.endsWith(".gno")) name += ".gno";
         s.files = s.files.filter((f) => f.name !== name).concat({ name, body: $("#pBody").value });
-        m.close(); renderSourceBody(); refreshRun();
+        m.close(); renderSourceBody(); sourceChanged();
       };
     };
-    $$("[data-rm]", box).forEach((b) => (b.onclick = () => { s.files.splice(+b.dataset.rm, 1); renderSourceBody(); refreshRun(); }));
+    $$("[data-rm]", box).forEach((b) => (b.onclick = () => { s.files.splice(+b.dataset.rm, 1); renderSourceBody(); sourceChanged(); }));
     $("#pkgpath").oninput = (e) => (s.pkgpath = e.target.value);
   } else {
-    box.innerHTML = `<p class="muted" style="margin-top:0">Fetch a deployed package from <b>${esc(S.net.name)}</b> with <code>vm/qfile</code> and audit it.</p>
-      <label class="field"><span>Package path</span><input id="path" placeholder="gno.land/r/gnoland/blog" value="${esc(s.path)}"></label>
-      <div class="chips" style="margin-top:10px">${(S.net.id === "local"
-        ? ["gno.land/r/demo/slowboard", "gno.land/r/demo/leakyvault", "gno.land/r/assayer/board"]
-        : ["gno.land/r/gnoland/blog", "gno.land/r/gnoland/home", "gno.land/r/sys/users"]).map((p) => `<button class="chip" data-p="${p}">${p}</button>`).join("")}</div>`;
+    const samples = S.net.id === "local" ? ["gno.land/r/demo/slowboard", "gno.land/r/demo/leakyvault", "gno.land/r/assayer/board"]
+      : ["gno.land/r/gnoland/blog", "gno.land/r/gnoland/home", "gno.land/r/sys/users"];
+    box.innerHTML = `<label class="field"><span>Package path on ${esc(S.net.name)}</span><input id="path" placeholder="gno.land/r/gnoland/blog" value="${esc(s.path)}">
+      <span class="hint">The code is read from the chain. Change the network at the top right.</span></label>
+      <div class="suggest">${samples.map((p) => `<button data-p="${p}">${p}</button>`).join("")}</div>`;
     $("#path").oninput = (e) => { s.path = e.target.value; refreshRun(); };
     $$("[data-p]", box).forEach((b) => (b.onclick = () => { s.path = b.dataset.p; $("#path").value = s.path; refreshRun(); }));
   }
+  renderGasBody();
 }
 
-async function suggestBench() {
-  if (!sourceReady() || S.src.mode === "path") { toast("Pick a demo or upload files first"); return; }
+// --- gas: a form over the bench config, JSON for experts
+
+async function loadFuncs() {
+  if (S.src.mode === "path" || !sourceReady()) { S.funcs = []; renderGasBody(); return; }
+  const key = JSON.stringify(sourceReq());
+  if (key === S.funcsKey) return;
+  S.funcsKey = key;
   try {
     const r = await api("suggest", sourceReq());
-    S.bench = r.bench;
-    $("#bench").value = S.bench;
-    toast("Suggested from the function signatures. Review the setup call.");
-  } catch (e) { toast(e.message, 4000); }
+    if (key !== S.funcsKey) return;
+    S.funcs = r.funcs || [];
+    const demo = S.src.mode === "demo" && S.demos.find((d) => d.name === S.src.demo);
+    S.bench = demo?.bench ? JSON.parse(demo.bench) : r.bench ? JSON.parse(r.bench) : null;
+  } catch (e) {
+    S.funcs = []; S.bench = null;
+    toast(e.message, 5000);
+  }
+  renderGasBody();
+}
+
+const argDefault = (t, setup) => (t === "string" ? (setup ? "item {i}" : "bench {n}") : t === "bool" ? "true" : t === "address" ? "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5" : setup ? "{i}" : "{mid}");
+
+function renderGasBody() {
+  const box = $("#gasBody");
+  if (!box) return;
+  if (!S.cfg.gno) { box.innerHTML = `<p class="small">Gas measurement needs the <code>gno</code> 1.8 binary on the server's PATH.</p>`; return; }
+  if (S.src.mode === "path") { box.innerHTML = `<p class="small">Deployed realms get the static audit. To measure gas, choose “Your files” and add the source.</p>`; return; }
+  if (!sourceReady()) { box.innerHTML = `<p class="small">Choose the code first.</p>`; return; }
+  const simple = S.funcs.filter((f) => f.params.every((p) => SIMPLE.has(p)));
+  const setups = simple.filter((f) => f.crossing);
+  box.innerHTML = `<label class="switch"><input type="checkbox" id="measure" ${S.measure ? "checked" : ""}>
+      <span><b>Measure gas as the state grows</b><br><span class="small">Runs each function at several state sizes with <code>gno test</code> and forecasts when calls stop fitting in a block. Takes a few seconds.</span></span></label>
+    <div id="benchForm" ${S.measure ? "" : "hidden"}></div>`;
+  $("#measure").onchange = (e) => { S.measure = e.target.checked; $("#benchForm").hidden = !S.measure; };
+  const form = $("#benchForm");
+  if (!S.funcs.length) { form.innerHTML = `<p class="small" style="margin-top:12px">Reading the functions…</p>`; return; }
+  if (!setups.length) { form.innerHTML = `<div class="msg note" style="margin-top:12px">No exported function that takes <code>cur realm</code> and simple arguments, so there is no way to grow the state. Gas will not be measured.</div>`; return; }
+  const b = S.bench || { sizes: [10, 50, 100, 200, 400], setup: { func: setups[0].name, args: setups[0].params.map((t) => argDefault(t, true)) }, calls: [] };
+  S.bench = b;
+  const setupFn = setups.find((f) => f.name === b.setup.func) || setups[0];
+  const call = (name) => b.calls.find((c) => c.func === name);
+  const renderCall = b.calls.find((c) => c.render !== undefined);
+  const argInputs = (fn, vals, attr) => fn.params.length ? `<div class="args">${fn.params.map((t, i) => `<input ${attr}="${i}" aria-label="${esc(fn.name)} argument ${i + 1} (${esc(t)})" placeholder="${esc(t)}" value="${esc(vals?.[i] ?? argDefault(t, false))}">`).join("")}</div>` : "";
+  form.innerHTML = `<div class="bench">
+    <label class="field"><span>Grow the state by calling</span>
+      <select class="input" id="setupFn">${setups.map((f) => `<option ${f.name === setupFn.name ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select>
+      ${setupFn.params.length ? `<div class="args wide">${setupFn.params.map((t, i) => `<input data-sarg="${i}" aria-label="${esc(setupFn.name)} argument ${i + 1} (${esc(t)})" placeholder="${esc(t)}" value="${esc(b.setup.args?.[i] ?? argDefault(t, true))}">`).join("")}</div>` : ""}
+      <span class="hint">Called once per item. {i} is the item number.</span></label>
+    <label class="field"><span>State sizes</span><input id="sizes" value="${esc((b.sizes || []).join(", "))}">
+      <span class="hint">At least three, increasing. Each size is measured from a fresh state.</span></label>
+    <div><div style="font-weight:600;font-size:14px;margin-bottom:4px">Measure these calls</div>
+      ${simple.filter((f) => f.name !== "Render").map((f) => `<div class="fnrow" data-fn="${esc(f.name)}">
+        <input type="checkbox" ${call(f.name) ? "checked" : ""} aria-label="Measure ${esc(f.name)}">
+        <span class="sig">${esc(f.name)}(<em>${f.params.map(esc).join(", ")}</em>)<span class="tag">${f.crossing ? "transaction" : "query"}</span></span>
+        ${argInputs(f, call(f.name)?.args, "data-arg")}</div>`).join("")}
+      ${S.funcs.some((f) => f.name === "Render") ? `<div class="fnrow" data-fn="Render"><input type="checkbox" ${renderCall ? "checked" : ""} aria-label="Measure Render">
+        <span class="sig">Render(<em>path</em>)<span class="tag">page</span></span><div class="args"><input data-rpath placeholder="path" value="${esc(renderCall?.render ?? "")}" aria-label="Render path"></div></div>` : ""}
+      <p class="hint">{n} is the state size, {mid} is n/2, {last} is n−1.</p></div>
+    <details class="adv"><summary>Edit as JSON</summary><textarea id="benchJson" rows="12" spellcheck="false">${esc(JSON.stringify(b, null, 2))}</textarea>
+      <p class="hint" id="jsonState">Changes apply when you leave the box.</p></details></div>`;
+  const sync = () => {
+    const fn = setups.find((f) => f.name === $("#setupFn").value);
+    const next = {
+      ...b,
+      sizes: $("#sizes").value.split(/[,\s]+/).filter(Boolean).map(Number),
+      setup: { ...b.setup, func: fn.name, args: $$("[data-sarg]", form).map((i) => i.value) },
+      calls: [],
+    };
+    for (const row of $$(".fnrow[data-fn]", form)) {
+      if (!$("input[type=checkbox]", row).checked) continue;
+      if (row.dataset.fn === "Render") next.calls.push({ render: $("[data-rpath]", row).value });
+      else {
+        const f = S.funcs.find((x) => x.name === row.dataset.fn);
+        next.calls.push({ func: f.name, args: $$("[data-arg]", row).map((i) => i.value), ...(f.crossing ? {} : { query: true }) });
+      }
+    }
+    S.bench = next;
+    $("#benchJson").value = JSON.stringify(next, null, 2);
+  };
+  $("#setupFn").onchange = () => {
+    const fn = setups.find((f) => f.name === $("#setupFn").value);
+    S.bench = { ...b, setup: { func: fn.name, args: fn.params.map((t) => argDefault(t, true)) } };
+    renderGasBody();
+  };
+  form.addEventListener("input", (e) => { if (e.target.id !== "benchJson") sync(); });
+  form.addEventListener("change", (e) => { if (e.target.type === "checkbox") sync(); });
+  $("#benchJson").onchange = (e) => {
+    try { S.bench = JSON.parse(e.target.value); renderGasBody(); $("#benchForm details").open = true; }
+    catch (err) { $("#jsonState").textContent = "Not valid JSON: " + err.message; }
+  };
 }
 
 async function runAudit() {
   const box = $("#runState");
-  const gas = S.measure && S.cfg.gno && S.src.mode !== "path" && S.bench.trim();
-  const steps = ["Loading source", "Static rules (21)", ...(gas ? ["Generating filetests and running gno test", "Fitting complexity"] : []), "Scoring"];
-  box.innerHTML = `<div class="progress">${steps.map((t, i) => `<div class="step ${i === 0 ? "on" : ""}"><span class="spin"></span>${t}</div>`).join("")}</div>`;
+  const gas = S.measure && gasPossible() && S.bench && S.bench.calls?.length;
+  const steps = ["Reading the source", "Checking 21 rules", ...(gas ? ["Measuring gas at each state size", "Fitting the cost curves"] : []), "Scoring"];
+  box.innerHTML = `<div class="progress" aria-live="polite">${steps.map((t, i) => `<div class="pstep ${i === 0 ? "on" : ""}"><span class="spin"></span>${t}</div>`).join("")}</div>`;
   $("#run").disabled = true;
   let k = 0;
   const tick = setInterval(() => {
-    const els = $$(".step", box);
-    if (k < els.length - 1) { els[k].classList.replace("on", "done") || els[k].classList.add("done"); els[++k].classList.add("on"); }
-  }, gas ? 1300 : 350);
+    const els = $$(".pstep", box);
+    if (k < els.length - 1) { els[k].classList.remove("on"); els[k].classList.add("done"); els[++k].classList.add("on"); }
+  }, gas ? 1300 : 300);
   try {
-    const req = { ...sourceReq(), bench: gas ? S.bench : "", gas: gas ? "offline" : "none" };
-    const r = await api("audit", req);
+    const r = await api("audit", { ...sourceReq(), bench: gas ? JSON.stringify(S.bench) : "", gas: gas ? "offline" : "none" });
     clearInterval(tick);
-    S.current = { id: r.id, report: r.report, files: r.files || [], markdown: r.markdown, took: r.took };
+    S.current = { id: r.id, report: r.report, files: r.files || [], markdown: r.markdown, took: r.took, gasAsked: !!gas };
+    store.set("current", S.current);
     pushHistory(r.report);
     location.hash = "#/report";
   } catch (e) {
     clearInterval(tick);
-    box.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    box.innerHTML = `<div class="msg err" style="margin-top:14px">${esc(e.message)}</div>`;
     $("#run").disabled = false;
   }
 }
 
 function pushHistory(rep) {
-  const label = `${rep.pkgpath.split("/").pop()} · ${rep.scores.overall}/100 · ${new Date().toLocaleTimeString()}`;
+  const label = `${rep.pkgpath.split("/").pop()}, ${rep.scores.overall}/100, ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
   S.history.unshift({ key: "local:" + Date.now(), label, report: rep, at: Date.now() });
-  S.history = S.history.slice(0, 12);
+  S.history = S.history.slice(0, 10);
   store.set("history", S.history);
 }
 
-// ---------------------------------------------------------------- report page
+// ---------------------------------------------------------------- report
+
+function reportHeader(r, { facts, actions, animate, sub }) {
+  const c = counts(r.findings);
+  return `<div class="sheet"><div class="sheet-in rep-head">
+    ${sub ? `<div class="crumbs">${sub}</div>` : ""}
+    <div class="row" style="gap:28px;align-items:flex-end">${hallmarks(r.scores, animate)}
+      <div style="min-width:220px;flex:1"><div class="verdict">${verdictText(r.scores.overall)}</div>${countsLine(c)}</div></div>
+    <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+    ${actions ? `<div class="actions">${actions}</div>` : ""}</div></div>`;
+}
 
 function renderReport(tab = "findings") {
   const cur = S.current;
   if (!cur) {
-    view.innerHTML = `<div class="empty section"><h2>No report yet</h2><p>Run an assay first.</p><a class="btn" href="#/audit">Start an audit</a></div>`;
+    view.innerHTML = `<div class="page"><div class="sheet empty"><h2>No report yet</h2><p>Run an audit and the stamped result shows up here.</p><a class="btn" href="#/audit">Start an audit</a></div></div>`;
     return;
   }
-  const r = cur.report, c = counts(r.findings);
-  const forecasts = (r.funcs || []).filter((f) => !f.error && f.breaksAtN > 0);
-  view.innerHTML = `<div class="section">
-    <div class="card rep-hero">${hallmark(r.scores.overall)}
-      <div><div class="rep-title">${esc(r.pkgpath || r.target)}</div>
-        <div class="rep-verdict">${verdictWord(r.scores.overall)}</div>
-        <div class="row">${countChips(c)}</div>
-        <div class="chips" style="margin-top:12px"><span class="chip mono" title="${esc(r.sourceHash)}">sha256 ${esc(r.sourceHash.slice(0, 12))}</span>
-          <span class="chip">${(r.files || []).length} files</span>${cur.took ? `<span class="chip">${esc(cur.took)}</span>` : ""}
-          ${r.gas ? `<span class="chip">gas: ${esc(r.gas.mode)}, n ≤ ${Math.max(...r.gas.sizes)}</span>` : ""}</div>
-        ${catBlocks(r.scores)}
-        <div class="row" style="margin-top:18px">
-          <button class="btn" id="submitBtn">Sign onto the board</button>
-          <button class="btn ghost" id="reviewBtn">AI review</button>
-          <button class="btn ghost" id="cmpBtn">Compare…</button>
-          <span class="spacer"></span>
-          <button class="btn ghost small" id="dlJson">report.json</button><button class="btn ghost small" id="dlMd">report.md</button>
-        </div></div></div>
-    ${forecasts.length ? `<div class="stack" style="margin-top:16px">${forecasts.sort((a, b) => a.breaksAtN - b.breaksAtN).map((f) => `<div class="forecast ${f.breaksAtN > f.projectTo ? "far" : f.crossing ? "" : "query"}">
-      <div class="big">~${group(f.breaksAtN)}</div><div><b>${esc(f.name)}</b> ${f.crossing ? "can no longer be called" : "can no longer be queried"} after about
-      ${group(f.breaksAtN)} items: it is ${esc(cls(f.class))}, ${human(f.gasPerItem)} gas per extra item, limit ${human(f.maxTxGas)} gas.
-      ${f.breaksAtN <= f.projectTo ? `<b>Inside your ${group(f.projectTo)}-item forecast.</b>` : `<span class="faint">Beyond the ${group(f.projectTo)}-item forecast.</span>`}</div></div>`).join("")}</div>` : ""}
-    <div class="tabs" role="tablist">
-      ${[["findings", "Findings", r.findings.length], ["gas", "Gas", (r.funcs || []).length], ["source", "Source", (cur.files || []).length], ["score", "Score", (r.deductions || []).length], ["review", "Review", ""]]
-        .map(([k, l, n]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}${n !== "" ? `<span class="count">${n}</span>` : ""}</button>`).join("")}
-    </div><div id="tabBody"></div></div>`;
+  const r = cur.report;
+  const gasFailed = (r.notes || []).find((n) => n.startsWith("gas measurement failed"));
+  const forecasts = (r.funcs || []).filter((f) => !f.error && f.breaksAtN > 0).sort((a, b) => a.breaksAtN - b.breaksAtN);
+  const facts = [
+    ["Package", `<code>${esc(r.pkgpath || r.target)}</code>`],
+    ["Source sha256", `<code title="${esc(r.sourceHash)}">${esc(r.sourceHash.slice(0, 16))}…</code>`],
+    ["Files", esc((r.files || []).join(", "))],
+    ["Gas", r.gas ? `measured offline up to ${Math.max(...r.gas.sizes)} items` : "not measured"],
+  ];
+  view.innerHTML = `<div class="page">
+    ${reportHeader(r, { facts, animate: !renderReport.seen?.has(cur.id), actions: `<button class="btn" id="pubBtn">Publish to board</button>
+      <button class="btn line" id="reviewBtn">AI review</button><button class="btn quiet" id="cmpBtn">Compare with another audit</button>
+      <span class="spacer"></span><button class="btn quiet sm" id="dlJson">Download JSON</button><button class="btn quiet sm" id="dlMd">Download Markdown</button>` })}
+    ${gasFailed ? `<div class="msg warn" style="margin-top:16px"><b>Gas was not measured.</b> ${esc(gasFailed.replace(/^gas measurement failed:\s*/, ""))}
+      <button class="link" id="fixBench">Edit the gas settings</button></div>` : ""}
+    ${forecasts.length ? `<div class="sheet" style="margin-top:16px"><div class="sheet-in"><h2>When calls stop fitting in a block</h2>
+      <div class="forecasts" style="margin-top:10px">${forecasts.map((f) => `<div class="fc ${f.breaksAtN <= f.projectTo ? "risk" : "far"}">
+        <div class="n">${group(f.breaksAtN)}</div><div><b>${esc(f.name)}</b> ${f.crossing ? "can no longer be called" : "can no longer be queried"} after about ${group(f.breaksAtN)} items.
+        It is ${esc(cls(f.class))}: ${human(f.gasPerItem)} more gas for each item, against a limit of ${human(f.maxTxGas)}.
+        ${f.breaksAtN <= f.projectTo ? `<b>That is within the ${group(f.projectTo)} items you plan for.</b>` : `<span class="small">Beyond the ${group(f.projectTo)} items you plan for.</span>`}</div></div>`).join("")}</div></div></div>` : ""}
+    <div class="tabs" role="tablist" aria-label="Report sections">
+      ${[["findings", "Findings", r.findings.length], ["gas", "Gas", (r.funcs || []).length || ""], ["source", "Source", ""], ["score", "How it is scored", ""], ["review", "AI review", ""]]
+        .map(([k, l, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${l}${n !== "" ? `<span class="c">${n}</span>` : ""}</button>`).join("")}
+    </div><div class="panel" id="tabBody" role="tabpanel"></div></div>`;
+  (renderReport.seen ||= new Set()).add(cur.id);
   $$("[data-tab]").forEach((b) => (b.onclick = () => renderReport(b.dataset.tab)));
   $("#dlJson").onclick = () => download("report.json", JSON.stringify(r, null, 2), "application/json");
   $("#dlMd").onclick = () => download("report.md", cur.markdown || "", "text/markdown");
-  $("#submitBtn").onclick = () => submitDialog(r);
+  $("#pubBtn").onclick = () => publishDialog(r);
   $("#reviewBtn").onclick = () => renderReport("review");
   $("#cmpBtn").onclick = () => { S.diffPick = { before: null, after: "current" }; location.hash = "#/diff"; };
-  const body = $("#tabBody");
-  ({ findings: tabFindings, gas: tabGas, source: tabSource, score: tabScore, review: tabReview })[tab](body, cur);
+  $("#fixBench")?.addEventListener("click", () => (location.hash = "#/audit"));
+  ({ findings: tabFindings, gas: tabGas, source: tabSource, score: tabScore, review: tabReview })[tab]($("#tabBody"), cur);
 }
 
-function tabFindings(body, cur, filter = { sev: "", cat: "" }) {
-  const fs = cur.report.findings.filter((f) => (!filter.sev || f.severity === filter.sev) && (!filter.cat || f.category === filter.cat));
-  const c = counts(cur.report.findings);
-  body.innerHTML = `<div class="row" style="margin-bottom:12px"><div class="chips">
-      <button class="chip ${!filter.sev ? "on" : ""}" data-sev="">All ${cur.report.findings.length}</button>
-      ${SEV.filter((s) => c[s]).map((s) => `<button class="chip ${filter.sev === s ? "on" : ""}" data-sev="${s}">${s} ${c[s]}</button>`).join("")}</div>
-    <span class="spacer"></span><div class="chips">${CATS.map((k) => `<button class="chip ${filter.cat === k ? "on" : ""}" data-cat="${k}">${CAT_LABEL[k]}</button>`).join("")}</div></div>
-    ${fs.length ? `<div class="card" style="overflow:hidden">${fs.map((f) => findingCard(f, cur.files, true)).join("")}</div>`
-      : `<div class="card empty"><h2>Clean</h2><p>No findings match.</p></div>`}`;
-  $$("[data-sev]", body).forEach((b) => (b.onclick = () => tabFindings(body, cur, { ...filter, sev: b.dataset.sev })));
-  $$("[data-cat]", body).forEach((b) => (b.onclick = () => tabFindings(body, cur, { ...filter, cat: filter.cat === b.dataset.cat ? "" : b.dataset.cat })));
+function tabFindings(body, cur, filter = "") {
+  const all = sortFindings(cur.report.findings);
+  const c = counts(all);
+  const fs = all.filter((f) => !filter || f.severity === filter || f.category === filter);
+  body.innerHTML = `<div class="filters" role="group" aria-label="Filter findings">
+      <button aria-pressed="${!filter}" data-f="">All ${all.length}</button>
+      ${SEV.filter((s) => c[s]).map((s) => `<button aria-pressed="${filter === s}" data-f="${s}">${s[0].toUpperCase() + s.slice(1)} ${c[s]}</button>`).join("")}
+      ${CATS.filter((k) => all.some((f) => f.category === k)).map((k) => `<button aria-pressed="${filter === k}" data-f="${k}">${CAT[k][0]}</button>`).join("")}</div>
+    ${fs.length ? `<div class="sheet"><ul class="ledger">${fs.map((f) => entry(f, cur.files, true)).join("")}</ul></div>`
+      : `<div class="sheet empty"><h2>Nothing here</h2><p>No findings match this filter.</p></div>`}`;
+  $$("[data-f]", body).forEach((b) => (b.onclick = () => tabFindings(body, cur, b.dataset.f)));
   $$("[data-goto]", body).forEach((b) => (b.onclick = () => { const [file, line] = b.dataset.goto.split(":"); renderReport("source"); showSource($("#tabBody"), cur, file, +line); }));
-  wireFindings(body);
+  wireEntries(body);
 }
 
 function tabGas(body, cur) {
   const fns = cur.report.funcs || [];
   if (!fns.length) {
-    body.innerHTML = `<div class="card empty"><h2>Gas not measured</h2><p>Enable “Measure gas offline” with a bench config on the Audit page.</p>
-      ${(cur.report.notes || []).map((n) => `<div class="note" style="margin-top:12px;text-align:left">${esc(n)}</div>`).join("")}</div>`;
+    body.innerHTML = `<div class="sheet empty"><h2>Gas was not measured</h2><p>Turn on “Measure gas as the state grows” on the Audit page and run it again.</p>
+      <a class="btn line" href="#/audit">Back to the audit</a></div>`;
     return;
   }
   const g = cur.report.gas || {};
-  body.innerHTML = `<div class="card scroll"><table class="tbl"><thead><tr><th>Function</th><th>Kind</th><th>Complexity</th>
-    <th class="num">Gas @ n</th><th class="num">Per extra item</th><th class="num">Storage Δ</th><th class="num">Fee @ n</th><th class="num">Breaks at</th></tr></thead><tbody>
-    ${fns.map((f) => f.error ? `<tr><td class="mono">${esc(f.name)}</td><td>${f.crossing ? "tx" : "query"}</td><td colspan="6" class="faint">${esc(f.error)}</td></tr>`
-      : `<tr><td class="mono">${esc(f.name)}</td><td>${f.crossing ? "tx" : "query"}</td>
-      <td><span class="cls ${growing(f.class) ? (f.class === "O(n^2)" ? "worse" : "bad") : "good"}">${esc(cls(f.class))}</span></td>
-      <td class="num">${human(f.gasAtMaxN)} @ ${f.maxN}</td><td class="num">${human(f.gasPerItem)}</td><td class="num">${f.storageBytes >= 0 ? "+" : ""}${f.storageBytes} B</td>
-      <td class="num">${group(f.feeUgnot)} ugnot</td><td class="num">${f.breaksAtN ? "~" + group(f.breaksAtN) : "—"}</td></tr>`).join("")}
+  body.innerHTML = `<div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Kind</th><th>Grows as</th>
+    <th class="num">Gas at ${Math.max(...(g.sizes || [0]))} items</th><th class="num">Per extra item</th><th class="num">Storage per call</th><th class="num">Fee</th><th class="num">Stops fitting after</th></tr></thead><tbody>
+    ${fns.map((f) => f.error ? `<tr><td class="code-font">${esc(f.name)}</td><td>${f.crossing ? "transaction" : "query"}</td><td colspan="6" class="small">Not measured: ${esc(f.error)}</td></tr>`
+      : `<tr><td class="code-font">${esc(f.name)}</td><td>${f.crossing ? "transaction" : "query"}</td><td><span class="cls ${clsTone(f.class)}">${esc(cls(f.class))}</span></td>
+      <td class="num">${human(f.gasAtMaxN)}</td><td class="num">${human(f.gasPerItem)}</td><td class="num">${f.storageBytes >= 0 ? "+" : ""}${group(f.storageBytes)} B</td>
+      <td class="num">${gnot(f.feeUgnot)}</td><td class="num">${f.breaksAtN ? group(f.breaksAtN) + " items" : "never"}</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="faint">Offline measurement: generated filetests at n = ${esc((g.sizes || []).join(", "))}; fee at ${g.ugnotPerGas} ugnot/gas + ${g.storagePrice} ugnot/byte;
-    forecast to n = ${group(g.projectTo || 0)}, limit ${human(g.maxTxGas || 0)} gas. Chain numbers (gnokey -simulate) include tx overhead and run higher.</p>
-    <div class="charts" style="margin-top:14px">${fns.filter((f) => !f.error).map(gasChart).join("")}</div>`;
+    <div class="charts">${fns.filter((f) => !f.error).map(gasChart).join("")}</div>
+    <p class="small sheet-in">Measured offline with generated filetests at ${esc((g.sizes || []).join(", "))} items. Fees use ${g.ugnotPerGas} ugnot per gas plus ${g.storagePrice} ugnot per stored byte;
+    the limit is ${human(g.maxTxGas || 0)} gas per block. On a real node the numbers run higher (transaction overhead), the curve shape stays.</p></div>`;
 }
 
 function tabSource(body, cur) { showSource(body, cur, (cur.files[0] || {}).name, 0); }
 
 function showSource(body, cur, file, line) {
-  if (!cur.files.length) { body.innerHTML = `<div class="card empty"><p>Source not available.</p></div>`; return; }
+  if (!cur.files.length) { body.innerHTML = `<div class="sheet empty"><p>The source is not available for this report.</p></div>`; return; }
   const byLine = {};
-  for (const f of cur.report.findings) if (f.file === file && f.category !== "quality") (byLine[f.line] ||= []).push(f);
-  const fcount = (n) => cur.report.findings.filter((f) => f.file === n && f.category !== "quality").length;
+  for (const f of cur.report.findings) if (f.file === file && f.code) (byLine[f.line] ||= []).push(f);
+  const nFor = (n) => cur.report.findings.filter((f) => f.file === n && f.code).length;
   const src = cur.files.find((f) => f.name === file) || cur.files[0];
-  body.innerHTML = `<div class="src"><div class="src-files">${cur.files.map((f) => `<button data-file="${esc(f.name)}" class="${f.name === src.name ? "on" : ""}">
-      <span>${esc(f.name)}</span>${fcount(f.name) ? `<span class="sev high">${fcount(f.name)}</span>` : ""}</button>`).join("")}</div>
-    <div class="code" id="codeBox">${src.body.split("\n").map((l, i) => {
+  body.innerHTML = `<div class="src"><div class="src-files">${cur.files.map((f) => `<button data-file="${esc(f.name)}" aria-pressed="${f.name === src.name}">
+      <span>${esc(f.name)}</span>${nFor(f.name) ? `<span>${nFor(f.name)}</span>` : ""}</button>`).join("")}</div>
+    <div class="code">${src.body.split("\n").map((l, i) => {
       const hits = byLine[i + 1];
-      const worst = hits ? hits.sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity))[0].severity : "";
-      return `<div class="ln ${hits ? "mark " + worst : ""}" id="L${i + 1}"><span>${i + 1}</span><span>${esc(l)}${hits ? `<span class="tag">◀ ${hits.map((h) => esc(h.rule)).join(", ")}</span>` : ""}</span></div>`;
+      const worst = hits ? hits.slice().sort((a, b) => sevRank(a.severity) - sevRank(b.severity))[0].severity : "";
+      return `<div class="ln ${hits ? "mark-" + worst : ""}" id="L${i + 1}"><span>${i + 1}</span><span>${esc(l)}${hits ? `<span class="tag2">${hits.map((h) => esc(h.rule)).join(", ")}</span>` : ""}</span></div>`;
     }).join("")}</div></div>`;
   $$("[data-file]", body).forEach((b) => (b.onclick = () => showSource(body, cur, b.dataset.file, 0)));
-  if (line) {
-    const el = $("#L" + line, body);
-    if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); }
-  }
+  if (line) { const el = $("#L" + line, body); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); } }
 }
 
 function tabScore(body, cur) {
   const ds = cur.report.deductions || [];
-  body.innerHTML = `<div class="card scroll"><table class="tbl"><thead><tr><th>Category</th><th class="num">Points</th><th>Reason</th></tr></thead><tbody>
-    ${ds.map((d) => `<tr><td>${esc(CAT_LABEL[d.category] || d.category)}</td><td class="num">−${d.points}</td><td>${esc(d.reason)}</td></tr>`).join("") || `<tr><td colspan="3" class="faint">No deductions.</td></tr>`}
+  body.innerHTML = `<div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Category</th><th class="num">Points</th><th>Why</th></tr></thead><tbody>
+    ${ds.map((d) => `<tr><td>${esc(CAT[d.category]?.[0] || d.category)}</td><td class="num">−${d.points}</td><td>${esc(d.reason)}</td></tr>`).join("") || `<tr><td colspan="3">No deductions.</td></tr>`}
     </tbody></table></div>
-    <div class="note" style="margin-top:14px">Every category starts at 100: critical −25, high −15, medium −8, low −3. Measured cost adds: transactions O(n) −15,
-    O(n log n) −20, O(n²) −35; queries O(n) −8, O(n²) −20; forecast past the gas limit −20; storage per call growing with n −15.
-    Overall = 0.35·Security + 0.25·State + 0.25·Cost + 0.15·Quality, capped at 49 when any finding is critical. The AI review never changes these numbers.</div>`;
+    <div class="sheet-in md" style="border-top:1px solid var(--rule)"><p>Each category starts at 100. A finding costs 25 (critical), 15 (high), 8 (medium) or 3 (low) points.
+    Measured cost adds: a transaction that grows O(n) costs 15, O(n log n) 20, O(n²) 35; a query or page 8 (O(n)) or 20 (O(n²)); a forecast past the block limit
+    within your planned size 20; storage per call that grows with the state 15.</p>
+    <p>Overall = 35% Security + 25% State + 25% Cost + 15% Quality, and at most 49 when any finding is critical. The AI review never changes these numbers.</p></div></div>`;
 }
 
 async function tabReview(body, cur) {
   if (cur.review) { body.innerHTML = reviewHTML(cur.review); return; }
-  body.innerHTML = `<div class="card pad"><div class="row"><span class="spin"></span><span>${S.cfg.ai ? `Asking ${esc(S.cfg.ai)} for a review…` : "Loading explain cards…"}</span></div></div>`;
+  body.innerHTML = `<div class="sheet sheet-in"><div class="row"><span class="spin"></span>${S.cfg.ai ? `Asking ${esc(S.cfg.ai)} for a review. This can take a minute.` : "Loading the rule explanations…"}</div></div>`;
   try {
     cur.review = await api("review", { id: cur.id });
+    store.set("current", cur);
     body.innerHTML = reviewHTML(cur.review);
   } catch (e) {
-    body.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    body.innerHTML = `<div class="msg err">${esc(e.message.includes("expired") ? "This report is older than the server's memory. Run the audit again to get an AI review." : e.message)}</div>`;
   }
 }
 
 function reviewHTML(rv) {
-  return `<div class="card pad">${rv.ai ? `<span class="ai-badge">AI-generated · ${esc(rv.review?.model || "")}</span>`
-    : ""}
-    <div style="margin-top:12px">${md(rv.markdown)}</div></div>`;
+  return `<div class="sheet sheet-in">${rv.ai ? `<span class="ai-badge">AI-generated by ${esc(rv.review?.model || "")}</span>`
+    : `<div class="msg note">The server has no ANTHROPIC_API_KEY or GROQ_API_KEY, so this shows the rule explanations instead of an AI review.</div>`}
+    <div style="margin-top:14px">${md(rv.markdown)}</div></div>`;
 }
 
-// ---------------------------------------------------------------- submit
+// ---------------------------------------------------------------- publish
 
-async function submitDialog(rep) {
+async function publishDialog(rep) {
   let call;
   try { call = await api("submit-args", { report: rep, network: S.net.id }); } catch (e) {
-    openModal(`<div class="modal-in"><h2>Can't submit yet</h2><p class="err">${esc(e.message)}</p>
-      ${S.net.id === "testnet" ? `<p class="muted">Deploy the board under your address (no name registration needed) with
-        <code>scripts/deploy-onyx.sh &lt;your-g1-address&gt; &lt;key&gt;</code>, then restart the server with <code>-testnet-board gno.land/r/&lt;your-g1-address&gt;/board</code>.</p>`
-        : S.net.id === "mainnet" ? `<p class="muted">Mainnet is audit-only here. Start the server with <code>-mainnet-board</code> once a board is deployed there.</p>` : ""}
-      <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Close</button></div></div>`);
+    openModal(`<div class="modal-in"><h2 id="modalTitle">This network has no board yet</h2>
+      <p class="muted">${S.net.id === "mainnet" ? "Mainnet is audit-only here. Start the server with <code>-mainnet-board</code> once a board is deployed there."
+        : `Deploy the board under your address with <code>scripts/deploy-onyx.sh</code>, then start the server with <code>-testnet-board gno.land/r/&lt;your-address&gt;/board</code>.`}</p>
+      <p class="small">${esc(e.message)}</p><div class="row" style="justify-content:flex-end"><button class="btn quiet" data-close>Close</button></div></div>`);
     return;
   }
   const [, , , scores, funcs, findings] = call.args;
-  const m = openModal(`<div class="modal-in"><h2>Sign onto the board</h2>
-    <p class="muted">Calls <code>${esc(call.pkg_path)}.Submit</code> on <b>${esc(S.net.name)}</b> (${esc(S.net.chainId)}). Every version is kept; one source hash per submitter.</p>
-    <div class="chips"><span class="chip">scores ${esc(scores)}</span><span class="chip">${funcs ? funcs.split(";").length : 0} functions</span>
-      <span class="chip">${findings ? findings.split(";").length : 0} findings</span><span class="chip mono">${esc(rep.sourceHash.slice(0, 12))}</span></div>
-    ${call.warning ? `<div class="warn" style="margin-top:10px">${esc(call.warning)}</div>` : ""}
-    <div class="opt"><b>Adena wallet</b><p class="faint" style="margin:4px 0 10px">Signs and broadcasts a MsgCall from your account. Needs a little GNOT for gas and the storage deposit.</p>
-      <button class="btn" id="viaAdena">${S.account ? "Sign with " + esc(short(S.account.address, 8)) : "Connect Adena and sign"}</button></div>
-    ${S.cfg.devKey && S.net.id === "local" ? `<div class="opt"><b>Local test key</b><p class="faint" style="margin:4px 0 10px">gnodev's public test1 key, held by your local server. Local network only.</p>
-      <button class="btn ghost" id="viaDev">Submit with test1</button></div>` : ""}
-    <div class="opt"><b>gnokey</b><div class="copy"><pre>${esc(call.gnokey)}</pre><button class="btn ghost small" id="copyCmd">Copy</button></div></div>
-    <div id="subState" style="margin-top:12px"></div>
-    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-close>Close</button></div></div>`);
-  const state = $("#subState", m);
+  const m = openModal(`<div class="modal-in"><h2 id="modalTitle">Publish to the board</h2>
+    <p class="muted">Stores this report on <b>${esc(S.net.name)}</b> in <code>${esc(call.pkg_path)}</code>. Every version stays on chain; each wallet can publish a given source once.</p>
+    <dl class="facts"><div><dt>Scores</dt><dd>${esc(scores.split(",").join(" · "))}</dd></div><div><dt>Functions</dt><dd>${funcs ? funcs.split(";").length : 0}</dd></div>
+      <div><dt>Findings</dt><dd>${findings ? findings.split(";").length : 0}</dd></div><div><dt>Cost</dt><dd>about 3 GNOT</dd></div></dl>
+    ${call.warning ? `<div class="msg warn">${esc(call.warning)}</div>` : ""}
+    <div class="opt"><b>With Adena</b><p class="small">Your wallet signs and sends the transaction.</p>
+      <div><button class="btn" id="viaAdena">${S.account ? "Publish from " + esc(short(S.account.address, 8)) : "Connect wallet and publish"}</button></div></div>
+    ${S.cfg.devKey && S.net.id === "local" ? `<div class="opt"><b>With the local test key</b><p class="small">gnodev's public test1 key, held by your Assayer server. Local network only.</p>
+      <div><button class="btn line" id="viaDev">Publish with test1</button></div></div>` : ""}
+    <details class="adv"><summary>Publish from the command line</summary><div class="copy" style="margin-top:8px"><pre>${esc(call.gnokey)}</pre><button class="btn quiet sm" id="copyCmd">Copy</button></div></details>
+    <div id="pubState"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn quiet" data-close>Close</button></div></div>`);
+  const state = $("#pubState", m);
   const done = async (info) => {
     let id = info.id;
-    if (!id) { try { const h = await boardAPI(`pkg/${rep.pkgpath}?page=1&size=1`); id = h.items[0]?.id; } catch { /* board lag */ } }
-    state.innerHTML = `<div class="banner ok"><b>On chain.</b><span>${info.hash ? `tx <code>${esc(short(info.hash, 10))}</code> · ` : ""}${info.height ? "height " + esc(info.height) + " · " : ""}
-      ${id ? `<a href="#/board/report/${esc(id)}">open report #${esc(id)}</a>` : `<a href="#/board">open the board</a>`}
-      ${id && S.net.gnoweb ? ` · <a href="${esc(gnowebLink(`:report/${id}`))}" target="_blank" rel="noopener">gnoweb</a>` : ""}</span></div>`;
-    $$("a", state).forEach((a) => a.addEventListener("click", () => m.close()));
+    if (!id) { try { const h = await boardAPI(`pkg/${rep.pkgpath}?page=1&size=1`); id = h.items[0]?.id; } catch { /* the board may lag a block */ } }
+    state.innerHTML = `<div class="msg ok"><b>Published to the board.</b> ${info.height ? `Block ${esc(info.height)}. ` : ""}
+      ${id ? `<a href="#/board/report/${esc(id)}">Open report ${esc(id)}</a>` : `<a href="#/board">Open the board</a>`}
+      ${id && S.net.gnoweb ? ` or <a href="${esc(gnowebLink(`:report/${id}`))}" target="_blank" rel="noopener">view it on gnoweb</a>.` : ""}</div>`;
+    $$("a[href^='#']", state).forEach((a) => a.addEventListener("click", () => m.close()));
   };
-  $("#copyCmd", m).onclick = () => navigator.clipboard.writeText(call.gnokey).then(() => toast("Copied"));
+  $("#copyCmd", m).onclick = () => navigator.clipboard.writeText(call.gnokey).then(() => toast("Command copied"));
   $("#viaAdena", m).onclick = async (e) => {
     e.target.disabled = true;
     state.innerHTML = `<div class="row"><span class="spin"></span>Waiting for Adena…</div>`;
@@ -743,29 +791,29 @@ async function submitDialog(rep) {
         try { bal = await balance(S.net, S.account.address); } catch { await new Promise((r) => setTimeout(r, 600)); }
       }
       if (bal !== null && bal < NEEDED) {
-        state.innerHTML = `<div class="warn">This account holds ${gnot(bal)} on ${esc(S.net.name)}; a submission needs about ${gnot(NEEDED)}.
-          <div style="margin-top:8px">${fundingHTML(S.net)}</div></div>`;
-        wireFunding(state, () => { state.innerHTML = `<div class="note">Funded. Press the button again to sign.</div>`; });
+        state.innerHTML = `<div class="msg warn">This wallet holds ${gnot(bal)} on ${esc(S.net.name)}. Publishing needs about ${gnot(NEEDED)}.
+          <div style="margin-top:10px">${fundingHTML(S.net)}</div></div>`;
+        wireFunding(state, () => { state.innerHTML = `<div class="msg ok">Funded. Press “Publish” again.</div>`; });
         e.target.disabled = false;
         return;
       }
-      state.innerHTML = `<div class="row"><span class="spin"></span>Approve the transaction in Adena…</div>`;
+      state.innerHTML = `<div class="row"><span class="spin"></span>Approve the transaction in Adena.</div>`;
       const res = await adenaCall("DoContract", {
         messages: [{ type: "/vm.m_call", value: { caller: S.account.address, send: "", pkg_path: call.pkg_path, func: call.func, args: call.args } }],
         memo: "assayer",
       });
-      if (res.status !== "success") throw new Error(res.message || res.type || "Transaction failed");
+      if (res.status !== "success") throw new Error(res.message || res.type || "The transaction failed.");
       await done({ hash: res.data?.hash, height: res.data?.height });
     } catch (err) {
-      state.innerHTML = `<div class="err">${esc(err.message)}</div>`;
+      state.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
       e.target.disabled = false;
     }
   };
   $("#viaDev", m)?.addEventListener("click", async (e) => {
     e.target.disabled = true;
-    state.innerHTML = `<div class="row"><span class="spin"></span>Broadcasting with test1…</div>`;
+    state.innerHTML = `<div class="row"><span class="spin"></span>Publishing with test1…</div>`;
     try { await done(await api("submit-dev", { report: rep, network: S.net.id })); } catch (err) {
-      state.innerHTML = `<div class="err">${esc(err.message)}</div>`;
+      state.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
       e.target.disabled = false;
     }
   });
@@ -774,91 +822,79 @@ async function submitDialog(rep) {
 // ---------------------------------------------------------------- board
 
 function boardDown(err) {
-  return `<div class="card empty"><h2>Board not reachable</h2><p class="muted">${esc(err.message)}</p>
-    <p class="faint">${S.net.id === "local"
-      ? "Start gnodev with the board: <code>gnodev local gno/p/assayer/pager/v0 gno/r/assayer/board</code>"
-      : S.net.id === "mainnet" ? "Mainnet is audit-only until a board is deployed there (<code>-mainnet-board</code>)."
-      : "Deploy it under your g1 address with <code>scripts/deploy-onyx.sh</code> (testnet GNOT from faucet.gno.land), then restart the server with <code>-testnet-board</code>."}</p></div>`;
+  return `<div class="sheet empty"><h2>The board can't be read</h2><p>${esc(err.message)}</p>
+    <p class="small">${S.net.id === "local" ? "Start gnodev with the board: <code>make chain</code>."
+      : S.net.id === "mainnet" ? "Mainnet is audit-only until a board is deployed there."
+      : "Deploy a board with <code>scripts/deploy-onyx.sh</code> and start the server with <code>-testnet-board</code>."}</p></div>`;
 }
 
 async function renderBoard(page = 1) {
-  view.innerHTML = `<div class="section"><div class="row"><div><div class="kicker">On chain · ${esc(S.net.name)}</div><h1>Assay board</h1></div></div>
-    <div id="boardBody" style="margin-top:20px"><div class="row"><span class="spin"></span> Reading ${esc(S.net.board || "board")}…</div></div></div>`;
+  view.innerHTML = `<div class="page"><h1>Board</h1><p class="lead">Audits published on ${esc(S.net.name)}, newest first. Every version of a package is kept.</p>
+    <div id="boardBody" style="margin-top:22px"><div class="row"><span class="spin"></span>Reading the board…</div></div></div>`;
   const box = $("#boardBody");
   try {
     const [stats, list] = await Promise.all([boardAPI("stats"), boardAPI(`reports?page=${page}&size=15`)]);
     const pages = Math.max(1, Math.ceil(list.total / list.limit));
-    box.innerHTML = `<div class="grid3"><div class="card stat"><div class="faint">Reports</div><div class="v">${stats.reports}</div></div>
-      <div class="card stat"><div class="faint">Packages</div><div class="v">${stats.packages}</div></div>
-      <div class="card stat"><div class="faint">Board realm</div><div class="mono" style="margin-top:8px;word-break:break-all">${esc(S.net.board)}</div></div></div>
-      ${list.items.length ? `<div class="card scroll" style="margin-top:16px"><table class="tbl"><thead><tr><th>#</th><th>Score</th><th>Package</th><th>v</th><th>Findings</th><th>Worst function</th><th class="num">Height</th><th>Submitter</th></tr></thead><tbody>
-      ${list.items.map((r) => `<tr style="cursor:pointer" data-id="${r.id}"><td class="mono">${r.id}</td>
-        <td><span class="mini" style="border-color:${mark(r.scores.overall)}">${r.scores.overall}</span></td>
-        <td><a href="#/board/pkg/${esc(r.pkgpath)}" class="mono">${esc(r.pkgpath)}</a></td><td>${r.version}</td>
-        <td>${countChips(r.counts)}</td><td class="mono">${esc(cls(r.worst))}</td><td class="num">${r.height}</td><td class="mono faint">${esc(short(r.submitter, 8))}</td></tr>`).join("")}
-      </tbody></table></div>
-      <div class="pager"><button class="btn ghost small" id="prev" ${page <= 1 ? "disabled" : ""}>← Newer</button><span class="faint">page ${page} of ${pages}</span>
-        <button class="btn ghost small" id="next" ${page >= pages ? "disabled" : ""}>Older →</button></div>`
-      : `<div class="card empty" style="margin-top:16px"><h2>No reports yet</h2><p>Run an assay and sign it onto the board.</p><a class="btn" href="#/audit">Start an audit</a></div>`}`;
+    box.innerHTML = `<dl class="stats" style="margin:0 0 22px"><div><dt>Reports</dt><dd>${stats.reports}</dd></div><div><dt>Packages</dt><dd>${stats.packages}</dd></div>
+        <div><dt>Board realm</dt><dd style="font:15px var(--mono);margin-top:12px">${S.net.gnoweb ? `<a href="${esc(gnowebLink(""))}" target="_blank" rel="noopener">${esc(S.net.board)}</a>` : esc(S.net.board)}</dd></div></dl>
+      ${list.items.length ? `<div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Score</th><th>Package</th><th>Version</th><th>Findings</th><th>Slowest call</th><th class="num">Block</th><th>Published by</th></tr></thead><tbody>
+      ${list.items.map((r) => `<tr class="click" data-id="${r.id}"><td>${miniMark(r.scores.overall)}</td><td><a href="#/board/report/${r.id}" class="code-font">${esc(r.pkgpath)}</a></td>
+        <td>${r.version}</td><td>${esc(countsText(r.counts))}</td><td class="code-font">${esc(cls(r.worst))}</td><td class="num">${r.height ? group(r.height) : "—"}</td>
+        <td class="code-font small">${esc(short(r.submitter, 8))}</td></tr>`).join("")}</tbody></table></div>
+      ${pages > 1 ? `<div class="pager"><button class="btn quiet sm" id="prev" ${page <= 1 ? "disabled" : ""}>Newer</button><span class="small">Page ${page} of ${pages}</span>
+        <button class="btn quiet sm" id="next" ${page >= pages ? "disabled" : ""}>Older</button></div>` : ""}</div>`
+      : `<div class="sheet empty"><h2>No audits published yet</h2><p>Run an audit, then use “Publish to board” on the report.</p><a class="btn" href="#/audit">Start an audit</a></div>`}`;
     $$("tr[data-id]", box).forEach((tr) => tr.addEventListener("click", (e) => { if (e.target.tagName !== "A") location.hash = "#/board/report/" + tr.dataset.id; }));
     $("#prev")?.addEventListener("click", () => renderBoard(page - 1));
     $("#next")?.addEventListener("click", () => renderBoard(page + 1));
   } catch (e) { box.innerHTML = boardDown(e); }
 }
 
-// Board reports carry no code lines; convert to the report shape the views use.
 function fromBoard(b) {
   return {
-    pkgpath: b.pkgpath, target: b.pkgpath, sourceHash: b.sourceHash, tool: b.tool, scores: b.scores,
-    funcs: b.funcs || [],
+    pkgpath: b.pkgpath, target: b.pkgpath, sourceHash: b.sourceHash, tool: b.tool, scores: b.scores, funcs: b.funcs || [],
     findings: (b.findings || []).map((f) => ({ ...f, category: (S.rules[f.rule] || {}).Category || "quality" })),
-    board: b,
   };
 }
 
 async function renderBoardReport(id) {
-  view.innerHTML = `<div class="section"><div class="row"><span class="spin"></span> Loading report #${esc(id)}…</div></div>`;
+  view.innerHTML = `<div class="page"><div class="row"><span class="spin"></span>Loading report ${esc(id)}…</div></div>`;
   let b;
-  try { b = await boardAPI("report/" + id); } catch (e) { view.innerHTML = `<div class="section">${boardDown(e)}</div>`; return; }
+  try { b = await boardAPI("report/" + id); } catch (e) { view.innerHTML = `<div class="page">${boardDown(e)}</div>`; return; }
   const rep = fromBoard(b);
   let files = [];
   try {
     const src = await api(`source?path=${encodeURIComponent(b.pkgpath)}&remote=${encodeURIComponent(S.net.rpc)}`);
     if (src.sourceHash === b.sourceHash) files = src.files;
-  } catch { /* package not deployed on this network */ }
-  const c = counts(rep.findings);
-  view.innerHTML = `<div class="section">
-    <div class="faint"><a href="#/board">Board</a> / <a href="#/board/pkg/${esc(b.pkgpath)}">${esc(b.pkgpath)}</a> / report ${b.id}</div>
-    <div class="card rep-hero" style="margin-top:12px">${hallmark(b.scores.overall)}
-      <div><div class="rep-title">${esc(b.pkgpath)} · version ${b.version}</div><div class="rep-verdict">${verdictWord(b.scores.overall)}</div>
-      <div class="row">${countChips(c)}</div>
-      <div class="chips" style="margin-top:12px"><span class="chip">height ${b.height}</span><span class="chip mono">${esc(b.tool)}</span>
-        <span class="chip mono" title="${esc(b.submitter)}">by ${esc(short(b.submitter, 8))}</span><span class="chip mono" title="${esc(b.sourceHash)}">sha256 ${esc(b.sourceHash.slice(0, 12))}</span>
-        ${files.length ? `<span class="chip" style="color:var(--ok)">✓ matches deployed source</span>` : ""}</div>
-      ${catBlocks(b.scores)}
-      <div class="row" style="margin-top:16px"><a class="btn ghost" href="#/board/pkg/${esc(b.pkgpath)}">Version history</a>
-        ${S.net.gnoweb ? `<a class="btn ghost" href="${esc(gnowebLink(`:report/${b.id}`))}" target="_blank" rel="noopener">On gnoweb ↗</a>` : ""}
-        <button class="btn ghost" id="toDiff">Compare…</button></div></div></div>
-    ${b.funcs.length ? `<h2 style="margin:26px 0 12px">Measured cost</h2><div class="card scroll"><table class="tbl"><thead><tr><th>Function</th><th>Complexity</th>
-      <th class="num">Gas @ n</th><th class="num">Per extra item</th><th class="num">Storage Δ</th></tr></thead><tbody>
-      ${b.funcs.map((f) => `<tr><td class="mono">${esc(f.name)}</td><td><span class="cls ${growing(f.class) ? (f.class === "O(n^2)" ? "worse" : "bad") : "good"}">${esc(cls(f.class))}</span></td>
-      <td class="num">${human(f.gasAtMaxN)} @ ${f.maxN}</td><td class="num">${human(f.gasPerItem)}</td><td class="num">${f.storageBytes} B</td></tr>`).join("")}</tbody></table></div>` : ""}
-    <h2 style="margin:26px 0 12px">Findings</h2>
-    ${rep.findings.length ? `<div class="card" style="overflow:hidden">${rep.findings.map((f) => findingCard(f, files, false)).join("")}</div>` : `<div class="card empty"><p>No findings.</p></div>`}
-  </div>`;
-  wireFindings(view);
+  } catch { /* not deployed on this network */ }
+  const facts = [
+    ["Package", `<a href="#/board/pkg/${esc(b.pkgpath)}"><code>${esc(b.pkgpath)}</code></a>, version ${b.version}`],
+    ["Source sha256", `<code title="${esc(b.sourceHash)}">${esc(b.sourceHash.slice(0, 16))}…</code>${files.length ? ` <span style="color:var(--pass);font-weight:600">matches the deployed code</span>` : ""}`],
+    ["Published", `${b.height ? "block " + group(b.height) : "local chain"} by <code title="${esc(b.submitter)}">${esc(short(b.submitter, 8))}</code>`],
+    ["Tool", esc(b.tool)],
+  ];
+  view.innerHTML = `<div class="page">
+    ${reportHeader(rep, { facts, animate: true, sub: `<a href="#/board">Board</a> / report ${b.id}`,
+      actions: `<a class="btn line" href="#/board/pkg/${esc(b.pkgpath)}">All versions</a><button class="btn quiet" id="toDiff">Compare</button>
+        ${S.net.gnoweb ? `<a class="btn quiet" href="${esc(gnowebLink(`:report/${b.id}`))}" target="_blank" rel="noopener">View on gnoweb</a>` : ""}` })}
+    ${b.funcs.length ? `<h2 style="margin:30px 0 12px">Measured cost</h2><div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Grows as</th>
+      <th class="num">Gas at n</th><th class="num">Per extra item</th><th class="num">Storage per call</th></tr></thead><tbody>
+      ${b.funcs.map((f) => `<tr><td class="code-font">${esc(f.name)}</td><td><span class="cls ${clsTone(f.class)}">${esc(cls(f.class))}</span></td>
+      <td class="num">${human(f.gasAtMaxN)} at ${f.maxN}</td><td class="num">${human(f.gasPerItem)}</td><td class="num">${group(f.storageBytes)} B</td></tr>`).join("")}</tbody></table></div></div>` : ""}
+    <h2 style="margin:30px 0 12px">Findings</h2>
+    ${rep.findings.length ? `<div class="sheet"><ul class="ledger">${sortFindings(rep.findings).map((f) => entry(f, files, false)).join("")}</ul></div>` : `<div class="sheet empty"><p>No findings.</p></div>`}</div>`;
+  wireEntries(view);
   $("#toDiff").onclick = () => { S.diffPick = { before: null, after: "board:" + b.id }; location.hash = "#/diff"; };
 }
 
 async function renderBoardPkg(pkg) {
-  view.innerHTML = `<div class="section"><div class="row"><span class="spin"></span> Loading history…</div></div>`;
+  view.innerHTML = `<div class="page"><div class="row"><span class="spin"></span>Loading versions…</div></div>`;
   let h;
-  try { h = await boardAPI(`pkg/${pkg}?page=1&size=30`); } catch (e) { view.innerHTML = `<div class="section">${boardDown(e)}</div>`; return; }
-  const vs = h.items.slice().reverse(); // oldest first
-  const W = 600, H = 60, pad = 8;
+  try { h = await boardAPI(`pkg/${pkg}?page=1&size=30`); } catch (e) { view.innerHTML = `<div class="page">${boardDown(e)}</div>`; return; }
+  const vs = h.items.slice().reverse();
+  const W = 600, H = 70, pad = 10;
   const xs = (i) => pad + (vs.length === 1 ? (W - 2 * pad) / 2 : (i / (vs.length - 1)) * (W - 2 * pad));
   const ys = (s) => H - pad - (s / 100) * (H - 2 * pad);
-  const path = vs.map((v, i) => `${i ? "L" : "M"}${xs(i)},${ys(v.scores.overall)}`).join("");
   const rows = h.items.map((v, idx) => {
     const prev = h.items[idx + 1];
     const deltas = (v.funcs || []).map((f) => {
@@ -866,21 +902,22 @@ async function renderBoardPkg(pkg) {
       if (!p || p.maxN !== f.maxN || !p.gasAtMaxN) return "";
       const pct = ((f.gasAtMaxN - p.gasAtMaxN) * 100) / p.gasAtMaxN;
       if (Math.abs(pct) < 0.05) return "";
-      return `<span class="chip ${pct > 0 ? "up" : "down"}">${esc(f.name)} ${pct > 0 ? "▲ +" : "▼ "}${pct.toFixed(1)}%</span>`;
-    }).join("");
-    return `<tr data-id="${v.id}" style="cursor:pointer"><td>v${v.version}</td><td><span class="mini" style="border-color:${mark(v.scores.overall)}">${v.scores.overall}</span></td>
-      <td>${countChips(v.counts)}</td><td><div class="chips">${deltas || '<span class="faint">—</span>'}</div></td><td class="num">${v.height}</td><td class="mono">#${v.id}</td></tr>`;
+      return `<span class="${pct > 0 ? "up" : "down"}">${esc(f.name)} ${pct > 0 ? "▲ +" : "▼ "}${pct.toFixed(1)}%</span>`;
+    }).filter(Boolean).join(", ");
+    return `<tr class="click" data-id="${v.id}"><td>${miniMark(v.scores.overall)}</td><td>Version ${v.version}</td><td>${esc(countsText(v.counts))}</td>
+      <td>${deltas || '<span class="small">no change</span>'}</td><td class="num">${v.height ? group(v.height) : "—"}</td></tr>`;
   }).join("");
-  view.innerHTML = `<div class="section"><div class="faint"><a href="#/board">Board</a> / ${esc(pkg)}</div>
-    <h1 style="margin-top:8px;word-break:break-all;font-size:clamp(22px,3vw,30px)">${esc(pkg)}</h1>
-    <div class="card pad" style="margin-top:16px"><div class="row"><b>Overall score by version</b><span class="spacer"></span><span class="faint">${h.total} versions</span></div>
-      <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Score trend"><path d="${path}"/>${vs.map((v, i) => `<circle r="4" cx="${xs(i)}" cy="${ys(v.scores.overall)}"><title>v${v.version}: ${v.scores.overall}</title></circle>`).join("")}</svg></div>
-    <div class="card scroll" style="margin-top:16px"><table class="tbl"><thead><tr><th>Version</th><th>Score</th><th>Findings</th><th>Gas vs. previous version</th><th class="num">Height</th><th>Report</th></tr></thead>
-      <tbody>${rows}</tbody></table></div></div>`;
+  view.innerHTML = `<div class="page"><div class="crumbs"><a href="#/board">Board</a> / package</div>
+    <h1 style="margin-top:8px;font-size:clamp(28px,4vw,44px);overflow-wrap:anywhere">${esc(pkg)}</h1>
+    <div class="sheet" style="margin-top:20px"><div class="sheet-in"><div class="row"><b>Overall score by version</b><span class="spacer"></span><span class="small">${h.total} version${h.total === 1 ? "" : "s"}</span></div>
+      <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Score by version"><path d="${vs.map((v, i) => `${i ? "L" : "M"}${xs(i)},${ys(v.scores.overall)}`).join("")}"/>
+      ${vs.map((v, i) => `<circle r="4.5" cx="${xs(i)}" cy="${ys(v.scores.overall)}"><title>Version ${v.version}: ${v.scores.overall}</title></circle>`).join("")}</svg></div>
+      <div class="scroll" style="border-top:1px solid var(--rule)"><table class="tbl"><thead><tr><th>Score</th><th>Version</th><th>Findings</th><th>Gas against the previous version</th><th class="num">Block</th></tr></thead>
+      <tbody>${rows}</tbody></table></div></div></div>`;
   $$("tr[data-id]").forEach((tr) => (tr.onclick = () => (location.hash = "#/board/report/" + tr.dataset.id)));
 }
 
-// ---------------------------------------------------------------- diff
+// ---------------------------------------------------------------- compare
 
 async function resolvePick(key) {
   if (!key) return null;
@@ -891,94 +928,93 @@ async function resolvePick(key) {
 
 function renderDiff() {
   const pick = S.diffPick || { before: S.history[1]?.key || null, after: S.history[0]?.key || null };
-  const opts = (sel) => `<option value="">Choose…</option>
-    ${S.current ? `<option value="current" ${sel === "current" ? "selected" : ""}>Current report · ${esc(S.current.report.pkgpath)}</option>` : ""}
+  const opts = (sel) => `<option value="">Choose an audit</option>
+    ${S.current ? `<option value="current" ${sel === "current" ? "selected" : ""}>Current report: ${esc(S.current.report.pkgpath)}</option>` : ""}
     ${S.history.map((h) => `<option value="${h.key}" ${sel === h.key ? "selected" : ""}>${esc(h.label)}</option>`).join("")}
-    <option value="board" ${sel && sel.startsWith("board:") ? "selected" : ""}>Board report by id…</option>`;
-  view.innerHTML = `<div class="section"><div class="kicker">Regression check</div><h1>Compare two assays</h1>
-    <p class="muted">Before and after a change: score deltas, gas per function at the same n, complexity changes, fixed and new findings.</p>
-    <div class="card pad" style="margin-top:18px"><div class="grid2" style="grid-template-columns:1fr 1fr">
-      <label class="field"><span>Before</span><select class="input" id="pB">${opts(pick.before)}</select><input id="pBid" class="${pick.before?.startsWith("board:") ? "" : "hidden"}" placeholder="report id" value="${pick.before?.startsWith("board:") ? pick.before.slice(6) : ""}" style="margin-top:8px"></label>
-      <label class="field"><span>After</span><select class="input" id="pA">${opts(pick.after)}</select><input id="pAid" class="${pick.after?.startsWith("board:") ? "" : "hidden"}" placeholder="report id" value="${pick.after?.startsWith("board:") ? pick.after.slice(6) : ""}" style="margin-top:8px"></label>
-    </div><div class="row" style="margin-top:14px"><label class="field" style="width:200px"><span>Allowed gas increase (%)</span><input id="maxPct" value="10"></label>
-      <span class="spacer"></span><button class="btn" id="doDiff">Compare</button></div></div>
+    <option value="board" ${sel?.startsWith("board:") ? "selected" : ""}>A report on the board, by number</option>`;
+  const idIn = (name, sel) => `<input id="${name}" class="${sel?.startsWith("board:") ? "" : "hidden"}" placeholder="Report number" value="${sel?.startsWith("board:") ? sel.slice(6) : ""}" style="margin-top:8px">`;
+  view.innerHTML = `<div class="page"><h1>Compare</h1><p class="lead">Put two audits side by side, for example before and after a fix: scores, gas per function, and which findings were fixed or introduced.</p>
+    <div class="sheet" style="margin-top:22px"><div class="sheet-in" style="display:grid;gap:16px">
+      <div class="split" style="grid-template-columns:1fr 1fr;gap:16px">
+        <label class="field"><span>Before</span><select class="input" id="pB">${opts(pick.before)}</select>${idIn("pBid", pick.before)}</label>
+        <label class="field"><span>After</span><select class="input" id="pA">${opts(pick.after)}</select>${idIn("pAid", pick.after)}</label></div>
+      <div class="row" style="align-items:flex-end"><label class="field" style="width:240px"><span>Allowed gas increase per function</span><input id="maxPct" value="10"><span class="hint">Percent. More counts as a regression.</span></label>
+        <span class="spacer"></span><button class="btn" id="doDiff">Compare</button></div></div></div>
     <div id="diffOut" style="margin-top:18px"></div></div>`;
-  for (const [sel, idIn] of [["#pB", "#pBid"], ["#pA", "#pAid"]]) $(sel).onchange = (e) => $(idIn).classList.toggle("hidden", e.target.value !== "board");
-  const key = (sel, idIn) => ($(sel).value === "board" ? ($(idIn).value.trim() ? "board:" + $(idIn).value.trim() : "") : $(sel).value);
+  for (const [sel, idSel] of [["#pB", "#pBid"], ["#pA", "#pAid"]]) $(sel).onchange = (e) => $(idSel).classList.toggle("hidden", e.target.value !== "board");
+  const key = (sel, idSel) => ($(sel).value === "board" ? ($(idSel).value.trim() ? "board:" + $(idSel).value.trim() : "") : $(sel).value);
   $("#doDiff").onclick = async () => {
     const out = $("#diffOut");
-    out.innerHTML = `<div class="row"><span class="spin"></span> Comparing…</div>`;
+    out.innerHTML = `<div class="row"><span class="spin"></span>Comparing…</div>`;
     try {
       const [o, n] = await Promise.all([resolvePick(key("#pB", "#pBid")), resolvePick(key("#pA", "#pAid"))]);
-      if (!o || !n) throw new Error("Choose both reports.");
-      const d = await api("diff", { old: o, new: n, maxPct: parseFloat($("#maxPct").value) || 10 });
-      out.innerHTML = diffHTML(o, n, d);
-    } catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+      if (!o || !n) throw new Error("Choose both audits.");
+      out.innerHTML = diffHTML(o, n, await api("diff", { old: o, new: n, maxPct: parseFloat($("#maxPct").value) || 10 }));
+    } catch (e) { out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
   };
   if (pick.before && pick.after) $("#doDiff").click();
   S.diffPick = null;
 }
 
 function diffHTML(o, n, d) {
-  const dl = (a, b) => { const x = b - a; return `<span class="${x > 0 ? "down" : x < 0 ? "up" : "faint"}">${x > 0 ? "▲ +" + x : x < 0 ? "▼ " + x : "="}</span>`; };
+  const dl = (a, b) => { const x = b - a; return x > 0 ? `<span class="down">▲ +${x}</span>` : x < 0 ? `<span class="up">▼ ${x}</span>` : `<span class="small">no change</span>`; };
   let oldSum = 0, newSum = 0;
   const maxG = Math.max(1, ...d.funcs.map((f) => Math.max(f.oldGas || 0, f.newGas || 0)));
-  const bar = (g, color) => `<div class="bar" style="height:8px;margin:3px 0"><i style="width:${Math.max(1, (Math.log10(g + 1) / Math.log10(maxG + 1)) * 100)}%;background:${color}"></i></div>`;
+  const bar = (g, c) => `<div class="bar2"><i style="width:${Math.max(1, (Math.log10(g + 1) / Math.log10(maxG + 1)) * 100)}%;background:${c}"></i></div>`;
   const rows = d.funcs.map((f) => {
     if (!f.note) { oldSum += f.oldGas; newSum += f.newGas; }
-    const change = f.note ? `<span class="faint">${esc(f.note)}</span>` : `<b class="${f.pct > 0.05 ? "up" : f.pct < -0.05 ? "down" : "faint"}">${f.pct > 0.05 ? "▲ +" : f.pct < -0.05 ? "▼ " : ""}${Math.abs(f.pct) < 0.05 ? "=" : f.pct.toFixed(1) + "%"}</b>`;
-    const clsCell = f.oldClass && f.oldClass !== f.newClass ? `${esc(cls(f.oldClass))} → <span class="cls">${esc(cls(f.newClass))}</span>` : `<span class="cls">${esc(cls(f.newClass || f.oldClass))}</span>`;
-    return `<tr><td class="mono">${esc(f.name)}</td><td>${clsCell}</td><td style="min-width:160px">${f.oldGas ? bar(f.oldGas, "var(--ink-3)") : ""}${f.newGas ? bar(f.newGas, "var(--gold)") : ""}</td>
-      <td class="num">${f.oldGas ? human(f.oldGas) : "—"}</td><td class="num">${f.newGas ? human(f.newGas) : "—"}</td><td class="num">${change}</td></tr>`;
+    const change = f.note ? `<span class="small">${esc(f.note)}</span>` : Math.abs(f.pct) < 0.05 ? "no change"
+      : `<b class="${f.pct > 0 ? "up" : "down"}">${f.pct > 0 ? "▲ +" : "▼ "}${f.pct.toFixed(1)}%</b>`;
+    const c = f.oldClass && f.oldClass !== f.newClass ? `${esc(cls(f.oldClass))} to <span class="cls ${clsTone(f.newClass)}">${esc(cls(f.newClass))}</span>` : `<span class="cls ${clsTone(f.newClass || f.oldClass)}">${esc(cls(f.newClass || f.oldClass))}</span>`;
+    return `<tr><td class="code-font">${esc(f.name)}</td><td>${c}</td><td style="min-width:150px">${f.oldGas ? bar(f.oldGas, "var(--steel-2)") : ""}${f.newGas ? bar(f.newGas, "var(--stamp)") : ""}</td>
+      <td class="num">${f.oldGas ? human(f.oldGas) : "none"}</td><td class="num">${f.newGas ? human(f.newGas) : "none"}</td><td class="num">${change}</td></tr>`;
   }).join("");
-  const totalPct = oldSum ? ((newSum - oldSum) * 100) / oldSum : 0;
-  return `${d.regressions.length ? `<div class="banner bad"><b>✕ ${d.regressions.length} regression${d.regressions.length > 1 ? "s" : ""}</b><span>${d.regressions.map(esc).join(" · ")}</span></div>`
-    : `<div class="banner ok"><b>✓ No regression</b><span>Safe to merge by these checks.</span></div>`}
-    <div class="grid3" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px">${["overall", ...CATS].map((k) => `<div class="card stat"><div class="faint">${k === "overall" ? "Overall" : CAT_LABEL[k]}</div>
-      <div class="delta">${o.scores[k]} → ${n.scores[k]}</div><div>${dl(o.scores[k], n.scores[k])}</div></div>`).join("")}</div>
-    ${d.funcs.length ? `<div class="card scroll" style="margin-top:14px"><table class="tbl"><thead><tr><th>Function</th><th>Complexity</th><th>Gas (log scale)</th><th class="num">Before</th><th class="num">After</th><th class="num">Δ</th></tr></thead>
-      <tbody>${rows}${oldSum ? `<tr><td><b>Total</b></td><td></td><td></td><td class="num">${human(oldSum)}</td><td class="num">${human(newSum)}</td><td class="num"><b class="${totalPct > 0 ? "up" : "down"}">${totalPct > 0 ? "▲ +" : "▼ "}${totalPct.toFixed(1)}%</b></td></tr>` : ""}</tbody></table></div>` : ""}
-    <div class="grid2" style="grid-template-columns:1fr 1fr;margin-top:14px">
-      <div class="card pad"><h3>Fixed · ${d.goneFindings?.length || 0}</h3>${(d.goneFindings || []).map((f) => `<div style="margin-top:8px">${sevBadge(f.severity)} <span class="mono">${esc(f.rule)}</span> <span class="faint">${esc(f.file)}:${f.line}</span></div>`).join("") || '<p class="faint">None.</p>'}</div>
-      <div class="card pad"><h3>New · ${d.newFindings?.length || 0}</h3>${(d.newFindings || []).map((f) => `<div style="margin-top:8px">${sevBadge(f.severity)} <span class="mono">${esc(f.rule)}</span> <span class="faint">${esc(f.file)}:${f.line}</span></div>`).join("") || '<p class="faint">None.</p>'}</div></div>`;
+  const total = oldSum ? ((newSum - oldSum) * 100) / oldSum : 0;
+  const list = (fs) => fs.length ? `<ul class="ledger">${fs.map((f) => `<li class="entry" style="padding:10px 18px">${sevMark(f.severity)}<div><b>${esc((S.rules[f.rule] || {}).Title || f.rule)}</b> <span class="small">${esc(f.rule)}, ${esc(f.file)}:${f.line}</span></div></li>`).join("")}</ul>` : `<p class="small sheet-in">None.</p>`;
+  return `${d.regressions.length ? `<div class="msg err"><b>${d.regressions.length} regression${d.regressions.length > 1 ? "s" : ""}.</b> ${d.regressions.map(esc).join("; ")}.</div>`
+      : `<div class="msg ok"><b>No regression.</b> Nothing got slower beyond the allowance, no new high or critical finding, and the score did not drop.</div>`}
+    <div class="sheet" style="margin-top:16px"><div class="delta-grid" style="border-top:0">${["overall", ...CATS].map((k) => `<div><div class="small">${k === "overall" ? "Overall" : CAT[k][0]}</div>
+      <div class="v">${o.scores[k]} to ${n.scores[k]}</div>${dl(o.scores[k], n.scores[k])}</div>`).join("")}</div>
+    ${d.funcs.length ? `<div class="scroll" style="border-top:1px solid var(--rule)"><table class="tbl"><thead><tr><th>Function</th><th>Grows as</th><th>Gas, log scale</th><th class="num">Before</th><th class="num">After</th><th class="num">Change</th></tr></thead>
+      <tbody>${rows}${oldSum ? `<tr><td><b>Total</b></td><td></td><td></td><td class="num">${human(oldSum)}</td><td class="num">${human(newSum)}</td><td class="num"><b class="${total > 0 ? "up" : "down"}">${total > 0 ? "▲ +" : "▼ "}${total.toFixed(1)}%</b></td></tr>` : ""}</tbody></table></div>` : ""}</div>
+    <div class="split" style="grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
+      <div class="sheet"><div class="sheet-in" style="padding-bottom:6px"><h3>Fixed: ${d.goneFindings?.length || 0}</h3></div>${list(d.goneFindings || [])}</div>
+      <div class="sheet"><div class="sheet-in" style="padding-bottom:6px"><h3>New: ${d.newFindings?.length || 0}</h3></div>${list(d.newFindings || [])}</div></div>`;
 }
 
 // ---------------------------------------------------------------- rules
 
 function renderRules(sel) {
   const list = Object.values(S.rules);
-  view.innerHTML = `<div class="section"><div class="kicker">Deterministic, line-cited</div><h1>The 21 rules</h1>
-    <p class="muted">Same source, same findings, every time. Click a rule for the risk, the attacker's view and the fix.</p>
-    <input id="rq" placeholder="Search rules: underflow, avl, Render, owner…" style="margin-top:14px;max-width:420px">
+  view.innerHTML = `<div class="page"><h1>Rules</h1><p class="lead">21 deterministic checks. The same code always gives the same findings, each tied to a line.</p>
+    <label class="field" style="margin-top:20px;max-width:420px"><span class="sr">Search rules</span><input id="rq" placeholder="Search: balance, avl, Render, owner…"></label>
     <div id="rulesOut"></div></div>`;
   const draw = (q = "") => {
     const ql = q.toLowerCase();
     $("#rulesOut").innerHTML = CATS.map((cat) => {
       const rs = list.filter((r) => r.Category === cat && (!ql || (r.ID + r.Title + r.Risk + r.Fix).toLowerCase().includes(ql)));
       if (!rs.length) return "";
-      return `<h2 style="margin:28px 0 12px">${CAT_LABEL[cat]}</h2><div class="rulegrid">${rs.map((r) => `<button class="card rulecard" data-rule="${r.ID}">
-        <div class="row"><span class="id">${r.ID}</span><span class="spacer"></span>${sevBadge(r.Severity)}</div>
-        <h3 style="margin-top:8px">${esc(r.Title)}</h3><div class="exp">${sel === r.ID ? explainHTML(r.ID) : ""}</div></button>`).join("")}</div>`;
-    }).join("") || `<div class="empty"><p>No rule matches.</p></div>`;
-    $$("[data-rule]").forEach((b) => (b.onclick = () => { const e = $(".exp", b); e.innerHTML = e.innerHTML ? "" : explainHTML(b.dataset.rule); }));
+      return `<h2 style="margin:30px 0 12px">${CAT[cat][0]}</h2><div class="sheet"><ul class="rule-list">${rs.map((r) => `<li><details ${sel === r.ID ? "open" : ""} id="rule-${r.ID}">
+        <summary>${sevMark(r.Severity)}<span class="rid">${r.ID}</span><span class="t">${esc(r.Title)}</span><span class="small sevname">${esc(r.Severity)}</span></summary>
+        <div class="body">${explainHTML(r.ID)}</div></details></li>`).join("")}</ul></div>`;
+    }).join("") || `<div class="sheet empty" style="margin-top:20px"><p>No rule matches “${esc(q)}”.</p></div>`;
   };
   $("#rq").oninput = (e) => draw(e.target.value);
   draw();
-  if (sel) $(`[data-rule="${sel}"]`)?.scrollIntoView({ block: "center" });
+  if (sel) $("#rule-" + sel)?.scrollIntoView({ block: "center" });
 }
 
-// ---------------------------------------------------------------- router
+// ---------------------------------------------------------------- router & init
 
 function route() {
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")) || "audit";
   const [top] = h.split("/");
-  $$("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.route === top));
+  $$("#nav a").forEach((a) => { const on = a.dataset.route === top; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   window.scrollTo(0, 0);
-  if (top === "audit") renderAudit();
-  else if (top === "report") renderReport();
+  if (top === "report") renderReport();
   else if (top === "board") {
-    if (h.startsWith("board/report/")) renderBoardReport(h.slice("board/report/".length));
-    else if (h.startsWith("board/pkg/")) renderBoardPkg(h.slice("board/pkg/".length));
+    if (h.startsWith("board/report/")) renderBoardReport(h.slice(13));
+    else if (h.startsWith("board/pkg/")) renderBoardPkg(h.slice(10));
     else renderBoard();
   } else if (top === "diff") renderDiff();
   else if (top === "rules") renderRules(h.split("/")[1]);
@@ -992,25 +1028,26 @@ async function init() {
     for (const r of rules) S.rules[r.ID] = r;
     S.demos = demos || [];
   } catch (e) {
-    view.innerHTML = `<div class="empty section"><h2>Assayer server not reachable</h2><p class="muted">${esc(e.message)}</p>
-      <p>Start it with <code>assayer serve</code> and open the address it prints.</p></div>`;
+    view.innerHTML = `<div class="page"><div class="sheet empty"><h2>The Assayer server is not running</h2><p>${esc(e.message)}</p>
+      <p>Start it with <code>assayer serve</code> and open the address it prints.</p></div></div>`;
     return;
   }
   $("#ver").textContent = "v" + S.cfg.version;
-  $("#envInfo").textContent = [S.cfg.gno ? "gno ✓" : "gno ✗ (no offline gas)", S.cfg.ai ? "AI: " + S.cfg.ai : "AI: explain cards only"].join(" · ");
+  $("#envInfo").textContent = `Gas measurement ${S.cfg.gno ? "available" : "unavailable (install gno 1.8)"}. AI review: ${S.cfg.ai || "rule explanations only"}.`;
   const sel = $("#netSel");
   sel.innerHTML = S.cfg.networks.map((n) => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join("");
-  const saved = store.get("net", S.cfg.networks[0]?.id);
-  S.net = S.cfg.networks.find((n) => n.id === saved) || S.cfg.networks[0];
+  S.net = S.cfg.networks.find((n) => n.id === store.get("net", "")) || S.cfg.networks[0];
   sel.value = S.net.id;
   sel.onchange = () => { S.net = S.cfg.networks.find((n) => n.id === sel.value); store.set("net", S.net.id); pingNet(); route(); };
   S.history = store.get("history", []);
-  if (S.demos[1] && !S.src.demo) { S.src.demo = S.demos[1].name; S.bench = S.demos[1].bench || ""; }
+  S.current = store.get("current", null);
+  const first = S.demos.find((d) => d.name === "slowboard") || S.demos[0];
+  if (first) S.src.demo = first.name;
   $("#walletBtn").onclick = async () => {
     try {
-      if (!S.account) { await connectWallet(); if (!S.account) return; toast("Connected " + short(S.account.address, 8)); }
+      if (!S.account) { await connectWallet(); if (!S.account) return; toast("Wallet connected"); }
       walletModal();
-    } catch (e) { toast(e.message, 4000); }
+    } catch (e) { toast(e.message, 5000); }
   };
   if (adena()) {
     try {
@@ -1021,6 +1058,7 @@ async function init() {
   pingNet();
   window.addEventListener("hashchange", route);
   route();
+  loadFuncs();
 }
 
 init();

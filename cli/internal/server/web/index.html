@@ -4,21 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assayer</title>
-<meta name="description" content="Audit Gno realms before you deploy them: logic bugs, state layout and measured gas cost.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='none' stroke='%23a87a1f' stroke-width='6'/%3E%3Cpath d='M20 44 32 18l12 26' fill='none' stroke='%23a87a1f' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="Test a Gno realm before you deploy it: logic bugs, state layout and measured gas cost, published to an on-chain board.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 46'%3E%3Cpath d='M3 3h34v24c0 9-8 15-17 17C11 42 3 36 3 27Z' fill='%23e9ebe8' stroke='%235a2d82' stroke-width='4'/%3E%3Cpath d='M13 33 20 12l7 21M15.5 26h9' fill='none' stroke='%235a2d82' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,700;10..72,800&family=Atkinson+Hyperlegible+Mono:wght@400;500;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="#/audit" aria-label="Assayer home">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" /><path d="M20 44 32 18l12 26M24.5 35h15" /></svg>
-      <span>Assayer</span>
+    <a class="brand" href="#/audit" aria-label="Assayer, start an audit">
+      <svg viewBox="0 0 40 46" aria-hidden="true"><path d="M3 3h34v24c0 9-8 15-17 17C11 42 3 36 3 27Z" fill="var(--plate)" stroke="var(--stamp)" stroke-width="3.5"/>
+        <path d="M13 33 20 12l7 21M15.5 26h9" fill="none" stroke="var(--stamp)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <b>Assayer</b>
     </a>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" aria-label="Main">
       <a href="#/audit" data-route="audit">Audit</a>
       <a href="#/report" data-route="report">Report</a>
       <a href="#/board" data-route="board">Board</a>
@@ -26,21 +27,15 @@
       <a href="#/rules" data-route="rules">Rules</a>
     </nav>
     <div class="top-actions">
-      <label class="net" title="Network">
-        <span class="dot" id="netDot"></span>
-        <select id="netSel" aria-label="Network"></select>
-      </label>
-      <button class="btn ghost" id="walletBtn" type="button">Connect Adena</button>
+      <label class="net"><span class="dot" id="netDot" title="Network status"></span><span class="sr">Network</span><select id="netSel"></select></label>
+      <button class="btn line sm" id="walletBtn" type="button">Connect wallet</button>
     </div>
   </div>
 </header>
 <main id="view" class="wrap" tabindex="-1"></main>
-<footer class="foot wrap">
-  <span>Assayer <span id="ver"></span> · deterministic checks score, the AI only comments</span>
-  <span id="envInfo"></span>
-</footer>
+<footer class="foot wrap"><span>Assayer <span id="ver"></span>. Scores come from deterministic checks; the AI review only comments.</span><span id="envInfo"></span></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<dialog id="modal"><div id="modalBody"></div></dialog>
+<dialog id="modal" aria-labelledby="modalTitle"><div id="modalBody"></div></dialog>
 <script src="app.js" type="module"></script>
 </body>
 </html>

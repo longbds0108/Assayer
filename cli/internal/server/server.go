@@ -432,7 +432,7 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	}
 	rep, err := audit.Run(o)
 	if err != nil {
-		fail(w, http.StatusUnprocessableEntity, err)
+		fail(w, http.StatusUnprocessableEntity, humanize(err, target))
 		return
 	}
 	pkg, _ := audit.Load(target, remote)
@@ -482,7 +482,7 @@ func (s *Server) handleSuggest(w http.ResponseWriter, r *http.Request) {
 	}
 	pkg, err := audit.Load(target, remote)
 	if err != nil {
-		fail(w, http.StatusUnprocessableEntity, err)
+		fail(w, http.StatusUnprocessableEntity, humanize(err, target))
 		return
 	}
 	t, err := gas.NewTarget(pkg.PkgPath, pkg)
@@ -490,13 +490,27 @@ func (s *Server) handleSuggest(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusUnprocessableEntity, err)
 		return
 	}
-	c := gas.Suggest(t)
-	if c.Setup.Func == "" {
-		fail(w, http.StatusUnprocessableEntity, errors.New("no exported crossing function with simple arguments to grow the state with"))
-		return
+	type fn struct {
+		Name     string   `json:"name"`
+		Crossing bool     `json:"crossing"`
+		Params   []string `json:"params"`
 	}
-	b, _ := json.MarshalIndent(c, "", "  ")
-	writeJSON(w, http.StatusOK, map[string]string{"bench": string(b)})
+	funcs := []fn{}
+	for _, name := range t.Order {
+		sg := t.Sigs[name]
+		params := sg.Params
+		if params == nil {
+			params = []string{}
+		}
+		funcs = append(funcs, fn{name, sg.Crossing, params})
+	}
+	c := gas.Suggest(t)
+	bench := ""
+	if c.Setup.Func != "" {
+		b, _ := json.MarshalIndent(c, "", "  ")
+		bench = string(b)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"bench": bench, "funcs": funcs, "pkgpath": pkg.PkgPath})
 }
 
 // handleSource returns the files of a deployed package (for the board view).
@@ -692,3 +706,18 @@ func (s *Server) handleFundDev(w http.ResponseWriter, r *http.Request) {
 }
 
 var addrRe = regexp.MustCompile(`^g1[02-9ac-hj-np-z]{38}$`)
+
+// humanize turns loader and chain errors into a sentence a user can act on.
+func humanize(err error, target string) error {
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "is not available") || strings.Contains(msg, "package not found") ||
+		strings.Contains(msg, "no .gno files on chain"):
+		return fmt.Errorf("No package at %s on this network. Check the path, or switch network.", target)
+	case strings.Contains(msg, "connection refused") || strings.Contains(msg, "no such host") || strings.Contains(msg, "timeout"):
+		return errors.New("The network's RPC did not answer. Check that the node is running, or switch network.")
+	case strings.HasPrefix(msg, "parse "):
+		return fmt.Errorf("The code does not parse: %s", strings.TrimPrefix(msg, "parse "))
+	}
+	return err
+}

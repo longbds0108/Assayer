@@ -92,7 +92,7 @@ func TestSubmitArgsAndDevKeyGuard(t *testing.T) {
 func TestSuggest(t *testing.T) {
 	ts := newTest(t)
 	code, out := post(t, ts, "/api/suggest", map[string]any{"source": "demo", "demo": "slowboard"})
-	if code != 200 || !strings.Contains(out["bench"].(string), `"func": "AddPost"`) {
+	if code != 200 || !strings.Contains(out["bench"].(string), `"func": "AddPost"`) || len(out["funcs"].([]any)) == 0 {
 		t.Fatalf("suggest: %d %v", code, out)
 	}
 }
