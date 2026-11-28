@@ -11,7 +11,7 @@
 #   scripts/deploy-onyx.sh g1abc…xyz mykey
 #
 # Afterwards:
-#   assayer serve -testnet-board gno.land/r/<namespace>/board
+#   assayer serve -testnet-board gno.land/r/<namespace>/<BOARD_NAME>
 #   export ASSAYER_BOARD=gno.land/r/<namespace>/board   # for assayer submit
 set -euo pipefail
 
@@ -22,6 +22,8 @@ REMOTE="${3:-https://rpc.latest.testnets.gno.land:443}"
 CHAINID="${4:-$(curl -fsS "$REMOTE/status" | sed -n 's/.*"network": *"\([^"]*\)".*/\1/p' | head -1)}"
 [ -n "$CHAINID" ] || { echo "could not read the chain id from $REMOTE/status; pass it as the 4th argument"; exit 1; }
 echo "remote $REMOTE, chain $CHAINID"
+BOARD_NAME="${BOARD_NAME:-board}" # realms are immutable: a new version needs a new path, e.g. v2/board (the last element must stay "board")
+ONLY="${ONLY:-}"                  # e.g. ONLY=board to skip packages already deployed
 GAS_WANTED="${GAS_WANTED:-50000000}" # board needs ~32M; 5M is known to run out of gas on Onyx
 GAS_FEE="${GAS_FEE:-100000ugnot}" # >= 1 ugnot per 1000 gas
 # Non-interactive use: GNOKEY_HOME=<keybase dir>, KEY_PASSWORD=<pw> (piped
@@ -40,9 +42,10 @@ stage() { # <src dir> <old module> <new module>
 	cp "$1"/README.md "$dst"/ 2>/dev/null || true
 	for f in "$dst"/*.gno "$dst"/gnomod.toml; do
 		sed -i.bak \
+			-e "s#gno.land/r/assayer/board#gno.land/r/$NS/$BOARD_NAME#g" \
 			-e "s#gno.land/p/assayer/#gno.land/p/$NS/#g" \
 			-e "s#gno.land/r/assayer/#gno.land/r/$NS/#g" \
-			-e "s#\"/r/assayer/board\"#\"/r/$NS/board\"#g" "$f"
+			-e "s#\"/r/assayer/board\"#\"/r/$NS/$BOARD_NAME\"#g" "$f"
 		rm -f "$f.bak"
 	done
 	echo "$dst"
@@ -50,7 +53,7 @@ stage() { # <src dir> <old module> <new module>
 
 pager_dir=$(stage "$root/gno/p/assayer/pager/v0" gno.land/p/assayer/pager/v0 "gno.land/p/$NS/pager/v0")
 guard_dir=$(stage "$root/gno/p/assayer/guard/v0" gno.land/p/assayer/guard/v0 "gno.land/p/$NS/guard/v0")
-board_dir=$(stage "$root/gno/r/assayer/board" gno.land/r/assayer/board "gno.land/r/$NS/board")
+board_dir=$(stage "$root/gno/r/assayer/board" gno.land/r/assayer/board "gno.land/r/$NS/$BOARD_NAME")
 
 addpkg() { # <pkgpath> <dir> <simulate>
 	echo "== $1 ($3)"
@@ -65,7 +68,8 @@ addpkg() { # <pkgpath> <dir> <simulate>
 	fi
 }
 
-pkgs=("gno.land/p/$NS/pager/v0|$pager_dir" "gno.land/p/$NS/guard/v0|$guard_dir" "gno.land/r/$NS/board|$board_dir")
+pkgs=("gno.land/p/$NS/pager/v0|$pager_dir" "gno.land/p/$NS/guard/v0|$guard_dir" "gno.land/r/$NS/$BOARD_NAME|$board_dir")
+if [ "$ONLY" = "board" ]; then pkgs=("gno.land/r/$NS/$BOARD_NAME|$board_dir"); fi
 
 # pager must exist on chain before board can be simulated, so simulate and
 # deploy in order, confirming each one.
@@ -81,5 +85,5 @@ done
 
 echo
 echo "Done. Use your board with:"
-echo "  export ASSAYER_BOARD=gno.land/r/$NS/board"
+echo "  export ASSAYER_BOARD=gno.land/r/$NS/$BOARD_NAME"
 echo "  assayer submit report.json -exec -key $KEY"

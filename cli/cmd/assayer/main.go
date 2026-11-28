@@ -429,7 +429,7 @@ func cmdDiff(args []string) (int, error) {
 const defaultBoard = "gno.land/r/assayer/board"
 
 // TestnetBoard is the Assayer board deployed on the Onyx testnet.
-const TestnetBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/board"
+const TestnetBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board"
 
 func submitOne(r *report.Report, board string, k chain.Gnokey, exec bool, gasWanted int64, gasFee, simulate string) error {
 	if !strings.HasPrefix(r.PkgPath, "gno.land/") {
@@ -479,7 +479,7 @@ func addSubmitFlags(fs *flag.FlagSet) submitFlags {
 	return submitFlags{
 		board:     fs.String("board", envOr("ASSAYER_BOARD", defaultBoard), "board realm path"),
 		exec:      fs.Bool("exec", false, "broadcast with gnokey instead of printing the command"),
-		gasWanted: fs.Int64("gas-wanted", 50_000_000, "gas wanted (one Submit uses ~15-20M)"),
+		gasWanted: fs.Int64("gas-wanted", 80_000_000, "gas wanted (one Submit uses ~15-45M)"),
 		gasFee:    fs.String("gas-fee", "1000000ugnot", "gas fee"),
 		simulate:  fs.String("simulate", "test", "gnokey -simulate: test | only | skip"),
 		key:       keyFlags(fs),

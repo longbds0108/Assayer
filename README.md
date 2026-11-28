@@ -74,17 +74,19 @@ The server reads every chain ID from its RPC `/status` at startup (testnet IDs c
 
 **Adena on gnodev.** Adena has no `dev` network built in. When you sign on *Local gnodev* the app asks Adena to switch to `dev` and, if needed, to add it (`AddNetwork` with RPC `http://127.0.0.1:26657`); you can also add it by hand in Adena under *Settings → Change Network → Add Custom Network*. A board submission costs about 3 GNOT: the gas fee (at least 1 ugnot per 1000 gas) plus the storage deposit (100 ugnot per byte; one slowboard report locks about 1.7 GNOT). The wallet dialog shows your balance and how to top it up.
 
-**Live on Onyx (`onyx-1`).** `gno.land/p/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/pager/v0`, `gno.land/p/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/guard/v0` and the board [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/board`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/board) (JSON at `:api/stats`). `assayer serve` uses this board for *Testnet* by default.
+**Live on Onyx (`onyx-1`).** `gno.land/p/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/pager/v0`, `gno.land/p/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/guard/v0` and the board [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board) (JSON at `:api/stats`). `assayer serve` uses this board for *Testnet* by default.
 
 **Live demo on Onyx.** The three demo realms are deployed next to the board and their audits are published on it:
 
 | Realm | Board report |
 |---|---|
-| [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/leakyvault`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/leakyvault) | [report 1](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/board:report/1): 49, one critical |
-| [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/slowboard`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/slowboard) | [report 2](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/board:report/2): 64, TopAuthor O(n²) |
-| [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/fastboard`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/fastboard) | [report 3](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/board:report/3): 100 |
+| [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/leakyvault`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/leakyvault) | [report 1](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board:report/1): 49, one critical |
+| [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/slowboard`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/slowboard) | [report 2](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board:report/2): 64, TopAuthor O(n²) |
+| [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/fastboard`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/fastboard) | [report 3](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board:report/3): 100 |
 
 In the dApp, pick *Testnet*: the Board shows them with "matches the deployed code", *Deployed realm* suggests them, and *Compare* report 2 against report 3 shows total gas −99%.
+
+The first board, `gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/board`, is the earlier version with plain tables; realms can't be upgraded, so the redesigned board lives at a new path.
 
 **Testnet deploy (your own board).** Every account owns `gno.land/r/<its g1 address>/…` with nothing to register (a name like `gno.land/r/<name>/…` must be registered on chain first). Fund the key at the faucet, then:
 

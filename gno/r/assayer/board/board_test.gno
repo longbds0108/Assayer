@@ -46,6 +46,13 @@ func TestSubmitAndHistory(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(page, "▼ -80%"), page)
 	uassert.True(t, strings.Contains(Render(""), "slowboard"))
 	uassert.True(t, strings.Contains(Render("badge/"+pkg), "Assayer 90/100"))
+	// gnoweb pages: hallmarks are base64 SVG images, verdicts are alerts.
+	report := Render("report/" + strconv.Itoa(id))
+	uassert.True(t, strings.Contains(report, "](data:image/svg+xml;base64,"), "hallmark image")
+	uassert.True(t, strings.Contains(report, "> [!CAUTION]"), "critical finding means caution")
+	uassert.True(t, strings.Contains(report, "Nested loops") || strings.Contains(report, "Render walks"), "rule titles")
+	uassert.True(t, strings.Contains(Render(""), "<gno-frame>"), "cards on the home page")
+	uassert.True(t, strings.Contains(Render("report/999"), "# Not found"))
 }
 
 func TestSubmitRejectsBadInput(cur realm, t *testing.T) {
@@ -63,6 +70,16 @@ func TestSubmitRejectsBadInput(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "invalid pkgPath", func() {
 		Submit(cross(cur), "evil.com/x", hashA, "", "1,2,3,4,5", "", "")
 	})
+	// Markdown and link injection is refused at the door.
+	uassert.AbortsContains(t, cur, "invalid pkgPath", func() {
+		Submit(cross(cur), "gno.land/r/x)[pwn](https://evil", hashA, "", "1,2,3,4,5", "", "")
+	})
+	uassert.AbortsContains(t, cur, "bad func name", func() {
+		Submit(cross(cur), pkg, hashA, "", "1,2,3,4,5", "**x**|O(1)|1|1|1|1", "")
+	})
+	uassert.AbortsContains(t, cur, "bad file name", func() {
+		Submit(cross(cur), pkg, hashA, "", "1,2,3,4,5", "", "AS-S01|high|a`b.gno|1")
+	})
 }
 
 func TestNoDuplicateSubmission(cur realm, t *testing.T) {
@@ -78,11 +95,12 @@ func TestJSONAPI(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(testutils.TestAddress("carol")))
 	h := "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
 	id := Submit(cross(cur), "gno.land/r/demo/json", h, "assayer/0.1", "70,80,60,75,90",
-		`Add"Post|O(n)|10|100|5|50`, "AS-T01|high|a.gno|3;AS-S06|medium|a.gno|9")
+		"AddPost|O(n)|10|100|5|50", "AS-T01|high|a.gno|3;AS-S06|medium|a.gno|9")
 
 	full := Render("api/report/" + strconv.Itoa(id))
 	uassert.True(t, strings.Contains(full, `"pkgpath":"gno.land/r/demo/json"`), full)
-	uassert.True(t, strings.Contains(full, `"name":"Add\"Post"`), "quotes must be escaped: "+full)
+	uassert.True(t, strings.Contains(full, `"name":"AddPost"`), full)
+	uassert.Equal(t, `"a\"b\\c\n"`, jstr("a\"b\\c\n"), "JSON escaping")
 	uassert.True(t, strings.Contains(full, `"counts":{"high":1,"medium":1}`), full)
 	uassert.True(t, strings.Contains(full, `{"rule":"AS-T01","severity":"high","file":"a.gno","line":3}`), full)
 

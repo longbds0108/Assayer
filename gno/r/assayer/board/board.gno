@@ -96,14 +96,14 @@ var (
 func Submit(cur realm, pkgPath, sourceHash, tool, scores, funcs, findings string) int {
 	caller := cur.Previous().Address()
 
-	if pkgPath == "" || len(pkgPath) > MaxPkgPathLen || !strings.HasPrefix(pkgPath, "gno.land/") {
+	if pkgPath == "" || len(pkgPath) > MaxPkgPathLen || !strings.HasPrefix(pkgPath, "gno.land/") || !only(pkgPath, lower+digits+"_./-") {
 		panic("invalid pkgPath")
 	}
 	if !isHex(sourceHash) || len(sourceHash) != SourceHashLen {
 		panic("sourceHash must be 64 hex chars")
 	}
-	if len(tool) > MaxToolLen {
-		panic("tool too long")
+	if len(tool) > MaxToolLen || !only(tool, lower+digits+"_./-") {
+		panic("invalid tool")
 	}
 	if len(scores) > maxScoresInput || len(funcs) > maxFieldsInput || len(findings) > maxFieldsInput {
 		panic("input too large")
@@ -227,7 +227,7 @@ func parseFuncs(s string) []FuncBench {
 		if len(f) != 6 {
 			panic("func entry needs 6 fields: " + e)
 		}
-		if f[0] == "" || len(f[0]) > MaxNameLen {
+		if f[0] == "" || len(f[0]) > MaxNameLen || !only(f[0], lower+upper+digits+"_:/.?=&-") {
 			panic("bad func name")
 		}
 		if !validClasses[f[1]] {
@@ -259,14 +259,14 @@ func parseFindings(s string) []Finding {
 		if len(f) != 4 {
 			panic("finding entry needs 4 fields: " + e)
 		}
-		if f[0] == "" || len(f[0]) > 16 {
+		if f[0] == "" || len(f[0]) > 16 || !only(f[0], upper+digits+"-") {
 			panic("bad rule id")
 		}
 		if !validSeverities[f[1]] {
 			panic("bad severity: " + f[1])
 		}
-		if len(f[2]) > MaxFileLen {
-			panic("file name too long")
+		if len(f[2]) > MaxFileLen || !only(f[2], lower+upper+digits+"_./-") {
+			panic("bad file name")
 		}
 		out = append(out, Finding{
 			Rule:     f[0],
@@ -292,6 +292,23 @@ func mustInt64(s string, what string) int64 {
 		panic("bad " + what + ": " + s)
 	}
 	return n
+}
+
+// Character sets for submitted text. Everything a report stores is later
+// written into markdown and links, so only plain identifier characters pass.
+const (
+	lower  = "abcdefghijklmnopqrstuvwxyz"
+	upper  = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	digits = "0123456789"
+)
+
+func only(s, allowed string) bool {
+	for i := 0; i < len(s); i++ {
+		if strings.IndexByte(allowed, s[i]) < 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func isHex(s string) bool {

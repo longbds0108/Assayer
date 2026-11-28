@@ -631,7 +631,7 @@ func (s *Server) handleSubmitArgs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	k := chain.Gnokey{Key: "<your-key>", Remote: n.RPC, ChainID: n.ChainID}
-	cmd := chain.ShellQuote("gnokey", k.CallArgs(n.Board, "Submit", args, chain.TxOpts{GasWanted: 50_000_000, GasFee: "1000000ugnot"}))
+	cmd := chain.ShellQuote("gnokey", k.CallArgs(n.Board, "Submit", args, chain.TxOpts{GasWanted: 80_000_000, GasFee: "1000000ugnot"}))
 	writeJSON(w, http.StatusOK, map[string]any{"pkg_path": n.Board, "func": "Submit", "args": args, "warning": warn, "gnokey": cmd})
 }
 
@@ -658,7 +658,7 @@ func (s *Server) handleSubmitDev(w http.ResponseWriter, r *http.Request) {
 	}
 	k := s.cfg.DevKey
 	k.Remote, k.ChainID = n.RPC, n.ChainID
-	res, out, err := k.Call(n.Board, "Submit", args, chain.TxOpts{GasWanted: 50_000_000, GasFee: "10000000ugnot"})
+	res, out, err := k.Call(n.Board, "Submit", args, chain.TxOpts{GasWanted: 80_000_000, GasFee: "10000000ugnot"})
 	if err != nil {
 		msg := err.Error()
 		if strings.Contains(out, "already submitted") {
