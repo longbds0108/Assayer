@@ -209,7 +209,7 @@ func TestAnalyzeWithFakeRunner(t *testing.T) {
 	if res[1].Class != ON2 || !res[1].Exceeds() {
 		t.Errorf("TopAuthor: %+v", res[1])
 	}
-	if !strings.Contains(res[1].Sentence(), "can no longer be queried") {
+	if !strings.Contains(res[1].Sentence(), "would no longer be queried") || !strings.Contains(res[1].Sentence(), "extrapolated") {
 		t.Error(res[1].Sentence())
 	}
 }
@@ -242,5 +242,71 @@ func TestOfflineSlowboard(t *testing.T) {
 	}
 	if c := byName["TopAuthor"].Class; c != ON2 {
 		t.Errorf("TopAuthor nested loop should be O(n^2), got %s", c)
+	}
+}
+
+// A workload where every setup iteration is a new user who registers and
+// posts, and the measured call comes from the first user or a fresh one.
+func TestFiletestsDistinctCallers(t *testing.T) {
+	cfg, tg := slowboard(t)
+	cfg.Setup = Setup{Callers: "distinct", Steps: []Step{
+		{Func: "AddPost", Args: []string{"post by {caller}"}},
+		{Func: "Like", Args: []string{"{i}"}},
+	}}
+	cfg.Before = []Step{{Func: "SetTitle", Args: []string{"bench"}}}
+	cfg.Calls = []Call{{Func: "AddPost", Caller: "first", Args: []string{"again {caller}"}}, {Func: "AddPost", Caller: "fresh", Args: []string{"new"}}}
+	if err := cfg.validate(); err != nil {
+		t.Fatal(err)
+	}
+	files, err := Filetests(cfg, tg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, fresh := files[callFile(0, 50)], files[callFile(1, 50)]
+	for _, want := range []string{
+		`target.SetTitle(cross(cur), "bench")`,
+		`caller = chain.PackageAddress("assayer/bench/caller/" + strconv.Itoa(i))`,
+		`target.AddPost(cross(cur), "post by " + caller.String())`,
+		`target.Like(cross(cur), i)`,
+		`caller = chain.PackageAddress("assayer/bench/caller/" + "0")`,
+		`target.AddPost(cross(cur), "again " + caller.String())`,
+	} {
+		if !strings.Contains(first, want) {
+			t.Errorf("filetest lacks %q:\n%s", want, first)
+		}
+	}
+	if !strings.Contains(fresh, `chain.PackageAddress("assayer/bench/caller/" + "fresh")`) {
+		t.Errorf("fresh caller:\n%s", fresh)
+	}
+	// The legacy single-caller form is unchanged byte for byte.
+	plain, ptg := slowboard(t)
+	pf, _ := Filetests(plain, ptg)
+	if strings.Contains(pf[callFile(0, 50)], "chain.PackageAddress") {
+		t.Error("single-caller configs must keep the old filetest form")
+	}
+	// Chain mode refuses what it cannot sign.
+	if _, err := (GnokeyRunner{}).Run(cfg, tg); err == nil || !strings.Contains(err.Error(), "offline") {
+		t.Errorf("chain mode: %v", err)
+	}
+	bad := *cfg
+	bad.Calls = []Call{{Func: "AddPost", Caller: "first", Args: []string{"x"}}}
+	bad.Setup = Setup{Func: "AddPost", Args: []string{"x"}}
+	if err := bad.validate(); err == nil {
+		t.Error(`caller "first" without distinct callers must be rejected`)
+	}
+}
+
+func TestWorkloadRoundTrip(t *testing.T) {
+	cfg, _ := slowboard(t)
+	w := cfg.Workload()
+	back, err := FromWorkload(cfg.PkgPath, w)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(back.Workload()) != string(w) {
+		t.Fatalf("round trip changed the workload:\n%s\n%s", w, back.Workload())
+	}
+	if strings.Contains(string(w), `"dir"`) || strings.Contains(string(w), `"key"`) {
+		t.Errorf("machine fields leaked into the workload: %s", w)
 	}
 }

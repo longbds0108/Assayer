@@ -12,7 +12,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"time"
 
 	"assayer/internal/ai"
 	"assayer/internal/audit"
@@ -24,6 +26,7 @@ import (
 	"assayer/internal/score"
 	"assayer/internal/server"
 	"assayer/internal/source"
+	"assayer/internal/verify"
 )
 
 const usage = `assayer: test your Gno realm before you deploy it.
@@ -37,6 +40,8 @@ Usage:
   assayer diff old.json new.json [-max 10]
   assayer submit report.json [-exec] [-board gno.land/r/assayer/board] [-key k] [-remote r] [-chainid c]
   assayer watch [-since height] [-max 10] [-submit] [-out dir]
+  assayer verify <report-id> [-board path] [-dir src] [-confirm [-exec -key k]]
+  assayer fetch <gno.land/r/...> <dir>   (the package and its on-chain imports, byte for byte)
   assayer mcp
   assayer serve [-addr 127.0.0.1:8080] [-dev-key test1] [-testnet-board gno.land/r/<g1addr>/board]
   assayer version
@@ -70,6 +75,10 @@ func main() {
 		err = cmdSubmit(args)
 	case "watch":
 		err = cmdWatch(args)
+	case "fetch":
+		err = cmdFetch(args)
+	case "verify":
+		code, err = cmdVerify(args)
 	case "mcp":
 		err = mcp.Serve(os.Stdin, os.Stdout)
 	case "serve":
@@ -285,6 +294,7 @@ func cmdGas(args []string) error {
 	mode := fs.String("mode", "offline", "offline | chain")
 	dir := fs.String("dir", "", "package directory (default: the config's dir)")
 	asJSON := fs.Bool("json", false, "print results as JSON")
+	check := fs.String("check", "", "comma-separated sizes beyond the config's to measure and compare with the forecast (offline), e.g. 800,1200")
 	k := keyFlags(fs)
 	if _, err := parse(fs, args); err != nil {
 		return err
@@ -323,6 +333,38 @@ func cmdGas(args []string) error {
 		r.PkgPath = pkg.PkgPath
 	}
 	fmt.Print(r.Markdown())
+	if *check == "" {
+		return nil
+	}
+	var sizes []int
+	for _, f := range strings.Split(*check, ",") {
+		n, err := strconv.Atoi(strings.TrimSpace(f))
+		if err != nil || n <= 0 {
+			return fmt.Errorf("-check: %q is not a size", f)
+		}
+		sizes = append(sizes, n)
+	}
+	if pkg == nil {
+		return errors.New("-check needs the source (offline)")
+	}
+	t, err := gas.NewTarget(pkg.PkgPath, pkg)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(os.Stderr, "checking the forecast at %v…\n", sizes)
+	checks, err := gas.CheckForecast(gas.GnoTestRunner{Log: logf, Timeout: 60 * time.Minute}, cfg, t, results, sizes)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("\n## Forecast check\n\nFitted on sizes %v, then measured at %v with the same workload.\n\n", cfg.Sizes, sizes)
+	fmt.Println("| Function | n | Forecast | Measured | Forecast error |\n|---|---|---|---|---|")
+	for _, c := range checks {
+		if c.Err != "" {
+			fmt.Printf("| %s | | | | %s |\n", c.Name, c.Err)
+			continue
+		}
+		fmt.Printf("| %s | %d | %s | %s | %+.1f%% |\n", c.Name, c.N, gas.Human(c.Predicted), gas.Human(c.Measured), c.ErrPct)
+	}
 	return nil
 }
 
@@ -429,7 +471,7 @@ func cmdDiff(args []string) (int, error) {
 const defaultBoard = "gno.land/r/assayer/board"
 
 // TestnetBoard is the Assayer board deployed on the Onyx testnet.
-const TestnetBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board"
+const TestnetBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/v2/board"
 
 func submitOne(r *report.Report, board string, k chain.Gnokey, exec bool, gasWanted int64, gasFee, simulate string) error {
 	if !strings.HasPrefix(r.PkgPath, "gno.land/") {
@@ -439,7 +481,7 @@ func submitOne(r *report.Report, board string, k chain.Gnokey, exec bool, gasWan
 	if warn != "" {
 		fmt.Fprintln(os.Stderr, "warning:", warn)
 	}
-	callArgs := []string{r.PkgPath, r.SourceHash, report.ToolID(), scores, funcs, findings}
+	callArgs := []string{r.PkgPath, r.SourceHash, r.ToolString(), scores, funcs, findings, r.WorkloadString()}
 	opts := chain.TxOpts{GasWanted: gasWanted, GasFee: gasFee, Simulate: simulate}
 	if !exec {
 		show := k
@@ -512,6 +554,151 @@ func cmdSubmit(args []string) error {
 		return err
 	}
 	return submitOne(r, *sf.board, sf.gnokey(), *sf.exec, *sf.gasWanted, *sf.gasFee, *sf.simulate)
+}
+
+// ---------------------------------------------------------------- verify
+
+// cmdVerify re-runs a published report and exits 0 only when the result is
+// identical. With -confirm it prints (or, with -exec, sends) board.Confirm.
+func cmdVerify(args []string) (int, error) {
+	fs := flag.NewFlagSet("verify", flag.ExitOnError)
+	board := fs.String("board", envOr("ASSAYER_BOARD", TestnetBoard), "board realm path")
+	dir := fs.String("dir", "", "audited source, when it is not the deployed code")
+	confirm := fs.Bool("confirm", false, "if reproduced, confirm the report on chain (board.Confirm)")
+	exec := fs.Bool("exec", false, "with -confirm: broadcast with gnokey instead of printing the command")
+	asJSON := fs.Bool("json", false, "print the result as JSON")
+	k := keyFlags(fs)
+	pos, err := parse(fs, args)
+	if err != nil {
+		return 2, err
+	}
+	if len(pos) != 1 {
+		return 2, errors.New("usage: assayer verify <report-id> [-board path] [-dir src] [-confirm]")
+	}
+	id, err := strconv.Atoi(pos[0])
+	if err != nil || id <= 0 {
+		return 2, fmt.Errorf("%q is not a report id", pos[0])
+	}
+	remote := k.Remote
+	if remote == "" {
+		remote = chain.OnyxRPC
+	}
+	fmt.Fprintf(os.Stderr, "re-running report %d from %s…\n", id, *board)
+	res, err := verify.Run(verify.Options{Remote: remote, Board: *board, ID: id, Dir: *dir, Log: logf})
+	if *asJSON && res != nil {
+		b, _ := json.MarshalIndent(res, "", "  ")
+		fmt.Println(string(b))
+	}
+	if err != nil {
+		return 1, err
+	}
+	if !*asJSON {
+		printVerify(res)
+	}
+	if !res.Reproduced {
+		return 1, nil
+	}
+	if !*confirm {
+		return 0, nil
+	}
+	g := *k
+	g.Remote = remote
+	if g.ChainID == "" {
+		if id, err := chain.NewClient(remote).ChainID(); err == nil {
+			g.ChainID = id
+		} else {
+			g.ChainID = chain.OnyxChainID
+		}
+	}
+	callArgs := res.ConfirmArgs
+	opts := chain.TxOpts{GasWanted: 20_000_000, GasFee: "1000000ugnot", Simulate: "test"}
+	if !*exec {
+		show := g
+		if show.Key == "" {
+			show.Key = "<key>"
+		}
+		fmt.Println("# confirm it on chain (from a wallet other than the submitter):")
+		fmt.Println(chain.ShellQuote("gnokey", show.CallArgs(*board, "Confirm", callArgs, opts)))
+		return 0, nil
+	}
+	if g.Key == "" {
+		return 1, errors.New("-exec needs -key")
+	}
+	out, raw, err := g.Call(*board, "Confirm", callArgs, opts)
+	if err != nil {
+		return 1, fmt.Errorf("%w\n%s", err, raw)
+	}
+	n := strings.Fields(strings.Trim(strings.TrimSpace(out.Data), "()"))
+	count := "?"
+	if len(n) > 0 {
+		count = n[0]
+	}
+	fmt.Printf("confirmed: report %d now has %s independent re-run(s)\n", id, count)
+	return 0, nil
+}
+
+func printVerify(r *verify.Result) {
+	p := r.Report
+	yes := func(b bool) string {
+		if b {
+			return "yes"
+		}
+		return "NO"
+	}
+	fmt.Printf("\nReport %d · %s · version %d · reported by %s\n", p.ID, p.PkgPath, p.Version, p.Submitter)
+	fmt.Printf("  published with  %s\n  re-run with     %s\n", p.Tool, r.RerunTool)
+	if r.DeployedHash != "" {
+		fmt.Printf("  source matches the deployed code: %s (%s)\n", yes(r.SourceMatches), r.DeployedHash[:16])
+	}
+	fmt.Printf("  source used: %s\n", r.SourceFrom)
+	fmt.Printf("  same engine: %s · scores identical: %s · findings identical: %s\n", yes(r.EngineMatches), yes(r.ScoresSame), yes(r.FindingsSame))
+	for _, f := range r.Funcs {
+		fmt.Printf("  gas %-22s published %-12s re-run %-12s %s\n", f.Name, gas.Human(f.Published)+" "+f.Class, gas.Human(f.Rerun)+" "+f.RerunCls, map[bool]string{true: "identical", false: "DIFFERENT"}[f.Same])
+	}
+	for _, n := range r.Notes {
+		fmt.Println("  note:", n)
+	}
+	if r.Reproduced {
+		fmt.Printf("\nREPRODUCED: the re-run gives the identical result (sha256 %s…).\n", r.ResultHash[:16])
+	} else {
+		fmt.Printf("\nNOT REPRODUCED: result sha256 %s… vs published %s….\n", r.ResultHash[:16], p.ResultHash[:min(16, len(p.ResultHash))])
+	}
+}
+
+// ---------------------------------------------------------------- fetch
+
+// cmdFetch saves a deployed package and its on-chain imports as a local gno
+// workspace, so it can be measured offline with the same bytes that are on
+// chain (the source hash of the saved copy equals the deployed one).
+func cmdFetch(args []string) error {
+	fs := flag.NewFlagSet("fetch", flag.ExitOnError)
+	remote := fs.String("remote", chain.OnyxRPC, "RPC endpoint")
+	pos, err := parse(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) != 2 || !source.IsPkgPath(pos[0]) {
+		return errors.New("usage: assayer fetch gno.land/r/<ns>/<name> <dir>")
+	}
+	pkgs, err := source.FetchTree(chain.NewClient(*remote), *remote, pos[0])
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(pos[1], 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(pos[1], "gnowork.toml"), nil, 0o644); err != nil {
+		return err
+	}
+	for _, p := range pkgs {
+		dir, err := p.Save(pos[1])
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%-70s %d files  sha256 %s\n", p.PkgPath, len(p.Files), p.SourceHash())
+		_ = dir
+	}
+	return nil
 }
 
 // ---------------------------------------------------------------- watch

@@ -111,6 +111,9 @@ func renderHome(path string) string {
 	b.WriteString("# Assayer board\n\n")
 	b.WriteString("Gno realms audited before they were deployed. Each audit runs 21 checks for logic bugs and costly state, ")
 	b.WriteString("measures how gas grows as the state fills up, and is stamped with five marks: overall, security, state, cost and quality.\n\n")
+	b.WriteString("> [!NOTE]\n> Each report is published by the wallet that ran it. The board checks the format and records who sent it; ")
+	b.WriteString("it does not re-run the audit. A report counts as reproduced only when another wallet re-ran it with the same inputs ")
+	b.WriteString("and confirmed the identical result (`assayer verify <id>`).\n\n")
 
 	b.WriteString("<gno-columns>\n<gno-frame>\n\n### " + strconv.Itoa(Count()) + " audits\n\npublished on this board\n\n</gno-frame>\n<gno-columns-sep />\n")
 	b.WriteString("<gno-frame>\n\n### " + strconv.Itoa(PackageCount()) + " packages\n\nwith their version history\n\n</gno-frame>\n<gno-columns-sep />\n")
@@ -144,6 +147,7 @@ func renderHome(path string) string {
 			b.WriteString("Slowest call: " + prettyClass(worstFunc(r)) + "\n\n")
 		}
 		b.WriteString("Version " + strconv.Itoa(r.Version) + " · [history](" + self + ":pkg/" + r.PkgPath + ")\n\n")
+		b.WriteString("Reported by `" + r.Submitter.String()[:10] + "…` · " + rerunLabel(r) + "\n\n")
 		b.WriteString("</gno-frame>\n")
 	}
 	b.WriteString("</gno-columns>\n")
@@ -173,7 +177,11 @@ func renderReport(id int) string {
 	if r.Height == 0 {
 		where = "local chain"
 	}
-	b.WriteString("**Published**\n\n" + where + " by `" + r.Submitter.String()[:10] + "…`\n</gno-columns>\n\n")
+	b.WriteString("**Reported by**\n\n`" + r.Submitter.String()[:10] + "…`, " + where + "\n</gno-columns>\n\n")
+	b.WriteString("> [!NOTE]\n> **Reported by `" + r.Submitter.String() + "`.** The board stored what this wallet sent; it did not re-run the audit. ")
+	b.WriteString("The source hash ties the report to exact code: re-run it with `assayer verify " + strconv.Itoa(r.ID) + "`, ")
+	b.WriteString("which fetches the deployed code, checks the hash and repeats the audit with the workload below. ")
+	b.WriteString(rerunSentence(r) + "\n\n")
 
 	if len(r.Funcs) > 0 {
 		b.WriteString("## Gas as the state grows\n\n")
@@ -192,8 +200,45 @@ func renderReport(id int) string {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("Tool `" + r.Tool + "`. The fix for each rule: `assayer explain <rule>`.\n")
+	b.WriteString("## Reproduce\n\n")
+	b.WriteString("Tool `" + r.Tool + "` · result sha256 `" + shortHash(r.ResultHash) + "`\n\n")
+	b.WriteString("```\nassayer verify " + strconv.Itoa(r.ID) + " -board " + strings.TrimPrefix(self, "/") + "\n```\n\n")
+	if r.Workload != "" {
+		b.WriteString("Gas was measured offline with `gno test` on this workload (the same bytes `assayer verify` uses):\n\n")
+		b.WriteString("```json\n" + r.Workload + "\n```\n\n")
+	} else {
+		b.WriteString("No gas workload was published with this report, so only the findings and the static scores can be re-run.\n\n")
+	}
+	b.WriteString("The fix for each rule: `assayer explain <rule>`.\n")
 	return b.String()
+}
+
+// rerunLabel is the short re-run status shown on cards.
+func rerunLabel(r *Report) string {
+	n := confirmations(r)
+	switch n {
+	case 0:
+		return "not re-run yet"
+	case 1:
+		return "re-run by 1 other wallet"
+	}
+	return "re-run by " + strconv.Itoa(n) + " other wallets"
+}
+
+// rerunSentence states the re-run status on the report page.
+func rerunSentence(r *Report) string {
+	n := confirmations(r)
+	if n == 0 {
+		return "No other wallet has confirmed it yet."
+	}
+	return "Re-run and confirmed by " + strconv.Itoa(n) + " other wallet(s) with the identical result."
+}
+
+func shortHash(h string) string {
+	if len(h) < 16 {
+		return h
+	}
+	return h[:16] + "…"
 }
 
 // ---- package history ----

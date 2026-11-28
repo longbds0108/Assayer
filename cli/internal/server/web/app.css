@@ -597,3 +597,14 @@ label.field > span { font-size: .68rem; font-weight: 500; letter-spacing: .05em;
 .btn.split.sm, .btn.split.compact { min-height: 44px; }
 @media (max-width: 640px) { .rule-list summary .t { grid-column: 2; } }
 .facts-sheet .actions { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+
+/* reproduce panels */
+pre.cmd { margin: 16px 0 0; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, .09); border-radius: 15px; background: rgba(8, 7, 12, .45);
+  overflow-x: auto; white-space: pre; font: 13px/1.5 var(--mono); color: var(--ink); }
+.env-facts, .verify-facts { margin-top: 6px; }
+.verify-facts dd { overflow-wrap: anywhere; }
+.ok { color: var(--pass); font-weight: 600; }
+.warn-t { color: var(--warn); font-weight: 600; }
+.bad-t { color: var(--fail); font-weight: 600; }
+.rc-who { margin-top: 4px; font-size: 12.5px; color: #776f82; }
+.rc-who code { font-size: 12px; }

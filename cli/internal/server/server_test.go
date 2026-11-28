@@ -1,6 +1,7 @@
 package server
 
 import (
+	"assayer/internal/audit"
 	"bytes"
 	"encoding/json"
 	"net/http"
@@ -80,7 +81,7 @@ func TestSubmitArgsAndDevKeyGuard(t *testing.T) {
 	_, out := post(t, ts, "/api/audit", map[string]any{"source": "demo", "demo": "fastboard"})
 	rep := out["report"]
 	code, sa := post(t, ts, "/api/submit-args", map[string]any{"report": rep, "network": "local"})
-	if code != 200 || sa["func"] != "Submit" || len(sa["args"].([]any)) != 6 {
+	if code != 200 || sa["func"] != "Submit" || len(sa["args"].([]any)) != 7 {
 		t.Fatalf("submit-args: %d %v", code, sa)
 	}
 	code, _ = post(t, ts, "/api/submit-dev", map[string]any{"report": rep, "network": "local"})
@@ -94,5 +95,30 @@ func TestSuggest(t *testing.T) {
 	code, out := post(t, ts, "/api/suggest", map[string]any{"source": "demo", "demo": "slowboard"})
 	if code != 200 || !strings.Contains(out["bench"].(string), `"func": "AddPost"`) || len(out["funcs"].([]any)) == 0 {
 		t.Fatalf("suggest: %d %v", code, out)
+	}
+}
+
+// TestWebAndCLIAgree: the dApp and the CLI audit the same source into the
+// same bytes for the board (findings, scores, tool), so a report published
+// from either can be re-run with the other.
+func TestWebAndCLIAgree(t *testing.T) {
+	ts := newTest(t)
+	_, out := post(t, ts, "/api/audit", map[string]any{"source": "demo", "demo": "slowboard"})
+	_, sa := post(t, ts, "/api/submit-args", map[string]any{"report": out["report"], "network": "local"})
+	web, _ := sa["args"].([]any)
+	dir, _ := filepath.Abs(filepath.Join("..", "..", "..", "demo", "r", "slowboard"))
+	r, err := audit.Run(audit.Options{Target: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	scores, funcs, findings, _ := r.SubmitArgs()
+	cli := []string{r.PkgPath, r.SourceHash, r.ToolString(), scores, funcs, findings, r.WorkloadString()}
+	if len(web) != len(cli) {
+		t.Fatalf("web %v\ncli %v", web, cli)
+	}
+	for i := range cli {
+		if web[i] != cli[i] {
+			t.Errorf("arg %d differs:\nweb %v\ncli %v", i, web[i], cli[i])
+		}
 	}
 }

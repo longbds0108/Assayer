@@ -28,6 +28,7 @@ type Package struct {
 	Files     []File // .gno files (including tests), sorted by name
 	HasReadme bool
 	HasGnomod bool
+	Gnomod    string // gnomod.toml body (remote packages)
 }
 
 // IsTest reports whether a file name is a unit test or a filetest.
@@ -166,6 +167,9 @@ func Fetch(f Fetcher, remote, pkgPath string) (*Package, error) {
 			continue
 		case name == "gnomod.toml":
 			p.HasGnomod = true
+			if body, err := f.QFile(pkgPath + "/" + name); err == nil {
+				p.Gnomod = body
+			}
 			continue
 		case !strings.HasSuffix(name, ".gno"):
 			continue
@@ -181,6 +185,74 @@ func Fetch(f Fetcher, remote, pkgPath string) (*Package, error) {
 	}
 	sort.Slice(p.Files, func(i, j int) bool { return p.Files[i].Name < p.Files[j].Name })
 	return p, nil
+}
+
+// Save writes a fetched package under root/<path without gno.land/>, byte
+// for byte, with its gnomod.toml, and returns the directory.
+func (p *Package) Save(root string) (string, error) {
+	dir := filepath.Join(root, filepath.FromSlash(strings.TrimPrefix(p.PkgPath, "gno.land/")))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	gnomod := p.Gnomod
+	if gnomod == "" {
+		gnomod = "module = \"" + p.PkgPath + "\"\ngno = \"0.9\"\n"
+	}
+	if err := os.WriteFile(filepath.Join(dir, "gnomod.toml"), []byte(gnomod), 0o644); err != nil {
+		return "", err
+	}
+	for _, f := range p.Files {
+		if err := os.WriteFile(filepath.Join(dir, f.Name), []byte(f.Body), 0o644); err != nil {
+			return "", err
+		}
+	}
+	return dir, nil
+}
+
+var importLine = regexp.MustCompile(`"(gno\.land/[^"]+)"`)
+
+// OnChainImports lists the gno.land imports of the non-test files that are
+// not shipped with gno itself (gno.land/p/nt/..., p/demo/..., r/sys/...).
+func (p *Package) OnChainImports() []string {
+	seen := map[string]bool{}
+	for _, f := range p.Sources() {
+		for _, m := range importLine.FindAllStringSubmatch(f.Body, -1) {
+			imp := m[1]
+			if strings.HasPrefix(imp, "gno.land/p/nt/") || strings.HasPrefix(imp, "gno.land/p/demo/") || strings.HasPrefix(imp, "gno.land/r/sys/") {
+				continue
+			}
+			seen[imp] = true
+		}
+	}
+	out := make([]string, 0, len(seen))
+	for k := range seen {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// FetchTree downloads a package and every on-chain package it imports,
+// transitively, in breadth-first order (the root first).
+func FetchTree(f Fetcher, remote, root string) ([]*Package, error) {
+	var out []*Package
+	done := map[string]bool{}
+	queue := []string{root}
+	for len(queue) > 0 {
+		p := queue[0]
+		queue = queue[1:]
+		if done[p] {
+			continue
+		}
+		done[p] = true
+		pkg, err := Fetch(f, remote, p)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, pkg)
+		queue = append(queue, pkg.OnChainImports()...)
+	}
+	return out, nil
 }
 
 // Line returns line n (1-based) of a file body, trimmed.

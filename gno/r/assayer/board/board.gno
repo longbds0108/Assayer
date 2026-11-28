@@ -5,6 +5,14 @@
 // is kept, versioned per package path, so anyone can see on gnoweb whether a
 // realm got safer, cheaper or more expensive between deploys.
 //
+// What the board does and does not prove: a report is published by the
+// wallet that ran the audit. The board checks its format and size, records
+// who sent it and fingerprints the result, but it does not re-run the audit.
+// Each report carries what is needed to re-run it (source hash, tool and
+// engine version, gno version, the gas workload); anyone who re-runs it and
+// gets the identical result can Confirm it, and the board counts those
+// independent re-runs. A score is a claim by its submitter until then.
+//
 // The board follows its own advice: all state lives in avl trees, inputs are
 // size-capped and Render is paginated.
 package board
@@ -12,6 +20,8 @@ package board
 import (
 	"chain"
 	"chain/runtime"
+	"crypto/sha256"
+	"encoding/hex"
 	"strconv"
 	"strings"
 
@@ -21,7 +31,8 @@ import (
 // Input limits. They keep one submission from bloating the realm's storage.
 const (
 	MaxPkgPathLen  = 256
-	MaxToolLen     = 32
+	MaxToolLen     = 64
+	MaxWorkloadLen = 4096
 	MaxFuncs       = 32
 	MaxFindings    = 64
 	MaxNameLen     = 64
@@ -64,9 +75,18 @@ type Report struct {
 	PkgPath    string
 	Version    int // 1-based, per PkgPath
 	SourceHash string
-	Tool       string
+	Tool       string // e.g. "assayer/0.2.0 engine:1a2b3c4d5e6f gno:1.8.0"
 	Submitter  address
 	Height     int64
+	// Workload is the gas benchmark config (JSON) the costs were measured
+	// with; empty when no gas was measured.
+	Workload string
+	// ResultHash is sha256(scores "\n" funcs "\n" findings) of the submitted
+	// strings: a re-run that produces the same bytes can Confirm the report.
+	ResultHash string
+	// Confirmations maps the address of each independent re-run (never the
+	// submitter) to the block height it was confirmed at.
+	Confirmations *avl.Tree
 
 	Overall  int
 	Security int // logic bugs and access control
@@ -82,6 +102,7 @@ var (
 	reports = avl.NewTree() // padded id -> *Report
 	byPkg   = avl.NewTree() // pkgPath -> *avl.Tree (padded version -> *Report)
 	seen    = avl.NewTree() // pkgPath|hash|submitter -> id
+	bySub   = avl.NewTree() // pkgPath|submitter -> newest *Report from that submitter
 	nextID  = 1
 )
 
@@ -90,10 +111,12 @@ var (
 //	scores:   "overall,security,state,cost,quality" (each 0-100)
 //	funcs:    "name|class|maxN|gasAtMaxN|gasPerItem|storageBytes;..."
 //	findings: "rule|severity|file|line;..."
+//	workload: the bench config JSON the gas was measured with, or ""
 //
 // The assayer CLI builds these strings for you (assayer submit).
 // A submitter can post a given source hash of a package only once.
-func Submit(cur realm, pkgPath, sourceHash, tool, scores, funcs, findings string) int {
+// The board stores what the submitter sent; it does not re-run the audit.
+func Submit(cur realm, pkgPath, sourceHash, tool, scores, funcs, findings, workload string) int {
 	caller := cur.Previous().Address()
 
 	if pkgPath == "" || len(pkgPath) > MaxPkgPathLen || !strings.HasPrefix(pkgPath, "gno.land/") || !only(pkgPath, lower+digits+"_./-") {
@@ -102,8 +125,11 @@ func Submit(cur realm, pkgPath, sourceHash, tool, scores, funcs, findings string
 	if !isHex(sourceHash) || len(sourceHash) != SourceHashLen {
 		panic("sourceHash must be 64 hex chars")
 	}
-	if len(tool) > MaxToolLen || !only(tool, lower+digits+"_./-") {
+	if len(tool) > MaxToolLen || !only(tool, lower+digits+"_./-: ") {
 		panic("invalid tool")
+	}
+	if len(workload) > MaxWorkloadLen || !printable(workload) {
+		panic("invalid workload: printable ASCII, no backticks, at most 4096 bytes")
 	}
 	if len(scores) > maxScoresInput || len(funcs) > maxFieldsInput || len(findings) > maxFieldsInput {
 		panic("input too large")
@@ -134,6 +160,9 @@ func Submit(cur realm, pkgPath, sourceHash, tool, scores, funcs, findings string
 		Quality:    s[4],
 		Funcs:      fb,
 		Findings:   fs,
+		Workload:   workload,
+		ResultHash: resultHash(scores, funcs, findings),
+		Confirmations: avl.NewTree(),
 	}
 
 	var versions *avl.Tree
@@ -148,6 +177,7 @@ func Submit(cur realm, pkgPath, sourceHash, tool, scores, funcs, findings string
 
 	reports.Set(pad(r.ID), r)
 	seen.Set(key, r.ID)
+	bySub.Set(pkgPath+"|"+caller.String(), r)
 	nextID++
 
 	chain.Emit("ReportSubmitted",
@@ -165,7 +195,40 @@ func GetReport(id int) *Report {
 	return r
 }
 
-// Latest returns the newest report for pkgPath, or nil.
+// Confirm records that the caller re-ran report id and got exactly the
+// same result: scores, funcs and findings must hash to the report's
+// ResultHash (run `assayer verify <id>`, which prints them). The submitter
+// cannot confirm their own report, and each address confirms once.
+// It returns how many independent re-runs the report now has.
+func Confirm(cur realm, id int, scores, funcs, findings string) int {
+	caller := cur.Previous().Address()
+	r := GetReport(id)
+	if r == nil {
+		panic("no such report")
+	}
+	if caller == r.Submitter {
+		panic("the submitter cannot confirm their own report")
+	}
+	if len(scores) > maxScoresInput || len(funcs) > maxFieldsInput || len(findings) > maxFieldsInput {
+		panic("input too large")
+	}
+	if resultHash(scores, funcs, findings) != r.ResultHash {
+		panic("result differs from report " + strconv.Itoa(id) + ": not confirmed")
+	}
+	if r.Confirmations.Has(caller.String()) {
+		panic("already confirmed by this address")
+	}
+	r.Confirmations.Set(caller.String(), runtime.ChainHeight())
+	chain.Emit("ReportConfirmed",
+		"id", strconv.Itoa(id),
+		"by", caller.String(),
+		"confirmations", strconv.Itoa(r.Confirmations.Size()),
+	)
+	return r.Confirmations.Size()
+}
+
+// Latest returns the newest report for pkgPath, from any submitter, or nil.
+// Anyone can submit, so do not act on it without checking who sent it.
 func Latest(pkgPath string) *Report {
 	versions := versionsOf(pkgPath)
 	if versions == nil || versions.Size() == 0 {
@@ -175,14 +238,28 @@ func Latest(pkgPath string) *Report {
 	return v.(*Report)
 }
 
-// LatestScore returns the newest overall score for pkgPath and whether one
-// exists. Other realms can import board and gate on it.
-func LatestScore(pkgPath string) (int, bool) {
-	r := Latest(pkgPath)
-	if r == nil {
-		return 0, false
+// ScoreBy returns the newest overall score that submitter published for
+// pkgPath, and how many other addresses re-ran that report and confirmed it.
+//
+// Scores are claims by their submitter: the board does not re-run audits.
+// A realm that gates on a score must choose whose reports it trusts and how
+// many independent confirmations it requires; never gate on Latest, which
+// anyone can write.
+func ScoreBy(pkgPath string, submitter address) (score, confirmations int, ok bool) {
+	r, found := bySub.Get(pkgPath + "|" + submitter.String()).(*Report)
+	if !found || r == nil {
+		return 0, 0, false
 	}
-	return r.Overall, true
+	return r.Overall, r.Confirmations.Size(), true
+}
+
+// ConfirmationCount returns how many independent re-runs confirmed report id.
+func ConfirmationCount(id int) int {
+	r := GetReport(id)
+	if r == nil {
+		return 0
+	}
+	return r.Confirmations.Size()
 }
 
 // Count returns the number of stored reports.
@@ -315,6 +392,24 @@ func isHex(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			return false
+		}
+	}
+	return true
+}
+
+// resultHash fingerprints a submitted result exactly as sent.
+func resultHash(scores, funcs, findings string) string {
+	sum := sha256.Sum256([]byte(scores + "\n" + funcs + "\n" + findings))
+	return hex.EncodeToString(sum[:])
+}
+
+// printable allows JSON text but nothing that can break out of a markdown
+// code block or a JSON string as the board renders it.
+func printable(s string) bool {
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < 0x20 || c > 0x7e || c == '`' {
 			return false
 		}
 	}

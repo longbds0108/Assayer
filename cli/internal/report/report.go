@@ -3,12 +3,14 @@
 package report
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 
 	"assayer/internal/gas"
 	"assayer/internal/rules"
@@ -16,7 +18,7 @@ import (
 )
 
 // Version of the tool, also sent to the board as "assayer/<Version>".
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // GasInfo records how the cost was measured.
 type GasInfo struct {
@@ -27,6 +29,8 @@ type GasInfo struct {
 	UgnotPerGas  float64 `json:"ugnotPerGas"`
 	StoragePrice int64   `json:"storagePrice"`
 	Remote       string  `json:"remote,omitempty"`
+	// Workload is copied to Report.Workload (see audit.Run).
+	Workload json.RawMessage `json:"-"`
 }
 
 // Report is the full audit result (report.json).
@@ -44,6 +48,53 @@ type Report struct {
 	Funcs      []gas.Result      `json:"funcs,omitempty"`
 	Gas        *GasInfo          `json:"gas,omitempty"`
 	Notes      []string          `json:"notes,omitempty"`
+	// Env pins the tool, engine and gno version; Workload is the bench
+	// config the gas was measured with (machine-specific fields removed).
+	// Both are published with the report so anyone can re-run it.
+	Env      *Env            `json:"env,omitempty"`
+	Workload json.RawMessage `json:"workload,omitempty"`
+}
+
+// ToolString is the tool field sent to the board.
+func (r *Report) ToolString() string {
+	if r.Env != nil {
+		return r.Env.Tool()
+	}
+	return ToolID()
+}
+
+// WorkloadString is the workload sent to the board ("" without gas):
+// compact JSON in printable ASCII, the form the board accepts.
+func (r *Report) WorkloadString() string {
+	if len(r.Workload) == 0 || len(r.Funcs) == 0 {
+		return ""
+	}
+	return CanonicalJSON(r.Workload)
+}
+
+// CanonicalJSON compacts JSON and escapes everything outside printable
+// ASCII, and backticks, as \uXXXX (valid only inside strings, which is the
+// only place JSON allows them).
+func CanonicalJSON(b []byte) string {
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, b); err != nil {
+		return string(b)
+	}
+	var out strings.Builder
+	for _, c := range buf.String() {
+		if c < 0x20 || c > 0x7e || c == '`' {
+			if c > 0xffff {
+				for _, u := range utf16.Encode([]rune{c}) {
+					fmt.Fprintf(&out, "\\u%04x", u)
+				}
+				continue
+			}
+			fmt.Fprintf(&out, "\\u%04x", c)
+			continue
+		}
+		out.WriteRune(c)
+	}
+	return out.String()
 }
 
 // ToolID is the tool string stored on chain.

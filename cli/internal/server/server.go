@@ -32,6 +32,7 @@ import (
 	"assayer/internal/report"
 	"assayer/internal/rules"
 	"assayer/internal/source"
+	"assayer/internal/verify"
 )
 
 //go:embed web
@@ -115,6 +116,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/submit-dev", s.handleSubmitDev)
 	mux.HandleFunc("/api/fund-dev", s.handleFundDev)
 	mux.HandleFunc("/api/source", s.handleSource)
+	mux.HandleFunc("/api/verify", s.handleVerify)
 	sub, _ := fs.Sub(webFS, "web")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 	return securityHeaders(mux)
@@ -610,7 +612,7 @@ func submitArgs(rep *report.Report) ([]string, string, error) {
 		return nil, "", errors.New("report has no source hash")
 	}
 	scores, funcs, findings, warn := rep.SubmitArgs()
-	return []string{rep.PkgPath, rep.SourceHash, report.ToolID(), scores, funcs, findings}, warn, nil
+	return []string{rep.PkgPath, rep.SourceHash, rep.ToolString(), scores, funcs, findings, rep.WorkloadString()}, warn, nil
 }
 
 // handleSubmitArgs returns the MsgCall the wallet should sign.
@@ -720,4 +722,45 @@ func humanize(err error, target string) error {
 		return fmt.Errorf("The code does not parse: %s", strings.TrimPrefix(msg, "parse "))
 	}
 	return err
+}
+
+type verifyReq struct {
+	Network string `json:"network"`
+	ID      int    `json:"id"`
+}
+
+// handleVerify re-runs a board report on this machine (fetch the deployed
+// code, check its hash, repeat the audit with the published workload) and
+// returns the comparison plus the Confirm call when the result is identical.
+func (s *Server) handleVerify(w http.ResponseWriter, r *http.Request) {
+	var req verifyReq
+	if err := readJSON(r, &req); err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	n, ok := s.network(req.Network)
+	if !ok || n.Board == "" {
+		fail(w, http.StatusBadRequest, errors.New("this network has no board configured"))
+		return
+	}
+	if req.ID <= 0 {
+		fail(w, http.StatusBadRequest, errors.New("bad report id"))
+		return
+	}
+	if !s.mu.TryLock() {
+		fail(w, http.StatusTooManyRequests, errors.New("another measurement is running on this server; try again in a minute"))
+		return
+	}
+	defer s.mu.Unlock()
+	res, err := verify.Run(verify.Options{Remote: n.RPC, Board: n.Board, ID: req.ID})
+	out := map[string]any{"result": res}
+	if err != nil {
+		out["problem"] = humanize(err, n.Name).Error()
+	}
+	if res != nil && res.Reproduced {
+		k := chain.Gnokey{Key: "<your-key>", Remote: n.RPC, ChainID: n.ChainID}
+		out["confirm"] = map[string]any{"pkg_path": n.Board, "func": "Confirm", "args": res.ConfirmArgs,
+			"gnokey": chain.ShellQuote("gnokey", k.CallArgs(n.Board, "Confirm", res.ConfirmArgs, chain.TxOpts{GasWanted: 20_000_000, GasFee: "1000000ugnot"}))}
+	}
+	writeJSON(w, http.StatusOK, out)
 }

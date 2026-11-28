@@ -82,6 +82,7 @@ func writeReport(b *strings.Builder, r *Report, full bool) {
 	b.WriteString(`,"tool":` + jstr(r.Tool))
 	b.WriteString(`,"submitter":` + jstr(r.Submitter.String()))
 	b.WriteString(`,"height":` + strconv.FormatInt(r.Height, 10))
+	b.WriteString(`,"confirmations":` + strconv.Itoa(confirmations(r)))
 	b.WriteString(`,"scores":{"overall":` + strconv.Itoa(r.Overall) + `,"security":` + strconv.Itoa(r.Security) +
 		`,"state":` + strconv.Itoa(r.State) + `,"cost":` + strconv.Itoa(r.Cost) + `,"quality":` + strconv.Itoa(r.Quality) + `}`)
 	b.WriteString(`,"worst":` + jstr(worstFunc(r)))
@@ -103,6 +104,22 @@ func writeReport(b *strings.Builder, r *Report, full bool) {
 	}
 	b.WriteString("}")
 	if full {
+		// workload is the bench config, as a JSON string (parse it again).
+		b.WriteString(`,"workload":` + jstr(r.Workload))
+		b.WriteString(`,"resultHash":` + jstr(r.ResultHash))
+		b.WriteString(`,"confirmedBy":[`)
+		if r.Confirmations != nil {
+			i := 0
+			r.Confirmations.IterateByOffset(0, 20, func(addr string, v any) bool {
+				if i > 0 {
+					b.WriteByte(',')
+				}
+				i++
+				b.WriteString(`{"address":` + jstr(addr) + `,"height":` + strconv.FormatInt(v.(int64), 10) + `}`)
+				return false
+			})
+		}
+		b.WriteString("]")
 		b.WriteString(`,"funcs":[`)
 		for i, f := range r.Funcs {
 			if i > 0 {
@@ -123,6 +140,15 @@ func writeReport(b *strings.Builder, r *Report, full bool) {
 		b.WriteString("]")
 	}
 	b.WriteString("}")
+}
+
+// confirmations is the number of independent re-runs of r (0 for reports
+// stored before confirmations existed).
+func confirmations(r *Report) int {
+	if r.Confirmations == nil {
+		return 0
+	}
+	return r.Confirmations.Size()
 }
 
 const hexDigits = "0123456789abcdef"

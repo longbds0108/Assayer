@@ -249,11 +249,11 @@ func (r Result) Sentence() string {
 	if r.BreaksAtN == 0 {
 		return fmt.Sprintf("%s is %s: %s gas at n=%d, no gas-limit risk.", r.Name, r.Class, Human(r.GasAtMaxN), r.MaxN)
 	}
-	verb := "can no longer be called"
+	verb := "be called"
 	if !r.Crossing {
-		verb = "can no longer be queried"
+		verb = "be queried"
 	}
-	return fmt.Sprintf("%s is %s: %s gas at n=%d, ~%s gas per extra item; it %s after about %s items (limit %s gas).",
+	return fmt.Sprintf("%s is %s: %s gas at n=%d, ~%s gas per extra item; extrapolated from the measured sizes, it would no longer %s after about %s items (limit %s gas, same workload).",
 		r.Name, r.Class, Human(r.GasAtMaxN), r.MaxN, Human(r.GasPerItem), verb, Group(r.BreaksAtN), Human(r.MaxTxGas))
 }
 
@@ -294,4 +294,50 @@ func Group(n int64) string {
 		return "-" + b.String()
 	}
 	return b.String()
+}
+
+// Check compares a forecast with a measurement at a size beyond the fitted
+// range: how far the model was off when the state really got that big.
+type Check struct {
+	Name      string  `json:"name"`
+	N         int     `json:"n"`
+	Predicted int64   `json:"predicted"`
+	Measured  int64   `json:"measured"`
+	ErrPct    float64 `json:"errPct"` // (predicted - measured) / measured · 100
+	Err       string  `json:"error,omitempty"`
+}
+
+// CheckForecast measures every call again at sizes (larger than the fitted
+// ones) and compares each measurement with what base predicted for it.
+func CheckForecast(r Runner, cfg *Config, t *Target, base []Result, sizes []int) ([]Check, error) {
+	c := *cfg
+	c.Sizes = sizes
+	series, err := r.Run(&c, t)
+	if err != nil {
+		return nil, err
+	}
+	fits := map[string]Fit{}
+	for _, b := range base {
+		fits[b.Name] = b.Fit
+	}
+	var out []Check
+	for _, s := range series {
+		f, ok := fits[s.Name]
+		if !ok {
+			continue
+		}
+		if s.Err != "" && len(s.Points) == 0 {
+			out = append(out, Check{Name: s.Name, Err: s.Err})
+			continue
+		}
+		for _, p := range s.Points {
+			pred := int64(math.Round(f.At(float64(p.N))))
+			ch := Check{Name: s.Name, N: p.N, Predicted: pred, Measured: p.Gas}
+			if p.Gas != 0 {
+				ch.ErrPct = float64(pred-p.Gas) / float64(p.Gas) * 100
+			}
+			out = append(out, ch)
+		}
+	}
+	return out, nil
 }

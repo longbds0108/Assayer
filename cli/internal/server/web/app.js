@@ -672,13 +672,14 @@ function renderReport(tab = "findings") {
       <span class="spacer"></span><button class="btn quiet sm" id="dlJson">Download JSON</button><button class="btn quiet sm" id="dlMd">Download Markdown</button>` })}
     ${gasFailed ? `<div class="msg warn" style="margin-top:16px"><b>Gas was not measured.</b> ${esc(gasFailed.replace(/^gas measurement failed:\s*/, ""))}
       <button class="link" id="fixBench">Edit the gas settings</button></div>` : ""}
-    ${forecasts.length ? `<div class="sheet" style="margin-top:16px"><div class="sheet-in"><div class="card-head flat"><h3>When calls stop fitting in a block</h3><span class="sp-label accent">FORECAST</span></div>
+    ${forecasts.length ? `<div class="sheet" style="margin-top:16px"><div class="sheet-in"><div class="card-head flat"><h3>When calls stop fitting in a block</h3><span class="sp-label accent">FORECAST · EXTRAPOLATED</span></div>
       <div class="forecasts" style="margin-top:10px">${forecasts.map((f) => `<div class="fc ${f.breaksAtN <= f.projectTo ? "risk" : "far"}">
-        <div class="n">${group(f.breaksAtN)}</div><div><b>${esc(f.name)}</b> ${f.crossing ? "can no longer be called" : "can no longer be queried"} after about ${group(f.breaksAtN)} items.
+        <div class="n">~${group(f.breaksAtN)}</div><div><b>${esc(f.name)}</b> would no longer ${f.crossing ? "be callable" : "answer a query"} after about ${group(f.breaksAtN)} items.
+        <span class="small">Estimated: measured up to ${group(f.maxN)} items, then extrapolated with the fitted curve; it depends on the workload (seed data, arguments) and the ${human(f.maxTxGas)} gas limit.</span>
         It is ${esc(cls(f.class))}: ${human(f.gasPerItem)} more gas for each item, against a limit of ${human(f.maxTxGas)}.
         ${f.breaksAtN <= f.projectTo ? `<b>That is within the ${group(f.projectTo)} items you plan for.</b>` : `<span class="small">Beyond the ${group(f.projectTo)} items you plan for.</span>`}</div></div>`).join("")}</div></div></div>` : ""}
     <div class="tabs" role="tablist" aria-label="Report sections">
-      ${[["findings", "Findings", r.findings.length], ["gas", "Gas", (r.funcs || []).length || ""], ["source", "Source", ""], ["score", "How it is scored", ""], ["review", "AI review", ""]]
+      ${[["findings", "Findings", r.findings.length], ["gas", "Gas", (r.funcs || []).length || ""], ["source", "Source", ""], ["score", "How it is scored", ""], ["repro", "Reproduce", ""], ["review", "AI review", ""]]
         .map(([k, l, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${l}${n !== "" ? `<span class="c">${n}</span>` : ""}</button>`).join("")}
     </div><div class="panel" id="tabBody" role="tabpanel"></div></div>`;
   (renderReport.seen ||= new Set()).add(cur.id);
@@ -689,7 +690,7 @@ function renderReport(tab = "findings") {
   $("#reviewBtn").onclick = () => renderReport("review");
   $("#cmpBtn").onclick = () => { S.diffPick = { before: null, after: "current" }; location.hash = "#/diff"; };
   $("#fixBench")?.addEventListener("click", () => (location.hash = "#/audit"));
-  ({ findings: tabFindings, gas: tabGas, source: tabSource, score: tabScore, review: tabReview })[tab]($("#tabBody"), cur);
+  ({ findings: tabFindings, gas: tabGas, source: tabSource, score: tabScore, repro: tabRepro, review: tabReview })[tab]($("#tabBody"), cur);
 }
 
 function tabFindings(body, cur, filter = "") {
@@ -728,6 +729,51 @@ function tabGas(body, cur) {
 }
 
 function tabSource(body, cur) { showSource(body, cur, (cur.files[0] || {}).name, 0); }
+
+// The bench file to re-run a report: the published workload plus the package path.
+function benchJSON(pkgpath, workload) {
+  if (!workload) return "";
+  const w = typeof workload === "string" ? JSON.parse(workload) : workload;
+  return JSON.stringify({ pkgpath, ...w }, null, 2) + "\n";
+}
+
+const TOLERANCE = `Gas from <code>gno test</code> is deterministic: the same gno version, engine and workload give the same gas to the unit,
+  so two runs are compared with zero tolerance (<code>assayer verify</code> checks the exact bytes). With another gno version or engine the numbers can move;
+  compare the class instead. Forecasts are fitted on the sizes above; <code>assayer gas -config bench.json -check 800,1200</code> measures beyond them and prints the forecast error.`;
+
+function envFacts(e, g) {
+  return [
+    ["Assayer", esc(e.assayer || "?")],
+    ["Engine", `<code title="sha256 of the rule, scoring and measurement code">${esc(e.engine || "?")}</code>`],
+    ["gno", g ? esc(e.gno || "unknown") : "not used (static only)"],
+    ["Commit", e.commit ? `<code>${esc(e.commit)}</code>` : "unknown"],
+    ["Mode", g ? `${esc(g.mode)} · gno test` : "static only"],
+    ["State sizes", g ? esc((g.sizes || []).join(", ")) : "—"],
+  ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+}
+
+function rawGasTable(fns) {
+  const rows = fns.filter((f) => !f.error && f.points?.length);
+  if (!rows.length) return "";
+  return `<div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th class="num">State size n</th><th class="num">Gas</th><th class="num">Storage Δ</th></tr></thead><tbody>
+    ${rows.map((f) => f.points.map((p, i) => `<tr><td class="code-font">${i ? "" : esc(f.name)}</td><td class="num">${group(p.n)}</td><td class="num">${group(p.gas)}</td>
+      <td class="num">${p.storage >= 0 ? "+" : ""}${group(p.storage)} B</td></tr>`).join("")).join("")}</tbody></table></div>`;
+}
+
+function tabRepro(body, cur) {
+  const r = cur.report, e = r.env || {}, g = r.gas;
+  const target = r.remote ? r.pkgpath : "<your package dir>";
+  const cmd = g ? `assayer audit ${target} -gas offline -config bench.json` : `assayer audit ${target}`;
+  body.innerHTML = `<div class="sheet"><div class="sheet-in">
+      <div class="card-head flat"><h3>Run it again, get the same numbers</h3><span class="sp-label accent">REPRODUCE</span></div>
+      <dl class="facts env-facts">${envFacts(e, g)}</dl>
+      <pre class="cmd"><code>${esc(cmd)}</code></pre>
+      <div class="actions">${r.workload ? `<button class="btn" id="dlBench">Download bench.json</button>` : ""}<button class="btn line" id="copyRun">Copy command</button></div>
+      <p class="small" style="margin-top:14px">${TOLERANCE}</p></div>
+    ${g ? `<div class="sheet-in" style="border-top:1px solid var(--rule)"><div class="card-head flat"><h3>Raw gas at each state size</h3><span class="sp-label">WHAT THE CURVES ARE FITTED ON</span></div></div>${rawGasTable(r.funcs || [])}` : ""}</div>`;
+  $("#dlBench", body)?.addEventListener("click", () => download("bench.json", benchJSON(r.pkgpath, r.workload), "application/json"));
+  $("#copyRun", body).onclick = () => navigator.clipboard.writeText(cmd).then(() => toast("Command copied"));
+}
 
 function showSource(body, cur, file, line) {
   if (!cur.files.length) { body.innerHTML = `<div class="sheet empty"><p>The source is not available for this report.</p></div>`; return; }
@@ -874,6 +920,7 @@ async function renderBoard(page = 1) {
           <div class="rc-id">${miniMark(r.scores.overall)}<div class="rc-names"><p class="rc-name">${esc(shortName(r.pkgpath))}</p><p class="rc-path">${esc(r.pkgpath)}</p></div></div>
           <p class="rc-verdict">${verdictText(r.scores.overall)}. ${SEV.some((s) => r.counts[s]) ? esc(countsText(r.counts)) + "." : "No findings."}</p>
           <p class="rc-slow">Slowest call: ${esc(cls(r.worst))}</p>
+          <p class="rc-who">Reported by <code>${esc(short(r.submitter, 8))}</code> · ${r.confirmations ? `<span class="ok">reproduced by ${r.confirmations}</span>` : "not re-run yet"}</p>
           <dl class="rc-scores">${scoreCells(r.scores)}</dl></a>`).join("")}</div>
         ${pages > 1 ? `<div class="pager"><button class="btn quiet sm" id="prev" ${page <= 1 ? "disabled" : ""}>Newer</button><span class="sp-label">Page ${page} of ${pages}</span>
           <button class="btn quiet sm" id="next" ${page >= pages ? "disabled" : ""}>Older</button></div>` : ""}`
@@ -895,15 +942,19 @@ async function renderBoardReport(id) {
   let b;
   try { b = await boardAPI("report/" + id); } catch (e) { view.innerHTML = `<div class="page">${boardDown(e)}</div>`; return; }
   const rep = fromBoard(b);
-  let files = [];
+  let files = [], deployed = "absent";
   try {
     const src = await api(`source?path=${encodeURIComponent(b.pkgpath)}&remote=${encodeURIComponent(S.net.rpc)}`);
-    if (src.sourceHash === b.sourceHash) files = src.files;
+    deployed = src.sourceHash === b.sourceHash ? "match" : "differs";
+    if (deployed === "match") files = src.files;
   } catch { /* not deployed on this network */ }
+  const srcState = { match: `<span class="ok">Source matches the deployed code</span>`, differs: `<span class="warn-t">Differs from the deployed code</span> (audited before deploy, or another version)`,
+    absent: "Not deployed on this network" }[deployed];
   const facts = [
     ["Package", `<a href="#/board/pkg/${esc(b.pkgpath)}"><code>${esc(b.pkgpath)}</code></a>, version ${b.version}`],
-    ["Source sha256", `<code title="${esc(b.sourceHash)}">${esc(b.sourceHash.slice(0, 16))}…</code>${files.length ? ` <span style="color:var(--pass);font-weight:600">matches the deployed code</span>` : ""}`],
-    ["Published", `${b.height ? "block " + group(b.height) : "local chain"} by <code title="${esc(b.submitter)}">${esc(short(b.submitter, 8))}</code>`],
+    ["Source", `${srcState}<br><code title="${esc(b.sourceHash)}">sha256 ${esc(b.sourceHash.slice(0, 16))}…</code>`],
+    ["Results published by", `wallet <code title="${esc(b.submitter)}">${esc(short(b.submitter, 8))}</code>, ${b.height ? "block " + group(b.height) : "local chain"}`],
+    ["Re-runs", b.confirmations ? `<span class="ok">Reproduced</span> by ${b.confirmations} other wallet${b.confirmations > 1 ? "s" : ""} with the identical result` : "Not re-run yet. The board stores what the wallet sent; it does not re-run audits."],
     ["Tool", esc(b.tool)],
   ];
   view.innerHTML = `<div class="page">
@@ -915,9 +966,67 @@ async function renderBoardReport(id) {
       ${b.funcs.map((f) => `<tr><td class="code-font">${esc(f.name)}</td><td><span class="cls ${clsTone(f.class)}">${esc(cls(f.class))}</span></td>
       <td class="num">${human(f.gasAtMaxN)} at ${f.maxN}</td><td class="num">${human(f.gasPerItem)}</td><td class="num">${group(f.storageBytes)} B</td></tr>`).join("")}</tbody></table></div></div>` : ""}
     ${sectionHead("Findings", `${rep.findings.length} ON THE BOARD`)}
-    ${rep.findings.length ? `<div class="sheet"><ul class="ledger">${sortFindings(rep.findings).map((f) => entry(f, files, false)).join("")}</ul></div>` : `<div class="sheet empty"><p>No findings.</p></div>`}</div>`;
+    ${rep.findings.length ? `<div class="sheet"><ul class="ledger">${sortFindings(rep.findings).map((f) => entry(f, files, false)).join("")}</ul></div>` : `<div class="sheet empty"><p>No findings.</p></div>`}
+    ${sectionHead("Reproduce", "RE-RUN IT YOURSELF", "Same source, same engine, same workload: the result must match byte for byte.")}
+    <div class="sheet"><div class="sheet-in">
+      <pre class="cmd"><code>${esc(`assayer verify ${b.id} -board ${S.net.board} -remote ${S.net.rpc}`)}</code></pre>
+      <div class="actions">${splitBtn("Re-run on this machine", 'id="rerunBtn"')}${b.workload ? `<button class="btn line" id="dlBench">Download bench.json</button>` : ""}
+        <button class="btn quiet" id="copyVerify">Copy command</button></div>
+      <div id="rerunOut" aria-live="polite"></div>
+      <p class="small" style="margin-top:14px">${b.workload ? TOLERANCE : "No gas workload was published with this report, so only the findings and the static scores can be re-run."}</p></div></div></div>`;
   wireEntries(view);
+  $("#dlBench")?.addEventListener("click", () => download("bench.json", benchJSON(b.pkgpath, b.workload), "application/json"));
+  $("#copyVerify").onclick = () => navigator.clipboard.writeText(`assayer verify ${b.id} -board ${S.net.board} -remote ${S.net.rpc}`).then(() => toast("Command copied"));
+  $("#rerunBtn").onclick = () => rerunReport(b);
   $("#toDiff").onclick = () => { S.diffPick = { before: null, after: "board:" + b.id }; location.hash = "#/diff"; };
+}
+
+// rerunReport re-runs a board report on the server and, when it reproduces,
+// offers the on-chain confirmation from the connected wallet.
+async function rerunReport(b) {
+  const out = $("#rerunOut"), btn = $("#rerunBtn");
+  btn.disabled = true;
+  out.innerHTML = `<div class="row" style="margin-top:14px"><span class="spin"></span>Fetching the deployed code and re-running the audit${b.workload ? " with the published workload (gas takes up to a minute)" : ""}…</div>`;
+  let v;
+  try { v = await api("verify", { network: S.net.id, id: b.id }); } catch (e) { out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; btn.disabled = false; return; }
+  btn.disabled = false;
+  const r = v.result;
+  if (!r) { out.innerHTML = `<div class="msg err">${esc(v.problem || "The re-run failed.")}</div>`; return; }
+  const yn = (ok, yes, no) => ok ? `<span class="ok">${yes}</span>` : `<span class="bad-t">${no}</span>`;
+  const rows = [
+    ["Source", r.deployedHash ? yn(r.sourceMatches, "the deployed code hashes to the report's source", "the deployed code is different") : "not deployed on this network"],
+    ["Engine", yn(r.engineMatches, "same engine as the report", "different engine: " + esc(r.rerunTool || "?"))],
+    ["Scores", r.rerunTool ? yn(r.scoresSame, "identical", "different") : "—"],
+    ["Findings", r.rerunTool ? yn(r.findingsSame, "identical", "different") : "—"],
+    ...(r.funcs || []).map((f) => [`Gas · ${esc(f.name)}`, yn(f.same, `identical: ${group(f.published)} (${esc(cls(f.class))})`, `published ${group(f.published)}, re-run ${group(f.rerun)}`)]),
+  ];
+  out.innerHTML = `<div class="msg ${r.reproduced ? "ok" : "warn"}" style="margin-top:14px">${r.reproduced
+      ? `<b>Reproduced.</b> The re-run gives the identical result (sha256 <code>${esc(r.resultHash.slice(0, 16))}…</code>).`
+      : `<b>Not reproduced.</b> ${esc(v.problem || "The re-run gives a different result.")}`}</div>
+    <dl class="facts verify-facts">${rows.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join("")}</dl>
+    ${(r.notes || []).map((n) => `<p class="small">${esc(n)}</p>`).join("")}
+    ${v.confirm ? `<div class="actions">${splitBtn("Confirm on chain", 'id="confirmBtn"')}<button class="btn quiet" id="copyConfirm">Copy gnokey command</button></div>
+      <p class="small">Confirming records your wallet as an independent re-run of report ${b.id}. The board accepts it only if your result hashes to the same bytes, and never from the wallet that published it.</p>
+      <div id="confirmState"></div>` : ""}`;
+  if (!v.confirm) return;
+  $("#copyConfirm").onclick = () => navigator.clipboard.writeText(v.confirm.gnokey).then(() => toast("Command copied"));
+  $("#confirmBtn").onclick = async (e) => {
+    const st = $("#confirmState");
+    if (!S.account) { await connectWallet(); if (!S.account) return; }
+    if (S.account.address === b.submitter) { st.innerHTML = `<div class="msg warn">This wallet published the report, so it cannot confirm it. Confirm from another wallet.</div>`; return; }
+    e.target.disabled = true;
+    st.innerHTML = `<div class="row"><span class="spin"></span>Approve the transaction in Adena.</div>`;
+    try {
+      await ensureNetwork(S.net);
+      const res = await adenaCall("DoContract", {
+        messages: [{ type: "/vm.m_call", value: { caller: S.account.address, send: "", pkg_path: v.confirm.pkg_path, func: "Confirm", args: v.confirm.args } }],
+        memo: "assayer verify",
+      });
+      if (res.status !== "success") throw new Error(res.message || res.type || "The transaction failed.");
+      st.innerHTML = `<div class="msg ok">Confirmed on chain. Report ${b.id} now counts your re-run.</div>`;
+      toast("Confirmed");
+    } catch (err) { st.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; e.target.disabled = false; }
+  };
 }
 
 async function renderBoardPkg(pkg) {

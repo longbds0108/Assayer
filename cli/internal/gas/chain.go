@@ -20,6 +20,9 @@ type GnokeyRunner struct {
 
 // Run implements Runner.
 func (r GnokeyRunner) Run(cfg *Config, t *Target) ([]Series, error) {
+	if !(&gen{cfg: cfg, t: t}).legacy() {
+		return nil, fmt.Errorf("chain mode signs with one key, so it cannot use setup.steps, setup.callers, before or a call caller; measure this workload offline")
+	}
 	setupSig, err := t.Sig(cfg.Setup.Func, false)
 	if err != nil {
 		return nil, err

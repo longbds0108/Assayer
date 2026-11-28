@@ -21,6 +21,9 @@ type Options struct {
 	Target  string // directory or gno.land/... path
 	Remote  string // RPC for remote targets (default Onyx)
 	Config  string // bench config; empty skips gas measurement
+	// Workload is a published workload (report.json or the board) used
+	// instead of Config, to re-run a report exactly.
+	Workload []byte
 	GasMode string // offline (default) | chain | none
 	NoLint  bool
 	Gnokey  chain.Gnokey // chain mode
@@ -70,24 +73,38 @@ func Run(o Options) (*report.Report, error) {
 		}
 	}
 
-	if o.Config != "" && o.GasMode != "none" {
+	if (o.Config != "" || len(o.Workload) > 0) && o.GasMode != "none" {
 		results, info, err := Measure(o, pkg)
 		if err != nil {
 			r.Notes = append(r.Notes, "gas measurement failed: "+err.Error())
 		} else {
 			r.Funcs, r.Gas = results, info
+			r.Workload = info.Workload
 			CrossCheck(findings, results)
 		}
 	}
 	rules.Sort(findings)
 	r.Findings = findings
 	r.Scores, r.Deductions = score.Compute(findings, r.Funcs)
+	env := report.CurrentEnv(r.Gas != nil && r.Gas.Mode == "offline")
+	r.Env = &env
+	r.Tool = env.Tool()
 	return r, nil
 }
 
 // Measure runs the gas benchmark of a package with the options' config.
 func Measure(o Options, pkg *source.Package) ([]gas.Result, *report.GasInfo, error) {
-	cfg, err := gas.Load(o.Config)
+	var cfg *gas.Config
+	var err error
+	if len(o.Workload) > 0 {
+		pp := ""
+		if pkg != nil {
+			pp = pkg.PkgPath
+		}
+		cfg, err = gas.FromWorkload(pp, o.Workload)
+	} else {
+		cfg, err = gas.Load(o.Config)
+	}
 	if err != nil {
 		return nil, nil, err
 	}
@@ -145,7 +162,7 @@ func Measure(o Options, pkg *source.Package) ([]gas.Result, *report.GasInfo, err
 		return nil, nil, err
 	}
 	info := &report.GasInfo{Mode: mode, Sizes: cfg.Sizes, ProjectTo: cfg.ProjectTo, MaxTxGas: cfg.MaxTxGas,
-		UgnotPerGas: cfg.UgnotPerGas, StoragePrice: cfg.StoragePrice}
+		UgnotPerGas: cfg.UgnotPerGas, StoragePrice: cfg.StoragePrice, Workload: cfg.Workload()}
 	if mode == "chain" {
 		info.Remote = cfg.Remote
 	}
