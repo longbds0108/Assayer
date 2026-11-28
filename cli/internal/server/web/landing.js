@@ -12,38 +12,38 @@ const MARK = `<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M3 3h34v24c0 
 const NAV = [["checks", "CHECKS"], ["principles", "PRINCIPLES"], ["faq", "FAQ"], ["start", "START"]];
 
 const PRINCIPLES = [
-  ["01", "Deterministic", "The same code always gives the same findings, and every finding names its file and line."],
-  ["02", "Measured, not guessed", "Gas comes from generated filetests run with gno test at five state sizes, then a fitted curve."],
-  ["03", "Cross-checked", "A static finding about cost is confirmed by the measured curve, or flagged when the curve stays flat."],
-  ["04", "Scored, not judged", "Scores come from fixed deductions. The AI review comments on findings; it never changes a score."],
-  ["05", "Versioned on chain", "Publishing adds a version to the board. Earlier versions stay readable, with gas deltas between them."],
-  ["06", "Agent-ready", "An MCP server lets Claude Code or Cursor audit a realm and look up the fix before deploying it."],
+  ["01", "Deterministic", "Same code, same findings. Each one points to a line."],
+  ["02", "Measured, not guessed", "Gas is measured with gno test at five state sizes."],
+  ["03", "Cross-checked", "Cost findings are checked against the measured gas."],
+  ["04", "Scored, not judged", "Fixed deductions. The AI comments but never changes a score."],
+  ["05", "Versioned on chain", "Each publish adds a version. Old versions stay readable."],
+  ["06", "Agent-ready", "Claude Code or Cursor can run audits over MCP."],
 ];
 
 const FAQ = [
-  ["WHAT DOES ASSAYER CHECK?", "Logic bugs (unguarded coin transfers, unchecked balances, fake deposits), state that grows the expensive way, loops over state, and basic quality: tests, comments, a README."],
-  ["DO I NEED A NODE TO MEASURE GAS?", "No. Offline mode runs generated filetests with gno test 1.8. Chain mode can also simulate on gnodev or a testnet without spending."],
-  ["IS A HIGH SCORE A SECURITY AUDIT?", "No. Assayer finds known patterns and measures cost. It does not prove a realm is safe and does not replace a review."],
-  ["WHAT DOES PUBLISHING A REPORT COST?", "About 3 GNOT on the testnet: the gas fee plus a storage deposit of 100 ugnot per byte. Testnet GNOT comes from the faucet."],
-  ["WHICH WALLET SIGNS?", "Adena, the Gno.land browser wallet. The publish dialog also gives the gnokey command for the command line."],
-  ["CAN A PUBLISHED REPORT CHANGE?", "No. A new audit of the same package is a new version, and each wallet can publish a given source once."],
+  ["WHAT DOES ASSAYER CHECK?", "Logic bugs, costly state, loops over state, and basics like tests and docs."],
+  ["DO I NEED A NODE TO MEASURE GAS?", "No. Gas is measured offline with gno test."],
+  ["IS A HIGH SCORE A SECURITY AUDIT?", "No. It finds known patterns. It does not prove a realm is safe."],
+  ["WHAT DOES PUBLISHING A REPORT COST?", "About 3 GNOT on testnet. Get free testnet GNOT from the faucet."],
+  ["WHICH WALLET SIGNS?", "Adena. You can also publish with gnokey."],
+  ["CAN A PUBLISHED REPORT CHANGE?", "No. A new audit adds a new version."],
 ];
 
 const CARDS = [
   {
     key: "peer", title: "Logic", label: "Logic bugs", glyph: "Security",
     rows: [["RULES", "AS-S01 to S09"], ["WORST", "Critical"], ["EXAMPLE", "leakyvault 49"]],
-    note: "SHOWS · A KNOWN PATTERN IN THE CODE, NOT THAT IT WAS EXPLOITED", demo: "leakyvault",
+    note: "A KNOWN PATTERN, NOT A PROVEN EXPLOIT", demo: "leakyvault",
   },
   {
     key: "issuer", title: "State", label: "State layout", glyph: "State",
     rows: [["RULES", "AS-T01 to T04"], ["FLAGS", "Slices, maps"], ["FIX", "avl.Tree, pager"]],
-    note: "SHOWS · STATE THAT IS RE-SAVED WHOLE ON EVERY WRITE", demo: "slowboard",
+    note: "STATE RE-SAVED IN FULL ON EVERY WRITE", demo: "slowboard",
   },
   {
     key: "self", title: "Cost", label: "Measured gas", glyph: "Cost",
     rows: [["METHOD", "gno test"], ["FIT", "O(1) to O(n²)"], ["LIMIT", "3B per block"]],
-    note: "SHOWS · WHEN A CALL STOPS FITTING IN A BLOCK, AT THE MEASURED SIZES", demo: "fastboard",
+    note: "WHEN A CALL NO LONGER FITS IN A BLOCK", demo: "fastboard",
   },
 ];
 
@@ -72,9 +72,8 @@ export function mountLanding(view, ctx) {
       <div class="sp-hero__copy">
         <p class="sp-kicker">GNO.LAND · GNO 1.8 · ${esc(ctx.chainId || "ONYX-1").toUpperCase()}</p>
         <h1 class="sp-rise">Find the bug<br>Price the gas<br>Before deploy</h1>
-        <p class="sp-hero__body sp-rise sp-rise--2">Assayer reads a Gno realm, pins logic bugs and costly state to their line, measures how gas grows as the state fills up,
-          and stamps the result on an on-chain board. In the slowboard example, one query stops fitting in a block after about 1,270 posts</p>
-        <div class="sp-hero__actions sp-rise sp-rise--3">${action("AUDIT A REALM", 'href="#/audit"')}<a href="#/board">SEE THE BOARD</a><a href="#/rules">READ THE RULES</a></div>
+        <p class="sp-hero__body sp-rise sp-rise--2">Find bugs and costly state in a Gno realm, see how gas grows, and publish the result on chain.</p>
+        <div class="sp-hero__actions sp-rise sp-rise--3">${action("AUDIT A REALM", 'href="#/audit"')}<a href="#/board">BOARD</a><a href="#/rules">RULES</a></div>
       </div>
       <div class="sp-hero__visual"><div class="sp-ascii" role="img" aria-label="A field of characters forming three overlapping discs: security, state and cost">
         <canvas aria-hidden="true"></canvas>
@@ -84,13 +83,13 @@ export function mountLanding(view, ctx) {
     <section id="checks" class="sp-records sp-dark" data-header-theme="dark" data-nav="checks">
       <div class="sp-records__rail">
         <p class="sp-kicker">THE CHECKS</p>
-        <h2>Three checks<br>One honest<br>score</h2>
-        <p>Each check keeps its own score before they are weighed into one. Counters are read live from the board on ${esc(ctx.netName)}</p>
+        <h2>Three checks<br>One score</h2>
+        <p>Each check has its own score. Live counts from ${esc(ctx.netName)}.</p>
         <dl class="sp-stats">
           <div><dt>REPORTS</dt><dd id="stReports">—</dd></div>
           <div><dt>PACKAGES</dt><dd id="stPackages">—</dd></div>
           <div><dt>RULES</dt><dd>21</dd></div>
-          <div><dt>STATE SIZES MEASURED</dt><dd>5</dd></div>
+          <div><dt>STATE SIZES</dt><dd>5</dd></div>
           <div><dt>NETWORK</dt><dd>${esc(ctx.chainId || "—")}</dd></div>
         </dl>
       </div>
@@ -106,7 +105,7 @@ export function mountLanding(view, ctx) {
     </section>
 
     <section id="principles" class="sp-principles sp-light" data-header-theme="light" data-nav="principles">
-      <div class="sp-principles__heading"><h2>${scrambleHTML("Built so a score can't outrun the code")}</h2><p>THE METHOD</p></div>
+      <div class="sp-principles__heading"><h2>${scrambleHTML("Scores that match the code")}</h2><p>THE METHOD</p></div>
       <div class="sp-principles__grid">${PRINCIPLES.map(([n, t, b]) => `<article><span>${n}</span><h3>${scrambleHTML(t.toUpperCase())}</h3><p>${esc(b)}</p></article>`).join("")}</div>
     </section>
 
@@ -125,15 +124,15 @@ export function mountLanding(view, ctx) {
           <div class="sp-cta__node sp-cta__node--end"><i></i><strong>BOARD</strong><small>ON CHAIN</small></div>
         </div>
       </div>
-      <div><h2>Stamp your<br>realm before<br>you ship it</h2></div>
-      <div class="sp-cta__action"><p>AUDIT · MEASURE · PUBLISH</p>${action("AUDIT A REALM", 'href="#/audit"')}<span>GNO 1.8 · GAS IN UGNOT · PUBLISH WITH ADENA</span></div>
+      <div><h2>Audit before<br>you deploy</h2></div>
+      <div class="sp-cta__action"><p>AUDIT · MEASURE · PUBLISH</p>${action("AUDIT A REALM", 'href="#/audit"')}<span>RUNS LOCALLY · SIGN WITH ADENA</span></div>
     </section>
 
     <footer class="sp-foot" data-header-theme="dark">
       <div class="sp-foot__inner">
         <div class="sp-foot__top">
           <div class="sp-foot__brand"><span class="sp-foot__brand-mark">${MARK}Assayer</span>
-            <p class="sp-foot__tag">Pre-deploy audits for Gno realms: logic bugs, state layout and measured gas, published on chain.</p>
+            <p class="sp-foot__tag">Audit Gno realms before you deploy.</p>
             <div class="sp-foot__cta">${action("AUDIT A REALM", 'href="#/audit"')}</div></div>
           <nav class="sp-foot__col" aria-label="Product"><h4 class="sp-label">PRODUCT</h4><ul class="sp-foot__links">
             ${[["#/audit", "Audit"], ["#/report", "Report"], ["#/board", "Board"], ["#/diff", "Compare"], ["#/rules", "Rules"], ["https://github.com/longbds0108/Assayer", "Source code"]]
@@ -143,9 +142,9 @@ export function mountLanding(view, ctx) {
               .map(([k, p]) => `<li><a href="${esc(ctx.gnoweb + p.replace(/^gno\.land/, ""))}" target="_blank" rel="noreferrer"><span>${k}</span><span class="sp-foot__addr">${esc(p.split("/").slice(-2).join("/"))} ↗</span></a></li>`).join("")}</ul></nav>` : ""}
         </div>
         <div class="sp-foot__notes">
-          <div><h5>Scores</h5><p>Come from fixed deductions per finding and per measured curve. Not a security guarantee.</p></div>
-          <div><h5>AI review</h5><p>Comments on findings and suggests fixes. It never changes a score or a finding.</p></div>
-          <div><h5>Gas figures</h5><p>Measured offline; a real node adds transaction overhead. The curve shape is what carries over.</p></div>
+          <div><h5>Scores</h5><p>Fixed deductions. Not a security guarantee.</p></div>
+          <div><h5>AI review</h5><p>Comments only. Never changes a score.</p></div>
+          <div><h5>Gas figures</h5><p>Measured offline. A real transaction costs a bit more.</p></div>
         </div>
         <div class="sp-foot__bottom"><span>© 2026 Assayer</span><span class="sp-foot__status"><i aria-hidden="true"></i> ${esc(ctx.netName)} · ${esc(ctx.chainId || "")}</span></div>
       </div>

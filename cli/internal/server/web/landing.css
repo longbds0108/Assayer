@@ -1620,3 +1620,21 @@ body.landing #view { max-width: none; padding: 0; }
   }
 }
 
+
+/* ---------- Records: sticky stacking cards, from github.com/longbds0108/Defi (src/styles/landing.css,
+   "Markets: sticky stacking cards"). Each card sticks a little lower than the one before, so the next
+   card rises over it while scrolling. The sticky element is the .sp-reveal wrapper around each card. ---------- */
+.sp-records__cards { gap: 52px; }
+.sp-records__cards > .sp-reveal { position: sticky; }
+.sp-records__cards > .sp-reveal:nth-child(1) { top: 110px; }
+.sp-records__cards > .sp-reveal:nth-child(2) { top: 134px; }
+.sp-records__cards > .sp-reveal:nth-child(3) { top: 158px; }
+.sp-records__cards > .sp-reveal:nth-child(4) { top: 182px; }
+.sp-records__cards .sp-card { box-shadow: 0 -26px 60px rgba(0, 0, 0, 0.55); }
+@media (max-width: 760px) {
+  /* keep the stacking on phones too, under the smaller header */
+  .sp-records__cards > .sp-reveal:nth-child(1) { top: 78px; }
+  .sp-records__cards > .sp-reveal:nth-child(2) { top: 94px; }
+  .sp-records__cards > .sp-reveal:nth-child(3) { top: 110px; }
+  .sp-records__cards > .sp-reveal:nth-child(4) { top: 126px; }
+}
