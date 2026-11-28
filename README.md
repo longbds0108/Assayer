@@ -57,7 +57,7 @@ The fix has a cost too: a registration writes avl nodes instead of appending to 
 **How far the forecasts hold.** A forecast fits the measured sizes and extrapolates. `assayer gas -check` measures beyond them with the same workload:
 
 - slowboard TopAuthor, fitted on 10–400 posts: forecast to pass the 3B limit at ~1,273 posts. Measured: 2.67B at 1,200 and **3.13B at 1,300**, forecast error ≤ 0.2%.
-- whisper home page, fitted on 10–400 identities: forecast ~5,471. Measured: 1.82B at 1,600 and **6.84B at 3,200**, so the fit underestimated by up to 76% and the page breaks far sooner (see the case study). Treat a forecast as a lower bound on risk and check it at the sizes you care about.
+- whisper home page, fitted on 10–400 identities: forecast ~5,471. Measured: 1.82B at 1,600 and **6.84B at 3,200**, so the fit underestimated by up to 76%: measured, the page passes the limit between **2,000 and 2,200** identities (see the case study). Treat a forecast as a lower bound on risk and check it at the sizes you care about.
 
 **Accuracy on code Assayer was not written for.** On five other builders' realms, 14 of 32 security, state and cost findings were right (state and cost rules: 14 of 18); three rules produced only false positives. Every verdict and reason: [docs/EVALUATION.md](docs/EVALUATION.md).
 

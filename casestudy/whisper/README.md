@@ -59,7 +59,15 @@ The report extrapolates the fitted curves to the 3B query limit: `Render("")` at
 | 1,600 | 747M | 1.82B | −59% |
 | 3,200 | 1.64B | **6.84B** | −76% |
 
-The fit was too optimistic. The local growth was still steepening at 400 (log-log slope 0.92, 1.26, 1.44, 1.60 between consecutive sizes), and the rule that prefers the simpler model within 0.01 R² picked O(n log n). In reality the page passes the 3B limit between 1,600 and 3,200 identities, not at 5,471. The fixed version has no such point: at 400 identities its page costs 4.18M and grows by the logarithm.
+The fit was too optimistic. The local growth was still steepening at 400 (log-log slope 0.92, 1.26, 1.44, 1.60 between consecutive sizes), and the rule that prefers the simpler model within 0.01 R² picked O(n log n). In reality the page passes the 3B limit between **2,000 and 2,200** identities, not at 5,471. [forecast-check-break.txt](forecast-check-break.txt) measures it (`-check 2000,2200,2400,2800`):
+
+| n | Forecast | Measured |
+|---:|---:|---:|
+| 2,000 | 964M | 2.77B (under the limit) |
+| 2,200 | 1.07B | **3.32B (over the 3B limit)** |
+| 2,400 | 1.19B | 3.93B |
+| 2,800 | 1.41B | 5.28B |
+ The fixed version has no such point: at 400 identities its page costs 4.18M and grows by the logarithm.
 
 What this means for reading any Assayer forecast: it is a lower bound on the risk, valid for the workload it names, and `-check` at the sizes you expect is the way to confirm it.
 
