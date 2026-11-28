@@ -1,0 +1,36 @@
+measuring gas (offline)…
+  · running 20 generated filetests with gno test (sizes [10 50 100 200 400])…
+# Assayer report: `gno.land/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper`
+
+## Measured cost
+
+Mode **offline**, sizes [10 50 100 200 400], forecast to n = 10,000, gas limit 3B.
+
+| Function | Kind | Complexity | Gas @ n | Gas / extra item | Storage Δ | Fee @ n | Gas @ forecast | Breaks at n |
+|---|---|---|---|---|---|---|---|---|
+| SendMessage | tx | O(n) | 4.94M @ 400 | 3.6k | +2385 B | 243,439 ugnot | 39.29M | **~837,677** |
+| RegisterIdentity | tx | O(n) | 1.73M @ 400 | 859 | +4491 B | 450,827 ugnot | 10M | **~3,489,501** |
+| Render: | query | O(n log n) | 151.32M @ 400 | 446.4k | +0 B | 151,319 ugnot | 5.87B | **~5,471** ⚠ |
+
+- SendMessage is O(n): 4.94M gas at n=400, ~3.6k gas per extra item; it can no longer be called after about 837,677 items (limit 3B gas).
+- RegisterIdentity is O(n): 1.73M gas at n=400, ~859 gas per extra item; it can no longer be called after about 3,489,501 items (limit 3B gas).
+- Render: is O(n log n): 151.32M gas at n=400, ~446.4k gas per extra item; it can no longer be queried after about 5,471 items (limit 3B gas).
+
+checking the forecast at [800 1600 3200]…
+  · running 12 generated filetests with gno test (sizes [800 1600 3200])…
+
+## Forecast check
+
+Fitted on sizes [10 50 100 200 400], then measured at [800 1600 3200] with the same workload.
+
+| Function | n | Forecast | Measured | Forecast error |
+|---|---|---|---|---|
+| SendMessage | 800 | 6.38M | 6.31M | +1.2% |
+| SendMessage | 1600 | 9.25M | 9.06M | +2.0% |
+| SendMessage | 3200 | 14.97M | 14.52M | +3.1% |
+| RegisterIdentity | 800 | 2.09M | 1.92M | +9.0% |
+| RegisterIdentity | 1600 | 2.78M | 2.44M | +13.7% |
+| RegisterIdentity | 3200 | 4.15M | 3.01M | +38.0% |
+| Render: | 800 | 334.46M | 507.83M | -34.1% |
+| Render: | 1600 | 746.79M | 1.82B | -59.0% |
+| Render: | 3200 | 1.64B | 6.84B | -76.0% |

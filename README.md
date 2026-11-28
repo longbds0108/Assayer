@@ -32,6 +32,35 @@ Measured cost
   Render:        query  O(n)        117.48M @ 400  294.7k       breaks at ~10,184 items
 ```
 
+## Evidence: one realm by another builder, before and after
+
+[`arobi-whisper`](https://github.com/PossumXI/arobi-whisper) (MIT) is an encrypted-messaging realm deployed on Onyx by another team. Its home page lists every registered identity. Assayer measured it with a workload of n users who each register and send one message, then measured a one-change fix with **the same workload and the same command**:
+
+| | Report on the board | Commit | Home page (`Render ""`) at 400 identities | RegisterIdentity |
+|---|---|---|---|---|
+| As deployed (`e736c192…`) | [#4](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/4) · 59/100 · source matches the deployed code | [`66339c0`](https://github.com/longbds0108/Assayer/commit/66339c0) | 151.32M gas, O(n log n) | 1.73M, O(n) |
+| With the fix ([`fix.patch`](casestudy/whisper/fix.patch)) | [#5](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/5) · 77/100 · version 2 of the same package | [`4e42269`](https://github.com/longbds0108/Assayer/commit/4e42269) | 4.18M gas, O(log n) (−97%) | 2.08M, O(log n) |
+
+Re-run either report yourself; it prints identical numbers or says what differs:
+
+```bash
+git checkout 4728d93 && make build && git checkout main   # the engine the reports name
+BOARD=gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board
+./bin/assayer verify 4 -board $BOARD                     # fetches the deployed whisper, checks its hash, re-runs
+./bin/assayer verify 5 -board $BOARD -dir casestudy/whisper/fixed/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper
+```
+
+The fix has a cost too: a registration writes avl nodes instead of appending to a slice, so it is dearer below about 800 identities and stores about 2 KB more. The [case study](casestudy/whisper/README.md) has the workload, every number, the trade-off and the forecast check. The finding has not yet been confirmed by the whisper authors.
+
+**What a score on the board is.** A claim by the wallet that published it. The board checks the format, records the wallet, the source hash, the tool and engine version, the gno version and the gas workload, and fingerprints the result; it does not re-run the audit. Any other wallet can re-run a report with `assayer verify <id> -confirm`, and the board counts it as reproduced only when the re-run hashes to the same bytes. Realms that want to act on a score call `ScoreBy(pkg, submitter)`, which also returns the number of independent re-runs; there is no "latest score of anyone" to gate on.
+
+**How far the forecasts hold.** A forecast fits the measured sizes and extrapolates. `assayer gas -check` measures beyond them with the same workload:
+
+- slowboard TopAuthor, fitted on 10–400 posts: forecast to pass the 3B limit at ~1,273 posts. Measured: 2.67B at 1,200 and **3.13B at 1,300**, forecast error ≤ 0.2%.
+- whisper home page, fitted on 10–400 identities: forecast ~5,471. Measured: 1.82B at 1,600 and **6.84B at 3,200**, so the fit underestimated by up to 76% and the page breaks far sooner (see the case study). Treat a forecast as a lower bound on risk and check it at the sizes you care about.
+
+**Accuracy on code Assayer was not written for.** On five other builders' realms, 14 of 32 security, state and cost findings were right (state and cost rules: 14 of 18); three rules produced only false positives. Every verdict and reason: [docs/EVALUATION.md](docs/EVALUATION.md).
+
 ## Install
 
 Needs Go 1.22+. Offline gas measurement and `gno lint` also need the `gno` binary from gno **v1.8.0** (the version Onyx runs); chain mode and `submit -exec` need `gnokey`.
@@ -76,19 +105,19 @@ The server reads every chain ID from its RPC `/status` at startup (testnet IDs c
 
 **Adena on gnodev.** Adena has no `dev` network built in. When you sign on *Local gnodev* the app asks Adena to switch to `dev` and, if needed, to add it (`AddNetwork` with RPC `http://127.0.0.1:26657`); you can also add it by hand in Adena under *Settings → Change Network → Add Custom Network*. A board submission costs about 3 GNOT: the gas fee (at least 1 ugnot per 1000 gas) plus the storage deposit (100 ugnot per byte; one slowboard report locks about 1.7 GNOT). The wallet dialog shows your balance and how to top it up.
 
-**Live on Onyx (`onyx-1`).** `gno.land/p/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/pager/v0`, `gno.land/p/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/guard/v0` and the board [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board) (JSON at `:api/stats`). `assayer serve` uses this board for *Testnet* by default.
+**Live on Onyx (`onyx-1`).** `gno.land/p/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/pager/v0`, `gno.land/p/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/guard/v0` and the board [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board`](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board) (JSON at `:api/stats`). `assayer serve`, `submit` and `verify` use this board for *Testnet* by default.
 
-**Live demo on Onyx.** The three demo realms are deployed next to the board and their audits are published on it:
+| Report | Realm | Result |
+|---|---|---|
+| [#1](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/1) | [`leakyvault`](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/leakyvault) (demo) | 49, one critical |
+| [#2](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/2) | [`slowboard`](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/slowboard) (demo) | 64, TopAuthor O(n²) |
+| [#3](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/3) | [`fastboard`](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/fastboard) (demo, slowboard fixed, same workload) | 100 |
+| [#4](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/4) | [`whisper`](https://onyx.testnets.gno.land/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper) by another team, as deployed | 59 |
+| [#5](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/5) | the same package with the case-study fix | 77 |
 
-| Realm | Board report |
-|---|---|
-| [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/leakyvault`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/leakyvault) | [report 1](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board:report/1): 49, one critical |
-| [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/slowboard`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/slowboard) | [report 2](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board:report/2): 64, TopAuthor O(n²) |
-| [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/fastboard`](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/fastboard) | [report 3](https://latest.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board:report/3): 100 |
+All five were published with commit `4728d93` (engine `1ebef02f21a1`, gno 1.8.0) and re-run with `assayer verify` from the deployed code. In the dApp, pick *Testnet*: each board report says whether its source matches the deployed code, which wallet published it, how many other wallets reproduced it, and has a *Re-run on this machine* button.
 
-In the dApp, pick *Testnet*: the Board shows them with "matches the deployed code", *Deployed realm* suggests them, and *Compare* report 2 against report 3 shows total gas −99%.
-
-The first board, `gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/board`, is the earlier version with plain tables; realms can't be upgraded, so the redesigned board lives at a new path.
+Older boards stay on chain because realms cannot be changed: `…/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/board` and `…/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/board` (before re-runs and workloads existed), and `…/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/v2/board`, which Onyx deploys and renders but cannot call (a `v2` element in the middle of a realm path breaks calls on the current node; keep version suffixes at the end or out of the path).
 
 **Testnet deploy (your own board).** Every account owns `gno.land/r/<its g1 address>/…` with nothing to register (a name like `gno.land/r/<name>/…` must be registered on chain first). Fund the key at the faucet, then:
 
@@ -107,11 +136,13 @@ Assayer's MCP server pairs well with [gnomcp](https://mcp.gno.dev) (the gno.land
 |---|---|
 | `assayer audit <dir \| gno.land/r/...> [-config bench.json] [-gas offline\|chain\|none] [-out dir]` | Everything: static rules, `gno lint`, gas (when a config is given), cross-check, scores → `report.md` + `report.json` |
 | `assayer lint <dir \| path> [-fail-on high] [-json]` | Static rules only (fast, no gno needed); `-fail-on` for CI |
-| `assayer gas -config bench.json [-mode offline\|chain]` | Gas only |
+| `assayer gas -config bench.json [-mode offline\|chain] [-check 800,1200]` | Gas only; `-check` measures beyond the fitted sizes and prints the forecast error |
 | `assayer explain [RULE]` | Explain card: risk, attacker's view, what to check, fix (`explain` alone lists all rules) |
 | `assayer review report.json` | AI review → `review.md` / `review.json` (explain cards when no API key) |
 | `assayer diff old.json new.json [-max 10]` | Regression check: gas +max %, worse complexity, new critical/high finding, lower score → exit 1 |
-| `assayer submit report.json [-exec] [-key k]` | Post to the board (prints the `gnokey` command unless `-exec`) |
+| `assayer submit report.json [-exec] [-key k]` | Post to the board with the workload and engine version (prints the `gnokey` command unless `-exec`) |
+| `assayer verify <id> [-dir src] [-confirm [-exec -key k]]` | Re-run a published report: fetch the deployed code, check its hash, repeat the audit with the published workload, compare byte for byte; `-confirm` records the re-run on chain |
+| `assayer fetch gno.land/r/... <dir>` | Save a deployed package and its on-chain imports byte for byte, as a workspace you can measure offline |
 | `assayer watch [-max 10] [-submit]` | Audit packages newly deployed on Onyx (tx-indexer), optionally submit |
 | `assayer mcp` | MCP server over stdio for coding agents |
 | `assayer serve [-addr 127.0.0.1:8080] [-dev-key test1] [-testnet-board …] [-mainnet-board …]` | The web dApp (see above) |
@@ -169,7 +200,11 @@ A bench config says how to grow the state and what to measure ([demo/bench/slowb
 }
 ```
 
-Placeholders: `{i}` item index, `{n}` size, `{mid}` n/2, `{last}` n−1. Argument types are read from the function signatures, so `"{mid}"` becomes an `int` and `"bench {n}"` a string. Optional: `ugnotPerGas` (default 0.001, i.e. Onyx's 1ugnot/1000gas), `storagePrice` (default 100 ugnot/byte), `gasWanted`.
+Placeholders: `{i}` item index, `{n}` size, `{mid}` n/2, `{last}` n−1, `{caller}` the address making the call. Argument types are read from the function signatures, so `"{mid}"` becomes an `int` and `"bench {n}"` a string. Optional: `ugnotPerGas` (default 0.001, i.e. Onyx's 1ugnot/1000gas), `storagePrice` (default 100 ugnot/byte), `gasWanted`.
+
+**Realms with one entry per address.** `"setup": {"callers": "distinct", "steps": [...]}` makes each iteration a new user (an address derived from the iteration number) that runs every step; `"before"` runs calls once first; a call's `"caller"` is `"first"` (the user of iteration 0) or `"fresh"` (a user the setup never saw). [casestudy/whisper/bench.json](casestudy/whisper/bench.json) registers and sends a message per user. Chain mode signs with one key, so it refuses these workloads.
+
+**What the numbers depend on.** `gno test` gas is deterministic: the same gno version, engine and workload give the same gas to the unit, and `assayer verify` compares with zero tolerance. It also depends on the package path (stored strings include it): slowboard's AddPost costs 759.4k at `gno.land/r/demo/slowboard` and 803.1k at its deployed path. A report records all of it: `env` (Assayer version, engine hash, gno version, commit) and `workload` (the bench config without machine-specific fields); the dApp's *Reproduce* tab shows them with the raw gas per state size.
 
 **Offline** (`-gas offline`, default): for every size n, Assayer writes one filetest that only builds the state (`setup_n`) and one per call (`setup_n` + one call), runs `gno test -v` in a temp workspace (local imports are copied along), parses `--- PASS: … (gas: N, storage: pkg:+Nb)` and takes the difference. Gno finalizes realm state on every crossing return, so the cost of re-saving a slice is included. 25 filetests take about 4 s.
 
@@ -210,12 +245,13 @@ Tools: `audit_dir`, `audit_realm`, `estimate_gas`, `explain_rule`. A coding agen
 
 ## On-chain board
 
-[`gno/r/assayer/board`](gno/r/assayer/board) stores every submission, versioned per package path. `Submit(cur, pkgPath, sourceHash, tool, scores, funcs, findings)`, with `sourceHash` = sha256 of the non-test `.gno` files sorted by name (`name\ncontent\n`). gnoweb routes: `/r/<ns>/board` (latest), `:pkg/<pkgpath>` (history with ▲/▼ gas between versions), `:report/<id>`, `:badge/<pkgpath>`.
+[`gno/r/assayer/board`](gno/r/assayer/board) stores every submission, versioned per package path. `Submit(cur, pkgPath, sourceHash, tool, scores, funcs, findings, workload)`, with `sourceHash` = sha256 of the non-test `.gno` files sorted by name (`name\ncontent\n`), `tool` like `assayer/0.2.0 engine:1ebef02f21a1 gno:1.8.0`, and `workload` the bench config JSON. The board fingerprints the result (sha256 of scores, funcs and findings as sent). `Confirm(cur, id, scores, funcs, findings)` records an independent re-run from a wallet other than the submitter, only when the re-run hashes to the same fingerprint. `ScoreBy(pkgPath, submitter)` returns that submitter's latest score and its number of confirmations. gnoweb routes: `/r/<ns>/board` (latest), `:pkg/<pkgpath>` (history with ▲/▼ gas between versions), `:report/<id>`, `:badge/<pkgpath>`.
 
 ```bash
 scripts/deploy-onyx.sh <your-namespace-or-g1address> <gnokey-key>   # simulates, then asks before each broadcast
 export ASSAYER_BOARD=gno.land/r/<ns>/board
 assayer submit report.json -exec -key <key>
+assayer verify 1 -confirm -exec -key <another-key>   # from another wallet: re-run and confirm
 ```
 
 The board also serves JSON for dApps through `vm/qrender`: `api/stats`, `api/reports?page=1&size=20`, `api/report/<id>`, `api/pkg/<pkgpath>`.

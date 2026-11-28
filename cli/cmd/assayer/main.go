@@ -471,7 +471,7 @@ func cmdDiff(args []string) (int, error) {
 const defaultBoard = "gno.land/r/assayer/board"
 
 // TestnetBoard is the Assayer board deployed on the Onyx testnet.
-const TestnetBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer/v2/board"
+const TestnetBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board"
 
 func submitOne(r *report.Report, board string, k chain.Gnokey, exec bool, gasWanted int64, gasFee, simulate string) error {
 	if !strings.HasPrefix(r.PkgPath, "gno.land/") {
