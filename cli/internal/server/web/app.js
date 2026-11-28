@@ -156,7 +156,7 @@ async function ensureNetwork(net) {
 
 function renderWallet() {
   const b = $("#walletBtn");
-  b.textContent = S.account ? short(S.account.address, 8) : "Connect wallet";
+  b.querySelector("span").textContent = S.account ? short(S.account.address, 8) : "CONNECT WALLET";
   b.title = S.account ? `${S.account.address} on ${S.account.chainId}` : "Connect the Adena wallet";
 }
 
@@ -249,7 +249,25 @@ function countsLine(c) {
   const parts = SEV.filter((s) => c[s]).map((s) => `<span><i style="background:${sevColor[s]}"></i>${c[s]} ${s}</span>`);
   return `<div class="counts">${parts.length ? parts.join("") : "<span>No findings</span>"}</div>`;
 }
-const countsText = (c) => SEV.filter((s) => c[s]).map((s) => `${c[s]} ${s}`).join(", ") || "none";
+// Page hero in the home page's display style (IDagent PageHero): small kicker,
+// huge tight headline, lede, optional aside, optional breadcrumbs.
+function pageHero(kicker, title, lede = "", aside = "", crumbs = "") {
+  return `<section class="page-hero">
+    <div class="page-hero__copy">${crumbs ? `<div class="crumbs">${crumbs}</div>` : ""}<p class="sp-label">${kicker}</p>
+      <h1>${title}</h1>${lede ? `<div class="lede">${lede}</div>` : ""}</div>
+    ${aside ? `<div class="page-hero__aside">${aside}</div>` : ""}</section>`;
+}
+
+// Section heading: title on the left, violet kicker on the right (IDagent SectionHead).
+const sectionHead = (title, kicker = "", note = "") => `<div class="section-head"><div><h2>${title}</h2>${note ? `<p>${note}</p>` : ""}</div>${kicker ? `<span class="sp-label accent">${kicker}</span>` : ""}</div>`;
+
+// Row of stat cells divided by hairlines (IDagent StatStrip).
+const statStrip = (items) => `<dl class="stat-strip" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([k, v, tone]) => `<div><dt class="sp-label">${k}</dt><dd${tone ? ` style="color:${tone}"` : ""}>${v}</dd></div>`).join("")}</dl>`;
+
+const splitBtn = (label, attrs) => `<button class="btn split" ${attrs}><span>${label}</span><span class="ico" aria-hidden="true">↗</span></button>`;
+const shortName = (p) => String(p || "").split("/").pop();
+
+const countsText = (c) => SEV.filter((s) => c[s]).map((s) => `${c[s]} ${s}`).join(", ") || "no findings";
 
 // ---------------------------------------------------------------- findings
 
@@ -385,67 +403,32 @@ function sourceReq() {
 
 const gasPossible = () => S.cfg.gno && S.src.mode !== "path" && sourceReady();
 
-// The hero shows Assayer at work on the slowboard example: its real marks,
-// findings and the line the worst one is pinned to. Every number is the
-// demo's measured output.
-const HERO_CODE = [
-  [54, "func TopAuthor() string {"],
-  [55, "\tbest, bestN := \"\", 0"],
-  [56, "\tfor _, p := range posts {"],
-  [57, "\t\tn := 0"],
-  [58, "\t\tfor _, q := range posts {"],
-  [59, "\t\t\tif q.Author == p.Author {"],
-  [60, "\t\t\t\tn++"],
-];
-
-function heroFrame() {
-  const items = [
-    ["high", "Nested loops over state", "board.gno:56", true],
-    ["high", "Slice state re-saved on every write", "board.gno:19"],
-    ["medium", "Render walks all the state", "board.gno:73"],
-    ["low", "String built with += in a loop", "board.gno:74"],
-  ];
-  return `<div class="app-frame enter-frame" role="img" aria-label="An Assayer report on the slowboard example: overall 64, the nested loop in TopAuthor pinned to line 56">
-    <div class="app-bar"><b>slowboard</b><span>gno.land/r/demo/slowboard</span><span class="spacer"></span><span>report</span></div>
-    <div class="app-body">
-      <div class="app-list">${hallmarks({ overall: 64, security: 92, state: 61, cost: 11, quality: 89 }, false, true)}
-        ${items.map(([sev, t, loc, on]) => `<div class="app-item${on ? " on" : ""}">${sevMark(sev)}<b>${t}</b><span>${loc}</span></div>`).join("")}</div>
-      <div class="app-code">${HERO_CODE.map(([n, l]) => `<div class="${n === 56 ? "hit" : ""}"><span>${n}</span><span>${esc(l.replace(/\t/g, "    "))}</span></div>`).join("")}
-        <p class="app-note"><b>AS-G04, confirmed by measurement.</b> TopAuthor grows O(n²): 1.48M more gas for each post. It stops fitting in a block after about 1,270 posts.</p></div>
-    </div></div>`;
-}
-
 function renderAudit() {
-  const enter = S.entered ? "" : "enter";
-  S.entered = true;
-  view.innerHTML = `
-    <section class="hero" aria-labelledby="hero-h">
-      <div class="${enter}">
-        <h1 id="hero-h">Pre-deploy audits for Gno realms</h1>
-        <p class="lead">Assayer reads a realm's code, pins each logic bug and costly piece of state to its line, measures gas as the state grows, and publishes the result on chain.</p>
-        <p class="fact">In the slowboard example, <b>TopAuthor</b> stops fitting in a block after about <b>1,270 posts</b>, because it loops over every post inside a loop over every post.</p>
-        <div class="actions"><button class="btn lg" id="toStart" type="button">Audit a realm</button><a class="btn line lg" href="#/board">See the board</a></div>
+  view.innerHTML = `<div class="page">
+    ${pageHero("AUDIT · GNO 1.8 · GAS MEASURED OFFLINE", "Audit<br>a realm",
+      "Pick an example, add your own files, or read a deployed realm from the chain. Each finding comes with its line; gas is measured by running the code on this machine with <code>gno test</code>.")}
+    <div class="audit-grid">
+      <div class="sheet steps">
+        <section class="step"><div class="step-head"><span class="step-no">01</span><h3>Choose the code</h3></div>
+          <div class="picker" role="tablist" aria-label="Source">
+            ${[["demo", "Examples"], ["files", "Your files"], ["path", "Deployed realm"]].map(([k, l]) => `<button role="tab" data-mode="${k}" aria-selected="${S.src.mode === k}">${l}</button>`).join("")}
+          </div><div id="srcBody"></div></section>
+        <section class="step"><div class="step-head"><span class="step-no">02</span><h3>Measure gas</h3><span class="sp-label">optional</span></div><div id="gasBody"></div></section>
+        <section class="step"><div class="step-head"><span class="step-no">03</span><h3>Run</h3></div>
+          <div class="row">${splitBtn("Run audit", 'id="run"')}<span class="small" id="runHint"></span></div>
+          <div id="runState"></div></section>
       </div>
-      ${S.entered && !enter ? heroFrame().replace(" enter-frame", "") : heroFrame()}
-    </section>
-    <section class="start" id="start" aria-labelledby="start-h">
-      <div class="start-head">
-        <div><h2 id="start-h">Audit a realm</h2>
-          <p class="lead">Pick an example, add your own files, or read a deployed realm from the chain. Gas measurement runs the code locally with <code>gno test</code>; nothing is sent anywhere.</p></div>
-        <div class="sheet">
-          <section class="step"><div class="step-head"><span class="step-no">01</span><h3>Choose the code</h3></div>
-            <div class="picker" role="tablist" aria-label="Source">
-              ${[["demo", "Examples"], ["files", "Your files"], ["path", "Deployed realm"]].map(([k, l]) => `<button role="tab" data-mode="${k}" aria-selected="${S.src.mode === k}">${l}</button>`).join("")}
-            </div><div id="srcBody"></div></section>
-          <section class="step"><div class="step-head"><span class="step-no">02</span><h3>Measure gas</h3><span class="small">optional</span></div><div id="gasBody"></div></section>
-          <section class="step"><div class="step-head"><span class="step-no">03</span><h3>Run</h3></div>
-            <div class="row"><button class="btn lg" id="run">Run audit</button><span class="small" id="runHint"></span></div>
-            <div id="runState"></div></section>
-        </div>
-      </div>
-    </section>`;
-  $("#toStart").onclick = () => $("#start").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  $$("[data-mode]").forEach((b) => (b.onclick = () => { S.src.mode = b.dataset.mode; renderAudit(); $("#start").scrollIntoView(); }));
+      <aside class="sheet get">
+        <div class="card-head"><h3>What you get</h3></div>
+        <ol class="get-list">
+          <li class="sp-rule"><span class="sp-label">01</span><b>Findings on their line</b><p>21 rules for logic bugs, state layout, cost and quality. Each shows the code line, the risk and the fix.</p></li>
+          <li class="sp-rule"><span class="sp-label">02</span><b>Gas as the state grows</b><p>Each call measured at five state sizes, fitted from O(1) to O(n²), with the size where it stops fitting in a block.</p></li>
+          <li class="sp-rule"><span class="sp-label">03</span><b>Five scores</b><p>Overall, security, state, cost and quality, from fixed deductions. The same code always gets the same score.</p></li>
+          <li class="sp-rule"><span class="sp-label">04</span><b>A record on chain</b><p>Publish the report to the board with Adena. Each new audit of a package adds a version.</p></li>
+        </ol>
+      </aside>
+    </div></div>`;
+  $$("[data-mode]").forEach((b) => (b.onclick = () => { S.src.mode = b.dataset.mode; renderAudit(); }));
   renderSourceBody();
   renderGasBody();
   refreshRun();
@@ -660,20 +643,18 @@ function pushHistory(rep) {
 
 // ---------------------------------------------------------------- report
 
-function reportHeader(r, { facts, actions, animate, sub, deployed }) {
+function reportHeader(r, { facts, actions, animate, sub, deployed, kicker }) {
   const c = counts(r.findings);
-  return `<div class="sheet"><div class="sheet-in rep-head">
-    ${sub ? `<div class="crumbs">${sub}</div>` : ""}
-    <div class="row" style="gap:28px;align-items:flex-end">${hallmarks(r.scores, animate)}
-      <div style="min-width:220px;flex:1"><div class="verdict">${verdictText(r.scores.overall, deployed)}</div>${countsLine(c)}</div></div>
-    <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+  return `${pageHero(kicker || "REPORT", verdictText(r.scores.overall, deployed), countsLine(c), hallmarks(r.scores, animate), sub)}
+    <div class="sheet facts-sheet"><div class="sheet-in"><dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
     ${actions ? `<div class="actions">${actions}</div>` : ""}</div></div>`;
 }
 
 function renderReport(tab = "findings") {
   const cur = S.current;
   if (!cur) {
-    view.innerHTML = `<div class="page"><div class="sheet empty"><h2>No report yet</h2><p>Run an audit and the stamped result shows up here.</p><a class="btn" href="#/audit">Start an audit</a></div></div>`;
+    view.innerHTML = `<div class="page">${pageHero("REPORT", "No report<br>yet", "Run an audit and its stamped result shows up here: scores, findings on their lines, and the measured gas.")}
+      <div class="sheet empty" style="margin-top:32px"><p>Nothing audited in this browser yet.</p><a class="btn" href="#/audit">Start an audit</a></div></div>`;
     return;
   }
   const r = cur.report;
@@ -686,12 +667,12 @@ function renderReport(tab = "findings") {
     ["Gas", r.gas ? `measured offline up to ${Math.max(...r.gas.sizes)} items` : "not measured"],
   ];
   view.innerHTML = `<div class="page">
-    ${reportHeader(r, { facts, deployed: !!r.remote, animate: !renderReport.seen?.has(cur.id), actions: `<button class="btn" id="pubBtn">Publish to board</button>
+    ${reportHeader(r, { facts, kicker: `AUDIT REPORT · ${esc(shortName(r.pkgpath || r.target)).toUpperCase()}`, deployed: !!r.remote, animate: !renderReport.seen?.has(cur.id), actions: `${splitBtn("Publish to board", 'id="pubBtn"')}
       <button class="btn line" id="reviewBtn">AI review</button><button class="btn quiet" id="cmpBtn">Compare with another audit</button>
       <span class="spacer"></span><button class="btn quiet sm" id="dlJson">Download JSON</button><button class="btn quiet sm" id="dlMd">Download Markdown</button>` })}
     ${gasFailed ? `<div class="msg warn" style="margin-top:16px"><b>Gas was not measured.</b> ${esc(gasFailed.replace(/^gas measurement failed:\s*/, ""))}
       <button class="link" id="fixBench">Edit the gas settings</button></div>` : ""}
-    ${forecasts.length ? `<div class="sheet" style="margin-top:16px"><div class="sheet-in"><h2>When calls stop fitting in a block</h2>
+    ${forecasts.length ? `<div class="sheet" style="margin-top:16px"><div class="sheet-in"><div class="card-head flat"><h3>When calls stop fitting in a block</h3><span class="sp-label accent">FORECAST</span></div>
       <div class="forecasts" style="margin-top:10px">${forecasts.map((f) => `<div class="fc ${f.breaksAtN <= f.projectTo ? "risk" : "far"}">
         <div class="n">${group(f.breaksAtN)}</div><div><b>${esc(f.name)}</b> ${f.crossing ? "can no longer be called" : "can no longer be queried"} after about ${group(f.breaksAtN)} items.
         It is ${esc(cls(f.class))}: ${human(f.gasPerItem)} more gas for each item, against a limit of ${human(f.maxTxGas)}.
@@ -878,22 +859,25 @@ function boardDown(err) {
 }
 
 async function renderBoard(page = 1) {
-  view.innerHTML = `<div class="page"><h1>Board</h1><p class="lead">Audits published on ${esc(S.net.name)}, newest first. Every version of a package is kept.</p>
-    <div id="boardBody" style="margin-top:22px"><div class="row"><span class="spin"></span>Reading the board…</div></div></div>`;
+  view.innerHTML = `<div class="page">${pageHero(`ON CHAIN · ${esc(S.net.name).toUpperCase()} · LIVE`, "Audits<br>on the record",
+    `Every audit published on ${esc(S.net.name)}, newest first. A new audit of a package adds a version; nothing is overwritten.`)}
+    <div id="boardBody" class="after-hero"><div class="row"><span class="spin"></span>Reading the board…</div></div></div>`;
   const box = $("#boardBody");
   try {
-    const [stats, list] = await Promise.all([boardAPI("stats"), boardAPI(`reports?page=${page}&size=15`)]);
+    const [stats, list] = await Promise.all([boardAPI("stats"), boardAPI(`reports?page=${page}&size=12`)]);
     const pages = Math.max(1, Math.ceil(list.total / list.limit));
-    box.innerHTML = `<dl class="stats" style="margin:0 0 22px"><div><dt>Reports</dt><dd>${stats.reports}</dd></div><div><dt>Packages</dt><dd>${stats.packages}</dd></div>
-        <div><dt>Board realm</dt><dd style="font:15px var(--mono);margin-top:12px">${S.net.gnoweb ? `<a href="${esc(gnowebLink(""))}" target="_blank" rel="noopener">${esc(S.net.board)}</a>` : esc(S.net.board)}</dd></div></dl>
-      ${list.items.length ? `<div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Score</th><th>Package</th><th>Version</th><th>Findings</th><th>Slowest call</th><th class="num">Block</th><th>Published by</th></tr></thead><tbody>
-      ${list.items.map((r) => `<tr class="click" data-id="${r.id}"><td>${miniMark(r.scores.overall)}</td><td><a href="#/board/report/${r.id}" class="code-font">${esc(r.pkgpath)}</a></td>
-        <td>${r.version}</td><td>${esc(countsText(r.counts))}</td><td class="code-font">${esc(cls(r.worst))}</td><td class="num">${r.height ? group(r.height) : "—"}</td>
-        <td class="code-font small">${esc(short(r.submitter, 8))}</td></tr>`).join("")}</tbody></table></div>
-      ${pages > 1 ? `<div class="pager"><button class="btn quiet sm" id="prev" ${page <= 1 ? "disabled" : ""}>Newer</button><span class="small">Page ${page} of ${pages}</span>
-        <button class="btn quiet sm" id="next" ${page >= pages ? "disabled" : ""}>Older</button></div>` : ""}</div>`
-      : `<div class="sheet empty"><h2>No audits published yet</h2><p>Run an audit, then use “Publish to board” on the report.</p><a class="btn" href="#/audit">Start an audit</a></div>`}`;
-    $$("tr[data-id]", box).forEach((tr) => tr.addEventListener("click", (e) => { if (e.target.tagName !== "A") location.hash = "#/board/report/" + tr.dataset.id; }));
+    const scoreCells = (sc) => CATS.map((k) => `<div><dt class="sp-label">${CAT[k][1]}</dt><dd style="color:${band(sc[k])}">${sc[k]}</dd></div>`).join("");
+    box.innerHTML = `${statStrip([["Reports", stats.reports], ["Packages", stats.packages], ["Network", esc(S.net.chainId)],
+        ["Board realm", S.net.gnoweb ? `<a href="${esc(gnowebLink(""))}" target="_blank" rel="noopener">${esc(shortName(S.net.board))} ↗</a>` : esc(shortName(S.net.board))]])}
+      ${list.items.length ? `<div class="cards-grid">${list.items.map((r) => `<a class="sheet sp-rule report-card" href="#/board/report/${r.id}">
+          <div class="rc-top"><span class="sp-label">#${String(r.id).padStart(3, "0")}</span><span class="sp-label rc-status"><i></i>VERSION ${r.version}</span></div>
+          <div class="rc-id">${miniMark(r.scores.overall)}<div class="rc-names"><p class="rc-name">${esc(shortName(r.pkgpath))}</p><p class="rc-path">${esc(r.pkgpath)}</p></div></div>
+          <p class="rc-verdict">${verdictText(r.scores.overall)}. ${SEV.some((s) => r.counts[s]) ? esc(countsText(r.counts)) + "." : "No findings."}</p>
+          <p class="rc-slow">Slowest call: ${esc(cls(r.worst))}</p>
+          <dl class="rc-scores">${scoreCells(r.scores)}</dl></a>`).join("")}</div>
+        ${pages > 1 ? `<div class="pager"><button class="btn quiet sm" id="prev" ${page <= 1 ? "disabled" : ""}>Newer</button><span class="sp-label">Page ${page} of ${pages}</span>
+          <button class="btn quiet sm" id="next" ${page >= pages ? "disabled" : ""}>Older</button></div>` : ""}`
+      : `<div class="sheet empty"><p>No audits published yet. Run an audit, then use “Publish to board” on the report.</p><a class="btn" href="#/audit">Start an audit</a></div>`}`;
     $("#prev")?.addEventListener("click", () => renderBoard(page - 1));
     $("#next")?.addEventListener("click", () => renderBoard(page + 1));
   } catch (e) { box.innerHTML = boardDown(e); }
@@ -923,14 +907,14 @@ async function renderBoardReport(id) {
     ["Tool", esc(b.tool)],
   ];
   view.innerHTML = `<div class="page">
-    ${reportHeader(rep, { facts, deployed: files.length > 0, animate: true, sub: `<a href="#/board">Board</a> / report ${b.id}`,
+    ${reportHeader(rep, { facts, deployed: files.length > 0, animate: true, kicker: `BOARD REPORT ${b.id} · ${esc(shortName(b.pkgpath)).toUpperCase()} · VERSION ${b.version}`, sub: `<a href="#/board">Board</a> / report ${b.id}`,
       actions: `<a class="btn line" href="#/board/pkg/${esc(b.pkgpath)}">All versions</a><button class="btn quiet" id="toDiff">Compare</button>
         ${S.net.gnoweb ? `<a class="btn quiet" href="${esc(gnowebLink(`:report/${b.id}`))}" target="_blank" rel="noopener">View on gnoweb</a>` : ""}` })}
-    ${b.funcs.length ? `<h2 style="margin:30px 0 12px">Measured cost</h2><div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Grows as</th>
+    ${b.funcs.length ? `${sectionHead("Measured cost", "GAS AT THE LARGEST SIZE")}<div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Grows as</th>
       <th class="num">Gas at n</th><th class="num">Per extra item</th><th class="num">Storage per call</th></tr></thead><tbody>
       ${b.funcs.map((f) => `<tr><td class="code-font">${esc(f.name)}</td><td><span class="cls ${clsTone(f.class)}">${esc(cls(f.class))}</span></td>
       <td class="num">${human(f.gasAtMaxN)} at ${f.maxN}</td><td class="num">${human(f.gasPerItem)}</td><td class="num">${group(f.storageBytes)} B</td></tr>`).join("")}</tbody></table></div></div>` : ""}
-    <h2 style="margin:30px 0 12px">Findings</h2>
+    ${sectionHead("Findings", `${rep.findings.length} ON THE BOARD`)}
     ${rep.findings.length ? `<div class="sheet"><ul class="ledger">${sortFindings(rep.findings).map((f) => entry(f, files, false)).join("")}</ul></div>` : `<div class="sheet empty"><p>No findings.</p></div>`}</div>`;
   wireEntries(view);
   $("#toDiff").onclick = () => { S.diffPick = { before: null, after: "board:" + b.id }; location.hash = "#/diff"; };
@@ -956,9 +940,8 @@ async function renderBoardPkg(pkg) {
     return `<tr class="click" data-id="${v.id}"><td>${miniMark(v.scores.overall)}</td><td>Version ${v.version}</td><td>${esc(countsText(v.counts))}</td>
       <td>${deltas || '<span class="small">no change</span>'}</td><td class="num">${v.height ? group(v.height) : "—"}</td></tr>`;
   }).join("");
-  view.innerHTML = `<div class="page"><div class="crumbs"><a href="#/board">Board</a> / package</div>
-    <h1 style="margin-top:8px;font-size:clamp(28px,4vw,44px);overflow-wrap:anywhere">${esc(pkg)}</h1>
-    <div class="sheet" style="margin-top:20px"><div class="sheet-in"><div class="row"><b>Overall score by version</b><span class="spacer"></span><span class="small">${h.total} version${h.total === 1 ? "" : "s"}</span></div>
+  view.innerHTML = `<div class="page">${pageHero(`PACKAGE · ${h.total} VERSION${h.total === 1 ? "" : "S"}`, esc(shortName(pkg)), `<code>${esc(pkg)}</code>`, "", `<a href="#/board">Board</a> / package`)}
+    <div class="sheet after-hero"><div class="sheet-in"><div class="card-head flat"><h3>Overall score by version</h3><span class="sp-label accent">TREND</span></div>
       <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Score by version"><path d="${vs.map((v, i) => `${i ? "L" : "M"}${xs(i)},${ys(v.scores.overall)}`).join("")}"/>
       ${vs.map((v, i) => `<circle r="4.5" cx="${xs(i)}" cy="${ys(v.scores.overall)}"><title>Version ${v.version}: ${v.scores.overall}</title></circle>`).join("")}</svg></div>
       <div class="scroll" style="border-top:1px solid var(--rule)"><table class="tbl"><thead><tr><th>Score</th><th>Version</th><th>Findings</th><th>Gas against the previous version</th><th class="num">Block</th></tr></thead>
@@ -982,8 +965,9 @@ function renderDiff() {
     ${S.history.map((h) => `<option value="${h.key}" ${sel === h.key ? "selected" : ""}>${esc(h.label)}</option>`).join("")}
     <option value="board" ${sel?.startsWith("board:") ? "selected" : ""}>A report on the board, by number</option>`;
   const idIn = (name, sel) => `<input id="${name}" class="${sel?.startsWith("board:") ? "" : "hidden"}" placeholder="Report number" value="${sel?.startsWith("board:") ? sel.slice(6) : ""}" style="margin-top:8px">`;
-  view.innerHTML = `<div class="page"><h1>Compare</h1><p class="lead">Put two audits side by side, for example before and after a fix: scores, gas per function, and which findings were fixed or introduced.</p>
-    <div class="sheet" style="margin-top:22px"><div class="sheet-in" style="display:grid;gap:16px">
+  view.innerHTML = `<div class="page">${pageHero("COMPARE · BEFORE AND AFTER", "Compare<br>two audits",
+      "Put two audits side by side, for example before and after a fix: scores, gas per function, and which findings were fixed or introduced.")}
+    <div class="sheet after-hero"><div class="sheet-in" style="display:grid;gap:16px">
       <div class="split" style="grid-template-columns:1fr 1fr;gap:16px">
         <label class="field"><span>Before</span><select class="input" id="pB">${opts(pick.before)}</select>${idIn("pBid", pick.before)}</label>
         <label class="field"><span>After</span><select class="input" id="pA">${opts(pick.after)}</select>${idIn("pAid", pick.after)}</label></div>
@@ -1035,15 +1019,16 @@ function diffHTML(o, n, d) {
 
 function renderRules(sel) {
   const list = Object.values(S.rules);
-  view.innerHTML = `<div class="page"><h1>Rules</h1><p class="lead">21 deterministic checks. The same code always gives the same findings, each tied to a line.</p>
-    <label class="field" style="margin-top:20px;max-width:420px"><span class="sr">Search rules</span><input id="rq" placeholder="Search: balance, avl, Render, owner…"></label>
+  view.innerHTML = `<div class="page">${pageHero("RULES · 21 DETERMINISTIC CHECKS", "One rule<br>one line",
+      "The same code always gives the same findings, and each finding is tied to a line. Open a rule for the risk, how it gets abused, what to check and the fix.")}
+    <label class="field after-hero" style="max-width:460px"><span class="sr">Search rules</span><input id="rq" placeholder="Search: balance, avl, Render, owner…"></label>
     <div id="rulesOut"></div></div>`;
   const draw = (q = "") => {
     const ql = q.toLowerCase();
     $("#rulesOut").innerHTML = CATS.map((cat) => {
       const rs = list.filter((r) => r.Category === cat && (!ql || (r.ID + r.Title + r.Risk + r.Fix).toLowerCase().includes(ql)));
       if (!rs.length) return "";
-      return `<h2 style="margin:30px 0 12px">${CAT[cat][0]}</h2><div class="sheet"><ul class="rule-list">${rs.map((r) => `<li><details ${sel === r.ID ? "open" : ""} id="rule-${r.ID}">
+      return `${sectionHead(CAT[cat][0], `${rs.length} RULE${rs.length === 1 ? "" : "S"}`)}<div class="sheet"><ul class="rule-list">${rs.map((r) => `<li><details ${sel === r.ID ? "open" : ""} id="rule-${r.ID}">
         <summary>${sevMark(r.Severity)}<span class="rid">${r.ID}</span><span class="t">${esc(r.Title)}</span><span class="small sevname">${esc(r.Severity)}</span></summary>
         <div class="body">${explainHTML(r.ID)}</div></details></li>`).join("")}</ul></div>`;
     }).join("") || `<div class="sheet empty" style="margin-top:20px"><p>No rule matches “${esc(q)}”.</p></div>`;
@@ -1075,7 +1060,12 @@ function route() {
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")) || "home";
   const [top] = h.split("/");
   document.body.classList.toggle("landing", top === "home");
-  $$("#nav a").forEach((a) => { const on = a.dataset.route === top; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  const links = $$("#nav a");
+  const idx = links.findIndex((a) => a.dataset.route === top);
+  links.forEach((a, i) => { a.classList.toggle("is-active", i === idx); if (i === idx) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  $("#nav").style.setProperty("--sp-nav-index", String(Math.max(idx, 0)));
+  $("#nav .sp-nav__pill").classList.toggle("is-hidden", idx < 0);
+  $("#demoBanner").classList.toggle("hidden", top === "home" || S.net.id !== "local");
   window.scrollTo(0, 0);
   if (top === "home") renderHome();
   else if (top === "report") renderReport();
@@ -1086,6 +1076,16 @@ function route() {
   } else if (top === "diff") renderDiff();
   else if (top === "rules") renderRules(h.split("/")[1]);
   else renderAudit();
+}
+
+// The footer lists the testnet realms when a board is set up there.
+function renderFooterLinks() {
+  const net = S.cfg.networks.find((n) => n.id === "testnet" && n.board);
+  if (!net) { $("#chainHead").textContent = "ON CHAIN"; return; }
+  const ns = net.board.split("/")[2];
+  $("#chainHead").textContent = `ON ${net.chainId.toUpperCase()}`;
+  $("#chainLinks").innerHTML = [["BOARD", net.board], ["GUARD", `gno.land/p/${ns}/guard/v0`], ["PAGER", `gno.land/p/${ns}/pager/v0`], ["SLOWBOARD", `gno.land/r/${ns}/slowboard`]]
+    .map(([k, p]) => `<li><a href="${esc(net.gnoweb + p.replace(/^gno\.land/, ""))}" target="_blank" rel="noreferrer"><span>${k}</span><span class="addr">${esc(p.split("/").slice(-2).join("/"))} ↗</span></a></li>`).join("");
 }
 
 async function init() {
@@ -1101,6 +1101,7 @@ async function init() {
   }
   $("#ver").textContent = "v" + S.cfg.version;
   $("#envInfo").textContent = `Gas measurement ${S.cfg.gno ? "available" : "unavailable (install gno 1.8)"}. AI review: ${S.cfg.ai || "rule explanations only"}.`;
+  renderFooterLinks();
   const sel = $("#netSel");
   sel.innerHTML = S.cfg.networks.map((n) => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join("");
   S.net = S.cfg.networks.find((n) => n.id === store.get("net", "")) || S.cfg.networks[0];

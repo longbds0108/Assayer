@@ -2,6 +2,7 @@
    apps/web/app/shiny.css): ink/paper alternating sections, Inter Tight, square violet action with an
    icon cell, floating pill header, ASCII field, text scramble. Scoped to .sp-landing. */
 
+:root,
 .sp-landing {
   --sp-ink: #111015;
   --sp-ink-2: #17141b;
@@ -1298,3 +1299,324 @@ body.landing #view { max-width: none; padding: 0; }
 .sp-foot__top > * { min-width: 0; }
 .sp-foot__links a > span:first-child { flex: none; }
 .sp-foot__addr { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- app chrome for the sub-pages (IDagent shiny.css: sticky pill header, chips, app footer) ---------- */
+.sp-header--app {
+  position: sticky;
+  top: 14px;
+  left: auto;
+  right: auto;
+  margin: 14px 24px 0;
+}
+
+.sp-nav--app {
+  grid-template-columns: repeat(var(--sp-nav-n, 3), 1fr);
+  width: calc(var(--sp-nav-n, 3) * 98px + 8px);
+}
+
+.sp-nav--app .sp-nav__pill {
+  width: calc((100% - 8px) / var(--sp-nav-n, 3));
+}
+
+.sp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: var(--sp-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+}
+
+.sp-chip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sp-teal);
+  box-shadow: 0 0 10px rgba(79, 209, 197, 0.7);
+}
+
+.sp-chip--warn i {
+  background: #e5484d;
+  box-shadow: 0 0 10px rgba(229, 72, 77, 0.7);
+}
+
+.sp-chip button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.sp-chip button:hover {
+  opacity: 1;
+}
+
+.sp-demo-banner {
+  margin: 10px 24px 0;
+  padding: 8px 14px;
+  border: 1px solid rgba(232, 181, 76, 0.3);
+  background: rgba(232, 181, 76, 0.08);
+  color: #e8b54c;
+  font-family: var(--sp-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+
+.sp-app-footer {
+  position: relative;
+  margin-top: 120px;
+  padding: 56px 30px 22px;
+  border-top: 1px solid #221e29;
+  background: var(--sp-ink);
+  overflow: hidden;
+}
+
+.sp-app-footer__grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 40px;
+}
+
+.sp-app-footer h4 {
+  margin: 0 0 16px;
+  color: #776f82;
+  font-family: var(--sp-mono);
+  font-size: 0.64rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.sp-app-footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sp-app-footer li {
+  padding: 7px 0;
+  color: #8e8792;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.sp-app-footer a {
+  color: #b5adb9;
+  font-family: var(--sp-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+}
+
+.sp-app-footer a:hover {
+  color: var(--sp-purple);
+}
+
+.sp-app-footer__wordmark {
+  text-align: center;
+  margin-top: 56px;
+  color: #1f1c24;
+  font-family: var(--sp-body);
+  font-size: 12vw;
+  font-weight: 600;
+  line-height: 0.78;
+  letter-spacing: -0.08em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.sp-app-footer__bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  color: #625c67;
+  font-family: var(--sp-mono);
+  font-size: 0.6rem;
+}
+
+@media (max-width: 1320px) {
+  .sp-header--app .sp-chip--net {
+    display: none;
+  }
+}
+
+@media (max-width: 1180px) {
+  .sp-header--app .sp-nav {
+    display: grid;
+  }
+  .sp-header--app {
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+  }
+  .sp-header--app .sp-header__brand span {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .sp-header--app {
+    top: 8px;
+    margin: 8px 10px 0;
+    height: auto;
+    grid-template-columns: auto 1fr;
+    row-gap: 6px;
+    padding: 8px 8px 8px 12px;
+  }
+  .sp-header--app .sp-header__brand span {
+    display: inline;
+    font-size: 1.2rem;
+  }
+  .sp-header--app .sp-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    grid-template-columns: repeat(var(--sp-nav-n, 3), minmax(76px, 1fr));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .sp-header--app .sp-nav a {
+    font-size: 0.62rem;
+  }
+  .sp-header--app .sp-nav__pill {
+    width: calc(max(76px, (100% - 8px) / var(--sp-nav-n, 3)));
+  }
+  .sp-header--app .sp-chip--net {
+    display: none;
+  }
+  .sp-demo-banner {
+    margin: 8px 10px 0;
+  }
+  .sp-app-footer {
+    padding: 44px 16px 18px;
+  }
+  .sp-app-footer__grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .sp-app-footer__bottom {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+/* Wordmark logo (public/attested-logo.png) in the header */
+.sp-header__logo {
+  display: block;
+  height: 26px;
+  width: auto;
+}
+@media (max-width: 680px) {
+  .sp-header__logo {
+    height: 22px;
+  }
+}
+
+/* =====================================================================
+   Box styles adopted from github.com/longbds0108/Defi (pages.css
+   .ui-card / .empty-state / .token-field and landing.css .hg-proto__card
+   and the animated gradient ring used on .hg-market-card / .hg-faq__item).
+   Boxes only: buttons and typography keep the attested design.
+   ===================================================================== */
+
+:root {
+  --box-ring: linear-gradient(110deg, #0b53bf, #6a8ad4, #cfe2ff, #e8e3d5, #6a8ad4, #0b53bf);
+}
+
+/* Standard panel = Defi .ui-card */
+.sp-panel {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(31, 28, 37, 0.94), rgba(20, 18, 25, 0.96));
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.14);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Animated gradient ring, shown on hover (Defi ::after mask technique) */
+.sp-panel::after,
+.sp-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--box-ring);
+  background-size: 200% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  /* No animation until hover: an always-running animation repaints every panel on every frame. */
+}
+.sp-panel:hover::after,
+.sp-card:hover::after {
+  opacity: 1;
+  animation: box-ring-flow 3s linear infinite;
+}
+/* Skeleton for route loading states (opacity only, so it stays off the layout path). */
+.sp-skel {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  animation: sp-skel-pulse 1.4s ease-in-out infinite;
+}
+@keyframes sp-skel-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.9; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-skel { animation: none; opacity: 0.7; }
+}
+@keyframes box-ring-flow {
+  from { background-position: 0% 50%; }
+  to   { background-position: 200% 50%; }
+}
+
+/* Landing record cards = Defi .hg-proto__card (dark violet gradient, 22px radius) */
+.sp-card {
+  position: relative;
+  border: 1px solid var(--sp-line-dark);
+  border-radius: 22px;
+  background: linear-gradient(158deg, #2a2142 0%, #171026 72%);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.14);
+}
+.sp-card--peer {
+  background: radial-gradient(circle at 78% 24%, rgba(155, 93, 229, 0.22), transparent 34%), linear-gradient(158deg, #2a2142 0%, #171026 72%);
+}
+.sp-card--issuer {
+  background: radial-gradient(circle at 78% 24%, rgba(63, 145, 255, 0.2), transparent 34%), linear-gradient(158deg, #2a2142 0%, #171026 72%);
+}
+
+/* Defi .empty-state: dashed hairline, 15px radius */
+.box-empty {
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 15px;
+}
+
+/* Defi .token-field: input well */
+.box-field {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 15px;
+  background: rgba(8, 7, 12, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-panel::after,
+  .sp-card::after {
+    animation: none;
+    background-position: 50% 50%;
+  }
+}
+

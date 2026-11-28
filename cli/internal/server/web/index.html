@@ -13,28 +13,42 @@
 <link rel="stylesheet" href="landing.css">
 </head>
 <body>
-<header class="top">
-  <div class="top-in">
-    <a class="brand" href="#/" aria-label="Assayer home">
-      <svg viewBox="0 0 40 46" aria-hidden="true"><path d="M3 3h34v24c0 9-8 15-17 17C11 42 3 36 3 27Z" fill="var(--plate)" stroke="var(--stamp)" stroke-width="3.5"/>
-        <path d="M13 33 20 12l7 21M15.5 26h9" fill="none" stroke="var(--stamp)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
-      <b>Assayer</b>
-    </a>
-    <nav class="nav" id="nav" aria-label="Main">
-      <a href="#/audit" data-route="audit">Audit</a>
-      <a href="#/report" data-route="report">Report</a>
-      <a href="#/board" data-route="board">Board</a>
-      <a href="#/diff" data-route="diff">Compare</a>
-      <a href="#/rules" data-route="rules">Rules</a>
-    </nav>
-    <div class="top-actions">
-      <label class="net"><span class="dot" id="netDot" title="Network status"></span><span class="sr">Network</span><select id="netSel"></select></label>
-      <button class="btn line sm" id="walletBtn" type="button">Connect wallet</button>
-    </div>
+<header class="sp-header sp-header--app sp-header--dark" id="appHeader">
+  <a class="sp-header__brand" href="#/" aria-label="Assayer home">
+    <svg viewBox="0 0 40 46" aria-hidden="true"><path d="M3 3h34v24c0 9-8 15-17 17C11 42 3 36 3 27Z" fill="#17141b" stroke="#9b5de5" stroke-width="3.5"/>
+      <path d="M13 33 20 12l7 21M15.5 26h9" fill="none" stroke="#9b5de5" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <span>Assayer</span>
+  </a>
+  <nav class="sp-nav sp-nav--app" id="nav" aria-label="Main" style="--sp-nav-n:5">
+    <span class="sp-nav__pill is-hidden" aria-hidden="true"></span>
+    <a href="#/audit" data-route="audit">AUDIT</a>
+    <a href="#/report" data-route="report">REPORT</a>
+    <a href="#/board" data-route="board">BOARD</a>
+    <a href="#/diff" data-route="diff">COMPARE</a>
+    <a href="#/rules" data-route="rules">RULES</a>
+  </nav>
+  <div class="sp-header__right">
+    <label class="sp-chip net-chip" title="Network"><i class="dot" id="netDot"></i><span class="sr">Network</span><select id="netSel"></select></label>
+    <button class="sp-action sp-action--compact" id="walletBtn" type="button"><span>CONNECT WALLET</span><span class="sp-action__icon" aria-hidden="true">↗</span></button>
   </div>
 </header>
+<div class="sp-demo-banner hidden" id="demoBanner">LOCAL NETWORK · GNODEV · STATE RESETS WHEN GNODEV RESTARTS · SWITCH TO TESTNET FOR THE PUBLIC BOARD</div>
 <main id="view" class="wrap" tabindex="-1"></main>
-<footer class="foot wrap"><span>Assayer <span id="ver"></span>. Scores come from deterministic checks; the AI review only comments.</span><span id="envInfo"></span></footer>
+<footer class="sp-app-footer" id="appFooter">
+  <div class="sp-app-footer__grid">
+    <div><h4>WHAT A SCORE DOES NOT PROVE</h4><ul>
+      <li>A high score is not a security audit. Assayer finds known patterns; it does not prove a realm is safe.</li>
+      <li>Gas figures are measured offline; a real node adds transaction overhead. The curve shape is what carries over.</li>
+      <li>The AI review comments on findings. It never changes a score or a finding.</li></ul></div>
+    <div><h4>NAVIGATE</h4><ul>
+      <li><a href="#/">HOME</a></li><li><a href="#/audit">AUDIT</a></li><li><a href="#/report">REPORT</a></li>
+      <li><a href="#/board">BOARD</a></li><li><a href="#/diff">COMPARE</a></li><li><a href="#/rules">RULES</a></li>
+      <li><a href="https://github.com/longbds0108/Assayer" target="_blank" rel="noreferrer">SOURCE CODE ↗</a></li></ul></div>
+    <div><h4 id="chainHead">ON CHAIN</h4><ul class="chain-links" id="chainLinks"></ul><p class="foot-env" id="envInfo"></p></div>
+  </div>
+  <div class="sp-app-footer__wordmark" aria-hidden="true">assayer</div>
+  <div class="sp-app-footer__bottom"><span>© 2026 ASSAYER <span id="ver"></span></span><span>BUILT ON GNO.LAND</span><span>SCORES COME FROM DETERMINISTIC CHECKS</span></div>
+</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <dialog id="modal" aria-labelledby="modalTitle"><div id="modalBody"></div></dialog>
 <script src="app.js" type="module"></script>
