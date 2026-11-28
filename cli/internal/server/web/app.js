@@ -40,7 +40,10 @@ const group = (n) => Number(n).toLocaleString("en-US");
 const cls = (c) => String(c || "?").replace("^2", "²");
 const short = (s, n = 10) => (s && s.length > n + 6 ? s.slice(0, n) + "…" + s.slice(-4) : s || "");
 const band = (s) => (s < 50 ? "var(--fail)" : s < 80 ? "var(--warn)" : "var(--pass)");
-const verdictText = (s) => (s < 50 ? "Not safe to deploy" : s < 80 ? "Fix before deploying" : "Ready to deploy");
+// Code already on chain gets a verdict about the code, not about deploying it.
+const verdictText = (s, deployed) => deployed
+  ? (s < 50 ? "Unsafe as deployed" : s < 80 ? "Needs fixes" : "Looks good")
+  : (s < 50 ? "Not safe to deploy" : s < 80 ? "Fix before deploying" : "Ready to deploy");
 const growing = (c) => ["O(n)", "O(n log n)", "O(n^2)"].includes(c);
 const clsTone = (c) => (c === "O(n^2)" ? "worse" : growing(c) ? "bad" : "good");
 const gnot = (u) => (u / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " GNOT";
@@ -474,8 +477,11 @@ function renderSourceBody() {
     $$("[data-rm]", box).forEach((b) => (b.onclick = () => { s.files.splice(+b.dataset.rm, 1); renderSourceBody(); sourceChanged(); }));
     $("#pkgpath").oninput = (e) => (s.pkgpath = e.target.value);
   } else {
+    // Demos deployed next to this network's board (same namespace), then well-known realms.
+    const ns = S.net.board ? S.net.board.split("/")[2] : "";
+    const demos = S.net.id !== "local" && ns && ns !== "assayer" ? ["slowboard", "leakyvault", "fastboard"].map((d) => `gno.land/r/${ns}/${d}`) : [];
     const samples = S.net.id === "local" ? ["gno.land/r/demo/slowboard", "gno.land/r/demo/leakyvault", "gno.land/r/assayer/board"]
-      : ["gno.land/r/gnoland/blog", "gno.land/r/gnoland/home", "gno.land/r/sys/users"];
+      : [...demos, "gno.land/r/gnoland/blog", "gno.land/r/gnoland/home"];
     box.innerHTML = `<label class="field"><span>Package path on ${esc(S.net.name)}</span><input id="path" placeholder="gno.land/r/gnoland/blog" value="${esc(s.path)}">
       <span class="hint">The code is read from the chain. Change the network at the top right.</span></label>
       <div class="suggest">${samples.map((p) => `<button data-p="${p}">${p}</button>`).join("")}</div>`;
@@ -611,12 +617,12 @@ function pushHistory(rep) {
 
 // ---------------------------------------------------------------- report
 
-function reportHeader(r, { facts, actions, animate, sub }) {
+function reportHeader(r, { facts, actions, animate, sub, deployed }) {
   const c = counts(r.findings);
   return `<div class="sheet"><div class="sheet-in rep-head">
     ${sub ? `<div class="crumbs">${sub}</div>` : ""}
     <div class="row" style="gap:28px;align-items:flex-end">${hallmarks(r.scores, animate)}
-      <div style="min-width:220px;flex:1"><div class="verdict">${verdictText(r.scores.overall)}</div>${countsLine(c)}</div></div>
+      <div style="min-width:220px;flex:1"><div class="verdict">${verdictText(r.scores.overall, deployed)}</div>${countsLine(c)}</div></div>
     <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
     ${actions ? `<div class="actions">${actions}</div>` : ""}</div></div>`;
 }
@@ -637,7 +643,7 @@ function renderReport(tab = "findings") {
     ["Gas", r.gas ? `measured offline up to ${Math.max(...r.gas.sizes)} items` : "not measured"],
   ];
   view.innerHTML = `<div class="page">
-    ${reportHeader(r, { facts, animate: !renderReport.seen?.has(cur.id), actions: `<button class="btn" id="pubBtn">Publish to board</button>
+    ${reportHeader(r, { facts, deployed: !!r.remote, animate: !renderReport.seen?.has(cur.id), actions: `<button class="btn" id="pubBtn">Publish to board</button>
       <button class="btn line" id="reviewBtn">AI review</button><button class="btn quiet" id="cmpBtn">Compare with another audit</button>
       <span class="spacer"></span><button class="btn quiet sm" id="dlJson">Download JSON</button><button class="btn quiet sm" id="dlMd">Download Markdown</button>` })}
     ${gasFailed ? `<div class="msg warn" style="margin-top:16px"><b>Gas was not measured.</b> ${esc(gasFailed.replace(/^gas measurement failed:\s*/, ""))}
@@ -874,7 +880,7 @@ async function renderBoardReport(id) {
     ["Tool", esc(b.tool)],
   ];
   view.innerHTML = `<div class="page">
-    ${reportHeader(rep, { facts, animate: true, sub: `<a href="#/board">Board</a> / report ${b.id}`,
+    ${reportHeader(rep, { facts, deployed: files.length > 0, animate: true, sub: `<a href="#/board">Board</a> / report ${b.id}`,
       actions: `<a class="btn line" href="#/board/pkg/${esc(b.pkgpath)}">All versions</a><button class="btn quiet" id="toDiff">Compare</button>
         ${S.net.gnoweb ? `<a class="btn quiet" href="${esc(gnowebLink(`:report/${b.id}`))}" target="_blank" rel="noopener">View on gnoweb</a>` : ""}` })}
     ${b.funcs.length ? `<h2 style="margin:30px 0 12px">Measured cost</h2><div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Grows as</th>
