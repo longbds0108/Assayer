@@ -1,0 +1,121 @@
+diff -ru original/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper/render.gno fixed/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper/render.gno
+--- original/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper/render.gno	2026-11-28 21:11:25
++++ fixed/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper/render.gno	2026-11-28 21:11:49
+@@ -17,8 +17,15 @@
+ func Render(path string) string {
+ 	clean := strings.Trim(path, "/")
+ 	if clean == "" {
+-		return renderHome()
++		return renderHome(1)
+ 	}
++	if strings.HasPrefix(clean, "dir/") {
++		page, err := strconv.Atoi(strings.TrimPrefix(clean, "dir/"))
++		if err != nil || page < 1 {
++			page = 1
++		}
++		return renderHome(page)
++	}
+ 	if strings.HasPrefix(clean, "u/") {
+ 		return renderUser(strings.TrimPrefix(clean, "u/"))
+ 	}
+@@ -31,7 +38,10 @@
+ 	return "# Not Found\n\nUnknown path `" + clean + "`.\n\n[Back to Arobi Whisper](/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper)"
+ }
+ 
+-func renderHome() string {
++// directoryPageSize is how many identities one directory page lists.
++const directoryPageSize = 20
++
++func renderHome(page int) string {
+ 	var b strings.Builder
+ 	b.WriteString("# Arobi Whisper — End-to-End Encrypted DeFi Chat on Gno.land\n\n")
+ 	b.WriteString("Client-side `X25519 + HKDF-SHA256 + XChaCha20-Poly1305` sealed boxes paired with native GNOT ")
+@@ -42,7 +52,7 @@
+ 	b.WriteString("| Free Tier | `" + strconv.FormatInt(FreePeriodCredits, 10) + "` credits, `4 KiB` max ciphertext |\n")
+ 	b.WriteString("| Pro Subscription (30 days) | `" + strconv.FormatInt(subscriptionPriceUgnot, 10) + "ugnot` (`" + strconv.FormatInt(ProPeriodCredits, 10) + "` credits, `16 KiB` ciphertext, DeFi HTLC escrows) |\n")
+ 	b.WriteString("| Overage / Escrow Settlement Fee | `" + strconv.FormatInt(overageFeeUgnot, 10) + "ugnot` per overage msg · `" + strconv.FormatInt(escrowFeeBps, 10) + " bps` on claimed escrows |\n")
+-	b.WriteString("| Registered Identities | " + strconv.Itoa(len(identityOrder)) + " |\n")
++	b.WriteString("| Registered Identities | " + strconv.Itoa(directory.Size()) + " |\n")
+ 	b.WriteString("| Encrypted Messages | " + strconv.Itoa(len(messages)) + " |\n")
+ 	b.WriteString("| DeFi Escrows Created | " + strconv.Itoa(len(escrows)) + " |\n")
+ 	b.WriteString("| Total Direct Tips | `" + strconv.FormatInt(totalTips, 10) + "ugnot` |\n")
+@@ -51,17 +61,17 @@
+ 	b.WriteString("| Global RFC 6962 Root | `" + assurance.Hex(evidenceAcc.Root()) + "` |\n\n")
+ 
+ 	b.WriteString("## Public X25519 Key Directory\n\n")
+-	if len(identityOrder) == 0 {
++	if directory.Size() == 0 {
+ 		b.WriteString("_No identities registered yet. Call `RegisterIdentity` to publish your X25519 public key._\n")
+ 		return b.String()
+ 	}
+ 
+ 	b.WriteString("| Handle | Address | Min Tip | Allowlist | Inbox | Keycard |\n")
+ 	b.WriteString("| --- | --- | ---: | --- | ---: | --- |\n")
+-	for _, addr := range identityOrder {
+-		id, ok := identities.Get(addr).(*Identity)
++	directory.IterateByOffset((page-1)*directoryPageSize, directoryPageSize, func(_ string, v any) bool {
++		id, ok := identities.Get(v.(string)).(*Identity)
+ 		if !ok || id == nil {
+-			continue
++			return false
+ 		}
+ 		hLabel := "_none_"
+ 		linkKey := id.Address.String()
+@@ -74,7 +84,15 @@
+ 			strconv.FormatBool(id.AllowListOnly) + "` | " +
+ 			"[View (" + strconv.Itoa(len(id.InboxIDs)) + ")](/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper:inbox/" + linkKey + ") | " +
+ 			"[Keycard](/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper:u/" + linkKey + ") |\n")
++		return false
++	})
++	if page > 1 {
++		b.WriteString("\n[← Previous page](/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper:dir/" + strconv.Itoa(page-1) + ")")
+ 	}
++	if page*directoryPageSize < directory.Size() {
++		b.WriteString("\n[Next page →](/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper:dir/" + strconv.Itoa(page+1) + ")")
++	}
++	b.WriteString("\n")
+ 	return b.String()
+ }
+ 
+diff -ru original/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper/whisper.gno fixed/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper/whisper.gno
+--- original/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper/whisper.gno	2026-11-28 21:11:25
++++ fixed/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper/whisper.gno	2026-11-28 21:11:34
+@@ -79,9 +79,12 @@
+ 	settlementSink     address
+ 	accruedServiceFees int64
+ 
+-	identities    = avl.NewTree() // addr.String() -> *Identity
+-	handles       = avl.NewTree() // handle -> addr.String()
+-	identityOrder []string
++	identities = avl.NewTree() // addr.String() -> *Identity
++	handles    = avl.NewTree() // handle -> addr.String()
++	// directory lists identities in registration order: zero-padded
++	// registration number -> addr.String(). An avl tree, not a slice, so a
++	// registration writes O(log n) nodes and Render can read one page.
++	directory = avl.NewTree()
+ 
+ 	messages []*pw.SealedEnvelope
+ 	escrows  []*pw.EscrowRecord
+@@ -241,7 +244,7 @@
+ 		UpdatedHeight: height,
+ 	}
+ 	identities.Set(key, id)
+-	identityOrder = append(identityOrder, key)
++	directory.Set(directoryKey(directory.Size()+1), key)
+ 
+ 	chain.Emit("WhisperIdentityRegistered",
+ 		"addr", key,
+@@ -789,4 +792,13 @@
+ 		total += c.Amount
+ 	}
+ 	return total
++}
++
++// directoryKey zero-pads a registration number so avl order is numeric order.
++func directoryKey(n int) string {
++	s := strconv.Itoa(n)
++	for len(s) < 10 {
++		s = "0" + s
++	}
++	return s
+ }
