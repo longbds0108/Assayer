@@ -22,8 +22,12 @@ REMOTE="${3:-https://rpc.latest.testnets.gno.land:443}"
 CHAINID="${4:-$(curl -fsS "$REMOTE/status" | sed -n 's/.*"network": *"\([^"]*\)".*/\1/p' | head -1)}"
 [ -n "$CHAINID" ] || { echo "could not read the chain id from $REMOTE/status; pass it as the 4th argument"; exit 1; }
 echo "remote $REMOTE, chain $CHAINID"
-GAS_WANTED="${GAS_WANTED:-30000000}" # 5M is known to run out of gas on Onyx
-GAS_FEE="${GAS_FEE:-1000000ugnot}"
+GAS_WANTED="${GAS_WANTED:-50000000}" # board needs ~32M; 5M is known to run out of gas on Onyx
+GAS_FEE="${GAS_FEE:-100000ugnot}" # >= 1 ugnot per 1000 gas
+# Non-interactive use: GNOKEY_HOME=<keybase dir>, KEY_PASSWORD=<pw> (piped
+# with -insecure-password-stdin), YES=1 to broadcast without asking.
+HOME_ARGS=()
+[ -n "${GNOKEY_HOME:-}" ] && HOME_ARGS=(-home "$GNOKEY_HOME")
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
@@ -50,9 +54,15 @@ board_dir=$(stage "$root/gno/r/assayer/board" gno.land/r/assayer/board "gno.land
 
 addpkg() { # <pkgpath> <dir> <simulate>
 	echo "== $1 ($3)"
-	gnokey maketx addpkg -pkgpath "$1" -pkgdir "$2" \
-		-gas-fee "$GAS_FEE" -gas-wanted "$GAS_WANTED" \
-		-broadcast -simulate "$3" -chainid "$CHAINID" -remote "$REMOTE" "$KEY"
+	if [ -n "${KEY_PASSWORD+x}" ]; then
+		printf '%s\n' "$KEY_PASSWORD" | gnokey maketx addpkg -pkgpath "$1" -pkgdir "$2" \
+			-gas-fee "$GAS_FEE" -gas-wanted "$GAS_WANTED" "${HOME_ARGS[@]}" -insecure-password-stdin \
+			-broadcast -simulate "$3" -chainid "$CHAINID" -remote "$REMOTE" "$KEY"
+	else
+		gnokey maketx addpkg -pkgpath "$1" -pkgdir "$2" \
+			-gas-fee "$GAS_FEE" -gas-wanted "$GAS_WANTED" "${HOME_ARGS[@]}" \
+			-broadcast -simulate "$3" -chainid "$CHAINID" -remote "$REMOTE" "$KEY"
+	fi
 }
 
 pkgs=("gno.land/p/$NS/pager/v0|$pager_dir" "gno.land/p/$NS/guard/v0|$guard_dir" "gno.land/r/$NS/board|$board_dir")
@@ -62,8 +72,10 @@ pkgs=("gno.land/p/$NS/pager/v0|$pager_dir" "gno.land/p/$NS/guard/v0|$guard_dir" 
 for entry in "${pkgs[@]}"; do
 	path="${entry%%|*}" dir="${entry##*|}"
 	addpkg "$path" "$dir" only
-	read -r -p "Broadcast $path for real? [y/N] " ok
-	[[ "$ok" == "y" || "$ok" == "Y" ]] || { echo "stopped"; exit 1; }
+	if [ "${YES:-}" != "1" ]; then
+		read -r -p "Broadcast $path for real? [y/N] " ok
+		[[ "$ok" == "y" || "$ok" == "Y" ]] || { echo "stopped"; exit 1; }
+	fi
 	addpkg "$path" "$dir" skip
 done
 
