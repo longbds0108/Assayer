@@ -1,0 +1,7 @@
+module = "gno.land/p/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper"
+gno = "0.9"
+
+[addpkg]
+  creator = "g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t"
+  height = 1343650
+  max_deposit = "100000000ugnot"
