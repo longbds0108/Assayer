@@ -55,6 +55,8 @@ make serve                               # ./bin/assayer serve -dev-key test1 â†
 
 `assayer serve` is the web app: one binary, the UI is embedded.
 
+- **Home** (`#/`): the landing page, in the visual language of the [IDagent](https://github.com/longbds0108/IDagent) landing (ink and paper sections, Inter Tight, the ASCII field of three discs for security, state and cost, text scramble, a header that follows the section under it). Its counters are read live from the testnet board.
+
 - **Audit**: pick a demo, drag in `.gno` files or a whole package folder, or paste a deployed path. Turn on offline gas measurement and edit the bench config (or let *Suggest from code* write one from the function signatures).
 - **Report**: a hallmark score, category bars, forecasts ("TopAuthor can no longer be queried after about 1,273 items"), findings pinned to their lines with explain cards, gas charts with the fitted curve, annotated source, the score breakdown and the AI review.
 - **Sign onto the board**: the report becomes a `board.Submit` MsgCall signed by your **Adena** wallet (`DoContract`). On local gnodev you can also submit with the public `test1` key the server holds (`-dev-key`; refused for any other network), or copy the `gnokey` command.

@@ -1,6 +1,8 @@
 // Assayer dApp. Talks to `assayer serve` (/api/*) for audits, to the chain RPC
 // for the board and balances, and to the Adena wallet for signing.
 
+import { mountLanding } from "./landing.js";
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1053,12 +1055,30 @@ function renderRules(sel) {
 
 // ---------------------------------------------------------------- router & init
 
+// The home page reads its counters from the board on the testnet when one is
+// set up there, else from the selected network.
+function renderHome() {
+  const net = S.cfg.networks.find((n) => n.id === "testnet" && n.board) || S.net;
+  S.landingCleanup = mountLanding(view, {
+    netName: net.name,
+    chainId: net.chainId,
+    gnoweb: net.gnoweb || "",
+    boardPath: net.board || "",
+    boardNamespace: net.board && net.id !== "local" ? net.board.split("/")[2] : "",
+    stats: async () => (net.board ? JSON.parse(await abci(net, "vm/qrender", net.board + ":api/stats")) : null),
+  });
+}
+
 function route() {
-  const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")) || "audit";
+  S.landingCleanup?.();
+  S.landingCleanup = null;
+  const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")) || "home";
   const [top] = h.split("/");
+  document.body.classList.toggle("landing", top === "home");
   $$("#nav a").forEach((a) => { const on = a.dataset.route === top; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   window.scrollTo(0, 0);
-  if (top === "report") renderReport();
+  if (top === "home") renderHome();
+  else if (top === "report") renderReport();
   else if (top === "board") {
     if (h.startsWith("board/report/")) renderBoardReport(h.slice(13));
     else if (h.startsWith("board/pkg/")) renderBoardPkg(h.slice(10));
