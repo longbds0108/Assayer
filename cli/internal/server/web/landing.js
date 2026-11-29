@@ -58,13 +58,13 @@ function scrambleHTML(text) {
 /** Renders the home page into view and returns a cleanup function. */
 export function mountLanding(view, ctx) {
   const ns = ctx.boardNamespace;
-  const demoLink = (d) => (ns ? `${ctx.gnoweb}/r/${ns}/${d}` : "");
+  const demoLink = (d) => (ns ? `#/code/gno.land/r/${ns}/${d}` : "");
   view.innerHTML = `<div class="sp-landing"><div class="sp-page">
     <header class="sp-header sp-header--dark" id="spHeader">
       <a href="#/" class="sp-header__brand" aria-label="Assayer home">${MARK}<span>Assayer</span></a>
       <nav class="sp-nav" aria-label="Sections"><span class="sp-nav__pill is-hidden" aria-hidden="true"></span>
         ${NAV.map(([id, l]) => `<a data-go="${id}" href="#/">${l}</a>`).join("")}</nav>
-      <div class="sp-header__right"><a href="#/board" class="sp-header__link">BOARD</a><a href="#/rules" class="sp-header__link">RULES</a>
+      <div class="sp-header__right"><a href="#/board" class="sp-header__link">BOARD</a><a href="#/rules" class="sp-header__link">RULES</a><a href="#/docs" class="sp-header__link">DOCS</a>
         <a href="#/audit" class="sp-action sp-action--compact"><span>OPEN APP</span><span class="sp-action__icon" aria-hidden="true">↗</span></a></div>
     </header>
 
@@ -99,7 +99,7 @@ export function mountLanding(view, ctx) {
           <div class="sp-card__identity"><span class="sp-card__glyph sp-card__glyph--${c.key}" aria-hidden="true"></span>
             <div><h3>${c.title}</h3><p>${c.label}</p></div></div>
           <div class="sp-card__rows">${c.rows.map(([k, v]) => `<div><span>${k}</span><strong>${esc(v)}</strong></div>`).join("")}</div>
-          <div class="sp-card__foot"><span>${c.note}</span>${demoLink(c.demo) ? `<a href="${esc(demoLink(c.demo))}" target="_blank" rel="noreferrer">${c.demo} on chain ↗</a>` : ""}</div>
+          <div class="sp-card__foot"><span>${c.note}</span>${demoLink(c.demo) ? `<a href="${esc(demoLink(c.demo))}">${c.demo} on chain</a>` : ""}</div>
         </article></div>`).join("")}
       </div>
     </section>
@@ -135,11 +135,11 @@ export function mountLanding(view, ctx) {
             <p class="sp-foot__tag">Audit Gno realms before you deploy.</p>
             <div class="sp-foot__cta">${action("AUDIT A REALM", 'href="#/audit"')}</div></div>
           <nav class="sp-foot__col" aria-label="Product"><h4 class="sp-label">PRODUCT</h4><ul class="sp-foot__links">
-            ${[["#/audit", "Audit"], ["#/report", "Report"], ["#/board", "Board"], ["#/diff", "Compare"], ["#/rules", "Rules"], ["https://github.com/longbds0108/Assayer", "Source code"]]
-              .map(([h, l]) => `<li><a href="${h}"${h.startsWith("http") ? ' target="_blank" rel="noreferrer"' : ""}>${l}</a></li>`).join("")}</ul></nav>
+            ${[["#/audit", "Audit"], ["#/report", "Report"], ["#/board", "Board"], ["#/diff", "Compare"], ["#/rules", "Rules"], ["#/docs", "Docs"]]
+              .map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join("")}</ul></nav>
           ${ns ? `<nav class="sp-foot__col" aria-label="On chain"><h4 class="sp-label">ON ${esc((ctx.chainId || "").toUpperCase())}</h4><ul class="sp-foot__links">
-            ${[["Board", ctx.boardPath], ["Guard", `gno.land/p/${ns}/guard/v0`], ["Pager", `gno.land/p/${ns}/pager/v0`], ["Demo: slowboard", `gno.land/r/${ns}/slowboard`]]
-              .map(([k, p]) => `<li><a href="${esc(ctx.gnoweb + p.replace(/^gno\.land/, ""))}" target="_blank" rel="noreferrer"><span>${k}</span><span class="sp-foot__addr">${esc(p.split("/").slice(-2).join("/"))} ↗</span></a></li>`).join("")}</ul></nav>` : ""}
+            ${[["Board", ctx.boardPath, "#/board"], ["Guard", `gno.land/p/${ns}/guard/v0`], ["Pager", `gno.land/p/${ns}/pager/v0`], ["Demo: slowboard", `gno.land/r/${ns}/slowboard`]]
+              .map(([k, p, href]) => `<li><a href="${esc(href || "#/code/" + p)}" title="${esc(p)}"><span>${k}</span><span class="sp-foot__addr">${esc(p.split("/").slice(3).join("/"))}</span></a></li>`).join("")}</ul></nav>` : ""}
         </div>
         <div class="sp-foot__notes">
           <div><h5>Scores</h5><p>Fixed deductions. Not a security guarantee.</p></div>

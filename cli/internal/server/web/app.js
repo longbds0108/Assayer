@@ -1183,6 +1183,133 @@ function renderRules(sel) {
   if (sel) $("#rule-" + sel)?.scrollIntoView({ block: "center" });
 }
 
+// ---------------------------------------------------------------- docs
+
+// The documentation, inside the app: what the README and docs/*.md say,
+// written for someone using the dApp.
+const DOCS = [
+  ["start", "Start here", () => `
+    <p>Assayer tests a Gno realm before you deploy it. It reads the code, checks it against 21 rules, measures how gas grows as the realm's state grows, and gives one score out of 100. You can publish the result to an on-chain board, where anyone can re-run it.</p>
+    <ol>
+      <li><b>Audit.</b> On <a href="#/audit">Audit</a>, pick an example, drop in your <code>.gno</code> files, or paste the path of a deployed realm.</li>
+      <li><b>Read the report.</b> The verdict, the findings pinned to their lines, the gas curves and what each point of the score is for.</li>
+      <li><b>Publish.</b> Connect Adena and sign the report onto the <a href="#/board">board</a>. Compare versions of a package as it improves.</li>
+    </ol>
+    <p>Try <b>slowboard</b> first: a guestbook written to be expensive. Its <code>TopAuthor</code> query is measured O(n²) and stops fitting in a block at about 1,273 posts.</p>`],
+  ["audit", "Run an audit", () => `
+    <p>Three ways to give Assayer code:</p>
+    <ul>
+      <li><b>Examples.</b> <code>leakyvault</code> (security bugs), <code>slowboard</code> (state and cost problems) and <code>fastboard</code> (slowboard fixed, same API).</li>
+      <li><b>Your files.</b> Drop <code>.gno</code> files or a package folder. <code>gnomod.toml</code> sets the package path; a README and tests count toward the quality score.</li>
+      <li><b>A deployed realm.</b> A path such as <code>gno.land/r/&lt;address&gt;/&lt;name&gt;</code>. The code is read from the chain, byte for byte, and its hash is shown so you can tell it is the deployed version.</li>
+    </ul>
+    <p>${S.cfg?.web
+      ? "This page runs Assayer in your browser (WebAssembly). The rules run on any code you give it. Gas is measured with <code>gno test</code>, which needs the local app; the examples carry the gas measured when this site was built."
+      : "Gas is measured on examples and on your files, with <code>gno test</code> on this machine. Deployed realms get the static audit."}</p>`],
+  ["report", "Read a report", () => `
+    <p>The verdict on top comes from the overall score: below 50 is <i>not safe to deploy</i>, below 80 <i>fix before deploying</i>, otherwise <i>ready</i>. Any critical finding caps the score at 49.</p>
+    <ul>
+      <li><b>Findings</b>: each with its rule, severity, file and line, the line of code, and an explain card: the risk, how an attacker uses it, what to check, the fix. A finding the gas measurement backs is marked <i>confirmed</i>; one the measurement contradicts is marked <i>possible false positive</i>.</li>
+      <li><b>Gas</b>: gas per call at every state size, the fitted complexity, the cost per extra item, the fee, and the size where the call would no longer fit in a block.</li>
+      <li><b>Source</b>: the code with every finding on its line.</li>
+      <li><b>How it is scored</b>: every point deducted and why.</li>
+      <li><b>Reproduce</b>: the engine version, the gno version, the workload and the raw gas per size: everything needed to get the same numbers again.</li>
+      <li><b>AI review</b>: an optional explanation and suggested fixes. It never changes the score or the findings.</li>
+    </ul>`],
+  ["rules", "How the rules decide", () => `
+    <p>Every rule is deterministic: the same code always gives the same findings. The <a href="#/rules">Rules</a> page lists all 21 with their explain cards.</p>
+    <ul>
+      <li><b>Security (AS-S)</b>: coins sent or minted where the caller picks the recipient or amount without a caller check, balances that can go negative, deposits credited from an argument, block data used as randomness, admin setters anyone can call.</li>
+      <li><b>State (AS-T)</b>: package-level slices and maps are re-saved whole on every write, while an <code>avl.Tree</code> saves only the nodes that changed; strings and slices stored with no length limit.</li>
+      <li><b>Cost (AS-G)</b>: loops over a whole collection, <code>Render</code> pages that list everything, loops nested over state (O(n²)), strings built with <code>+=</code> in loops that grow with state.</li>
+      <li><b>Quality (AS-Q)</b>: tests, README, doc comments, <code>gno lint</code>.</li>
+    </ul>
+    <p>Bounded patterns are left alone: fixed arrays and constant lists, slices trimmed to a constant length, loops in <code>init</code>, loops that stop after a constant count, length checks in a helper or an imported validator, payouts to addresses stored in state.</p>`],
+  ["gas", "Gas and forecasts", () => `
+    <p>A bench config says how to grow the state and what to measure:</p>
+    <pre class="cmd"><code>${esc(`{
+  "sizes": [10, 50, 100, 200, 400],
+  "setup": { "func": "AddPost", "args": ["post {i}"] },
+  "calls": [
+    { "func": "Like", "args": ["{mid}"] },
+    { "func": "TopAuthor", "args": [], "query": true },
+    { "render": "" }
+  ]
+}`)}</code></pre>
+    <p>For each size, Assayer writes filetests that build the state and make one call, runs <code>gno test</code> and takes the difference. Gno saves realm state at the end of every crossing call, so the cost of re-saving a slice is included. The numbers are deterministic for a given gno version, engine and workload.</p>
+    <p>Each call's gas is fitted to O(1), O(log n), O(n), O(n log n) or O(n²); the simpler model wins when two fit almost equally well. The fit gives the cost per extra item and the first size whose call passes the block limit (3B gas on Onyx).</p>
+    <p><b>A forecast is a lower bound on risk.</b> It extrapolates from the sizes measured. <code>assayer gas -check 800,1600</code> measures further with the same workload: on slowboard the forecast held to 0.2%, on another team's realm it was too low by up to 76% because the curve was still steepening.</p>`],
+  ["score", "Scoring", () => `
+    <p>Each category starts at 100. A finding costs 25 (critical), 15 (high), 8 (medium) or 3 (low). Measured cost adds deductions: a transaction that grows O(n) costs 15, O(n log n) 20, O(n²) 35; a query or page 8 (O(n)), 14 (O(n log n)) or 20 (O(n²)); a forecast past the block limit within the planned size 20; storage per call that grows with the state 15.</p>
+    <p>Overall = 35% Security + 25% State + 25% Cost + 15% Quality, at most 49 when any finding is critical.</p>`],
+  ["board", "The on-chain board", () => `
+    <p>The board is a Gno realm that stores every published report, versioned per package, with the source hash, the scores, the gas per function, the findings, the engine and gno versions, and the gas workload. ${S.cfg?.networks?.find((n) => n.id === "testnet" && n.board) ? `On the testnet it lives at <code>${esc(S.cfg.networks.find((n) => n.id === "testnet").board)}</code>.` : ""}</p>
+    <ul>
+      <li><b>Publishing</b> is one <code>Submit</code> call signed with Adena. It costs about 3 GNOT: the gas fee and the storage deposit for the report.</li>
+      <li><b>A score is a claim</b> by the wallet that published it. The board records who published it and fingerprints the result; it does not re-run the audit.</li>
+      <li><b>Reproduced</b> means another wallet re-ran the report with the published workload and got byte-identical results (<code>assayer verify &lt;id&gt; -confirm</code>). The board counts it only when the fingerprints match, and never from the submitter's own wallet.</li>
+      <li><b>Realms that act on a score</b> call <code>ScoreBy(pkg, submitter)</code>, which also returns the number of independent re-runs.</li>
+    </ul>
+    <p>Each board report shows whether the deployed code still hashes to the reported source.</p>`],
+  ["accuracy", "How accurate it is", () => `
+    <p>Fifteen realms deployed by other builders were audited and every security, state and cost finding was read against the code. On the held-out sample, read only after the engine was frozen, the current engine is right on 12 of 21 findings (57%), up from 12 of 33. The state and cost rules are right 10 times out of 12; the remaining false findings come from the security rules.</p>
+    <p>A high score is not a security audit. Assayer finds known patterns; it does not prove a realm is safe.</p>`],
+  ["cli", "Command line", () => `
+    <p>The same engine runs as a command-line tool, with gas measurement on your own code, re-runs of board reports and a local chain:</p>
+    <pre class="cmd"><code>${esc(`git clone https://github.com/longbds0108/Assayer && cd Assayer
+make build
+./bin/assayer audit ./myrealm -config bench.json   # rules, gas, score
+./bin/assayer lint ./myrealm -fail-on high         # rules only, for CI
+./bin/assayer diff old/report.json new/report.json # regression check
+./bin/assayer verify 4                             # re-run a board report
+make chain ADENA=g1… && make serve                 # this app on a local gnodev`)}</code></pre>
+    <p>Gas measurement needs <code>gno</code> v1.8.0 on the PATH. <code>assayer mcp</code> exposes the audit to coding agents.</p>`],
+];
+
+function renderDocs(sel) {
+  view.innerHTML = `<div class="page">${pageHero("DOCS", "How Assayer<br>works", "What each part of the app does, how the checks decide, and how far to trust the numbers.")}
+    <div class="docs after-hero">
+      <nav class="docs-toc" aria-label="Contents">${DOCS.map(([id, t]) => `<a href="#/docs/${id}" data-doc="${id}">${t}</a>`).join("")}</nav>
+      <div class="docs-body">${DOCS.map(([id, t, body]) => `<section class="sheet docs-sec" id="doc-${id}"><div class="sheet-in md"><h2>${t}</h2>${body()}</div></section>`).join("")}</div>
+    </div></div>`;
+  const links = $$("[data-doc]", view);
+  const mark = (id) => links.forEach((a) => a.classList.toggle("is-on", a.dataset.doc === id));
+  const go = (id, smooth) => {
+    const el = $("#doc-" + id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto", block: "start" });
+    mark(id);
+  };
+  links.forEach((a) => (a.onclick = (e) => { e.preventDefault(); history.replaceState(null, "", "#/docs/" + a.dataset.doc); go(a.dataset.doc, true); }));
+  const spy = new IntersectionObserver((es) => {
+    const vis = es.filter((x) => x.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (vis) mark(vis.target.id.slice(4));
+  }, { rootMargin: "-120px 0px -60% 0px" });
+  $$(".docs-sec", view).forEach((s) => spy.observe(s));
+  S.landingCleanup = () => spy.disconnect();
+  if (sel) requestAnimationFrame(() => go(sel, false)); else mark(DOCS[0][0]);
+}
+
+// ---------------------------------------------------------------- deployed code
+
+// renderCode shows a deployed package's files, read from the chain.
+async function renderCode(pkg) {
+  const net = S.cfg.networks.find((n) => n.id === "testnet" && n.board) || S.net;
+  view.innerHTML = `<div class="page"><div class="row"><span class="spin"></span>Reading the code from ${esc(net.name)}…</div></div>`;
+  let src;
+  try { src = await api(`source?path=${encodeURIComponent(pkg)}&remote=${encodeURIComponent(net.rpc)}`); }
+  catch (e) { view.innerHTML = `<div class="page"><div class="sheet empty"><h2>Could not read ${esc(pkg)}</h2><p>${esc(e.message)}</p></div></div>`; return; }
+  const files = src.files || [];
+  const parts = pkg.split("/");
+  const name = /^v\d+$/.test(parts.at(-1)) && parts.length > 4 ? parts.at(-2) : parts.at(-1); // pager/v0 -> pager
+  view.innerHTML = `<div class="page">${pageHero(`DEPLOYED ON ${esc(net.chainId.toUpperCase())} · ${files.length} FILE${files.length === 1 ? "" : "S"}`, esc(name),
+      `<code>${esc(pkg)}</code><br><span class="small">sha256 ${esc(src.sourceHash || "")}</span>`, "", `<a href="#/board">Board</a> / code`)}
+    <div class="actions after-hero">${splitBtn("Audit this realm", 'id="auditThis"')}</div>
+    <div id="codeOut" style="margin-top:24px"></div></div>`;
+  showSource($("#codeOut"), { files, report: { findings: [] } }, (files[0] || {}).name, 0);
+  $("#auditThis").onclick = () => { S.src.mode = "path"; S.src.path = pkg; location.hash = "#/audit"; };
+}
+
 // ---------------------------------------------------------------- router & init
 
 // The home page reads its counters from the board on the testnet when one is
@@ -1220,6 +1347,8 @@ function route() {
     else renderBoard();
   } else if (top === "diff") renderDiff();
   else if (top === "rules") renderRules(h.split("/")[1]);
+  else if (top === "docs") renderDocs(h.split("/")[1]);
+  else if (top === "code") renderCode(h.slice(5));
   else renderAudit();
 }
 
@@ -1229,8 +1358,9 @@ function renderFooterLinks() {
   if (!net) { $("#chainHead").textContent = "ON CHAIN"; return; }
   const ns = net.board.split("/")[2];
   $("#chainHead").textContent = `ON ${net.chainId.toUpperCase()}`;
-  $("#chainLinks").innerHTML = [["BOARD", net.board], ["GUARD", `gno.land/p/${ns}/guard/v0`], ["PAGER", `gno.land/p/${ns}/pager/v0`], ["SLOWBOARD", `gno.land/r/${ns}/slowboard`]]
-    .map(([k, p]) => `<li><a href="${esc(net.gnoweb + p.replace(/^gno\.land/, ""))}" target="_blank" rel="noreferrer"><span>${k}</span><span class="addr">${esc(p.split("/").slice(-2).join("/"))} ↗</span></a></li>`).join("");
+  // Inside the app: the board page, and the deployed code read from the chain.
+  $("#chainLinks").innerHTML = [["BOARD", net.board, "#/board"], ["GUARD", `gno.land/p/${ns}/guard/v0`], ["PAGER", `gno.land/p/${ns}/pager/v0`], ["SLOWBOARD", `gno.land/r/${ns}/slowboard`]]
+    .map(([k, p, href]) => `<li><a href="${esc(href || "#/code/" + p)}" title="${esc(p)}"><span>${k}</span><span class="addr">${esc(p.split("/").slice(3).join("/"))}</span></a></li>`).join("");
 }
 
 async function init() {
