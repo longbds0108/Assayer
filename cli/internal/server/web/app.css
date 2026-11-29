@@ -416,14 +416,13 @@ dialog::backdrop { background: rgba(23, 25, 27, .5); }
 :root { --line: #2a2438; --line-strong: #3a3347; --peer: #c39bf5; }
 body.landing > #appHeader, body.landing > #appFooter, body.landing > .sp-demo-banner { display: none; }
 #appHeader .sp-header__brand { color: var(--ink); }
-#appHeader .sp-header__brand img { width: 142px; height: auto; }
 #appHeader .sp-nav a { cursor: pointer; color: var(--ink); }
 .net-chip select { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: uppercase; cursor: pointer; padding-right: 2px; }
 .net-chip select option { background: var(--plate); text-transform: none; }
 .net-chip i.dot { width: 7px; height: 7px; border-radius: 50%; background: #776f82; box-shadow: none; }
 .net-chip i.dot.up { background: var(--pass); box-shadow: 0 0 10px rgba(79, 209, 197, .7); }
 .net-chip i.dot.down { background: #e5484d; box-shadow: 0 0 10px rgba(229, 72, 77, .7); }
-#walletBtn { border: 0; cursor: pointer; }
+#walletBtn { border: 0; cursor: pointer; white-space: nowrap; }
 .sp-demo-banner.hidden { display: none; }
 #view { max-width: 1320px; padding: 0 32px; }
 @media (max-width: 640px) { #view { padding: 0 16px; } }
@@ -573,25 +572,17 @@ label.field > span { font-size: .68rem; font-weight: 500; letter-spacing: .05em;
 .foot-env { margin-top: 16px; font-size: 12px; color: #776f82; }
 #appFooter { margin-top: 80px; }
 
-/* phone widths: the header wraps to two rows and every column may shrink */
 @media (max-width: 760px) {
-  #appHeader > * { min-width: 0; }
-  #appHeader .sp-nav { min-width: 0; max-width: 100%; }
-  #appHeader .sp-header__right { gap: 6px; justify-content: flex-end; }
-  #appHeader .net-chip { height: 36px; padding: 0 8px; }
-  #appHeader #walletBtn { min-height: 36px; }
-  #appHeader #walletBtn > span:first-child { padding: 0 10px; font-size: .62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
-  #appHeader #walletBtn .sp-action__icon { width: 36px; }
+  #appHeader .sp-header__right { max-width: 100%; min-width: 0; gap: 6px; }
+  #appHeader .net-chip { height: 36px; padding: 0 8px; min-width: 0; gap: 5px; }
+  #appHeader .net-chip .dot { flex: none; }
+  #appHeader .net-chip select { min-width: 0; text-overflow: ellipsis; }
+  #appHeader #walletBtn { min-height: 36px; grid-template-columns: auto 36px; flex: none; }
+  #appHeader #walletBtn > span:first-child { padding: 0 8px; font-size: .62rem; }
 }
-@media (max-width: 480px) { #appHeader .sp-header__brand span { display: none; } }
 .rule-list li, .rule-list details, .rule-list .body { min-width: 0; }
 .rule-list .body p, .rule-list .body code { overflow-wrap: anywhere; }
 .rule-list .body pre { max-width: 100%; overflow-x: auto; }
-@media (max-width: 760px) {
-  #appHeader .sp-nav { grid-template-columns: repeat(var(--sp-nav-n, 5), minmax(0, 1fr)); overflow: hidden; }
-  #appHeader .sp-nav__pill { width: calc((100% - 8px) / var(--sp-nav-n, 5)); }
-  #appHeader .sp-nav a { min-width: 0; padding: 0 2px; letter-spacing: .02em; }
-}
 /* split action: both cells fill the button height (the base .btn centres its items) */
 .btn.split { align-items: stretch; justify-items: stretch; gap: 0; }
 .btn.split > span:first-child { justify-content: flex-start; }
@@ -633,3 +624,6 @@ pre.cmd { margin: 16px 0 0; padding: 14px 16px; border: 1px solid rgba(255, 255,
   .docs-sec { scroll-margin-top: 140px; }
 }
 @media (max-width: 760px) { #appHeader .sp-nav a { font-size: 10.5px; } }
+@media (max-width: 360px) {
+  #appHeader .sp-nav a { font-size: 9.5px; letter-spacing: 0; padding: 0 1px; }
+}

@@ -143,7 +143,7 @@ async function pingNet() {
   } catch { dot.className = "dot down"; dot.title = `${S.net.name} is not answering`; }
 }
 
-const gnowebLink = (suffix) => S.net.gnoweb + S.net.board.replace(/^gno\.land/, "") + suffix;
+const gnowebLink = (suffix, net = S.net) => net.gnoweb + net.board.replace(/^gno\.land/, "") + suffix;
 
 // ---------------------------------------------------------------- modal
 
@@ -715,7 +715,7 @@ function renderReport(tab = "findings") {
         It is ${esc(cls(f.class))}: ${human(f.gasPerItem)} more gas for each item, against a limit of ${human(f.maxTxGas)}.
         ${f.breaksAtN <= f.projectTo ? `<b>That is within the ${group(f.projectTo)} items you plan for.</b>` : `<span class="small">Beyond the ${group(f.projectTo)} items you plan for.</span>`}</div></div>`).join("")}</div></div></div>` : ""}
     <div class="tabs" role="tablist" aria-label="Report sections">
-      ${[["findings", "Findings", r.findings.length], ["gas", "Gas", (r.funcs || []).length || ""], ["source", "Source", ""], ["score", "How it is scored", ""], ["repro", "Reproduce", ""], ["review", "AI review", ""]]
+      ${[["findings", "Findings", r.findings?.length ?? 0], ["gas", "Gas", (r.funcs || []).length || ""], ["source", "Source", ""], ["score", "How it is scored", ""], ["repro", "Reproduce", ""], ["review", "AI review", ""]]
         .map(([k, l, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${l}${n !== "" ? `<span class="c">${n}</span>` : ""}</button>`).join("")}
     </div><div class="panel" id="tabBody" role="tabpanel"></div></div>`;
   (renderReport.seen ||= new Set()).add(cur.id);
@@ -730,7 +730,7 @@ function renderReport(tab = "findings") {
 }
 
 function tabFindings(body, cur, filter = "") {
-  const all = sortFindings(cur.report.findings);
+  const all = sortFindings(cur.report.findings ?? []);
   const c = counts(all);
   const fs = all.filter((f) => !filter || f.severity === filter || f.category === filter);
   body.innerHTML = `<div class="filters" role="group" aria-label="Filter findings">
@@ -738,7 +738,7 @@ function tabFindings(body, cur, filter = "") {
       ${SEV.filter((s) => c[s]).map((s) => `<button aria-pressed="${filter === s}" data-f="${s}">${s[0].toUpperCase() + s.slice(1)} ${c[s]}</button>`).join("")}
       ${CATS.filter((k) => all.some((f) => f.category === k)).map((k) => `<button aria-pressed="${filter === k}" data-f="${k}">${CAT[k][0]}</button>`).join("")}</div>
     ${fs.length ? `<div class="sheet"><ul class="ledger">${fs.map((f) => entry(f, cur.files, true)).join("")}</ul></div>`
-      : `<div class="sheet empty"><h2>Nothing here</h2><p>No findings match this filter.</p></div>`}`;
+      : `<div class="sheet empty"><h2>No findings</h2>${filter ? "<p>No findings match this filter.</p>" : ""}</div>`}`;
   $$("[data-f]", body).forEach((b) => (b.onclick = () => tabFindings(body, cur, b.dataset.f)));
   $$("[data-goto]", body).forEach((b) => (b.onclick = () => { const [file, line] = b.dataset.goto.split(":"); renderReport("source"); showSource($("#tabBody"), cur, file, +line); }));
   wireEntries(body);
@@ -813,9 +813,10 @@ function tabRepro(body, cur) {
 
 function showSource(body, cur, file, line) {
   if (!cur.files.length) { body.innerHTML = `<div class="sheet empty"><p>The source is not available for this report.</p></div>`; return; }
+  const findings = cur.report.findings ?? [];
   const byLine = {};
-  for (const f of cur.report.findings) if (f.file === file && f.code) (byLine[f.line] ||= []).push(f);
-  const nFor = (n) => cur.report.findings.filter((f) => f.file === n && f.code).length;
+  for (const f of findings) if (f.file === file && f.code) (byLine[f.line] ||= []).push(f);
+  const nFor = (n) => findings.filter((f) => f.file === n && f.code).length;
   const src = cur.files.find((f) => f.name === file) || cur.files[0];
   body.innerHTML = `<div class="src"><div class="src-files">${cur.files.map((f) => `<button data-file="${esc(f.name)}" aria-pressed="${f.name === src.name}">
       <span>${esc(f.name)}</span>${nFor(f.name) ? `<span>${nFor(f.name)}</span>` : ""}</button>`).join("")}</div>
@@ -860,34 +861,37 @@ function reviewHTML(rv) {
 // ---------------------------------------------------------------- publish
 
 async function publishDialog(rep) {
+  const net = S.net;
   let call;
-  try { call = await api("submit-args", { report: rep, network: S.net.id }); } catch (e) {
+  try { call = await api("submit-args", { report: rep, network: net.id }); } catch (e) {
     openModal(`<div class="modal-in"><h2 id="modalTitle">This network has no board yet</h2>
-      <p class="muted">${S.net.id === "mainnet" ? "Mainnet is audit-only here. Start the server with <code>-mainnet-board</code> once a board is deployed there."
+      <p class="muted">${net.id === "mainnet" ? "Mainnet is audit-only here. Start the server with <code>-mainnet-board</code> once a board is deployed there."
         : `Deploy the board under your address with <code>scripts/deploy-onyx.sh</code>, then start the server with <code>-testnet-board gno.land/r/&lt;your-address&gt;/board</code>.`}</p>
       <p class="small">${esc(e.message)}</p><div class="row" style="justify-content:flex-end"><button class="btn quiet" data-close>Close</button></div></div>`);
     return;
   }
   const [, , , scores, funcs, findings] = call.args;
   const m = openModal(`<div class="modal-in"><h2 id="modalTitle">Publish to the board</h2>
-    <p class="muted">Stores this report on <b>${esc(S.net.name)}</b> in <code>${esc(call.pkg_path)}</code>. Every version stays on chain; each wallet can publish a given source once.</p>
+    <p class="muted">Stores this report on <b>${esc(net.name)}</b> in <code>${esc(call.pkg_path)}</code>. Every version stays on chain; each wallet can publish a given source once.</p>
     <dl class="facts"><div><dt>Scores</dt><dd>${esc(scores.split(",").join(" · "))}</dd></div><div><dt>Functions</dt><dd>${funcs ? funcs.split(";").length : 0}</dd></div>
       <div><dt>Findings</dt><dd>${findings ? findings.split(";").length : 0}</dd></div><div><dt>Cost</dt><dd>about 3 GNOT</dd></div></dl>
     ${call.warning ? `<div class="msg warn">${esc(call.warning)}</div>` : ""}
     <div class="opt"><b>With Adena</b><p class="small">Your wallet signs and sends the transaction.</p>
       <div><button class="btn" id="viaAdena">${S.account ? "Publish from " + esc(short(S.account.address, 8)) : "Connect wallet and publish"}</button></div></div>
-    ${S.cfg.devKey && S.net.id === "local" ? `<div class="opt"><b>With the local test key</b><p class="small">gnodev's public test1 key, held by your Assayer server. Local network only.</p>
+    ${S.cfg.devKey && net.id === "local" ? `<div class="opt"><b>With the local test key</b><p class="small">gnodev's public test1 key, held by your Assayer server. Local network only.</p>
       <div><button class="btn line" id="viaDev">Publish with test1</button></div></div>` : ""}
     <details class="adv"><summary>Publish from the command line</summary><div class="copy" style="margin-top:8px"><pre>${esc(call.gnokey)}</pre><button class="btn quiet sm" id="copyCmd">Copy</button></div></details>
-    <div id="pubState"></div>
+    <div id="pubState" aria-live="polite"></div>
     <div class="row" style="justify-content:flex-end"><button class="btn quiet" data-close>Close</button></div></div>`);
   const state = $("#pubState", m);
-  const done = async (info) => {
-    let id = info.id;
-    if (!id) { try { const h = await boardAPI(`pkg/${rep.pkgpath}?page=1&size=1`); id = h.items[0]?.id; } catch { /* the board may lag a block */ } }
-    state.innerHTML = `<div class="msg ok"><b>Published to the board.</b> ${info.height ? `Block ${esc(info.height)}. ` : ""}
-      ${id ? `<a href="#/board/report/${esc(id)}">Open report ${esc(id)}</a>` : `<a href="#/board">Open the board</a>`}
-      ${id && S.net.gnoweb ? ` or <a href="${esc(gnowebLink(`:report/${id}`))}" target="_blank" rel="noopener">view it on gnoweb</a>.` : ""}</div>`;
+  const showResult = ({ id, height, hash }, confirmed) => {
+    const reportID = /^[1-9]\d*$/.test(id) ? id : null;
+    const title = confirmed ? "Published to the board." : "Transaction submitted.";
+    const detail = confirmed ? (height ? `Block ${esc(height)}. ` : "") : "Check the board once the transaction is confirmed. ";
+    state.innerHTML = `<div class="msg ${confirmed ? "ok" : "note"}"><b>${title}</b> ${detail}
+      ${reportID ? `<a href="#/board/report/${esc(reportID)}">Open report ${esc(reportID)}</a>` : `<a href="#/board">Open the board</a>`}
+      ${reportID && net.gnoweb ? ` or <a href="${esc(gnowebLink(`:report/${reportID}`, net))}" target="_blank" rel="noopener">view it on gnoweb</a>.` : ""}
+      ${!confirmed && hash ? `<div class="small" style="overflow-wrap:anywhere">Transaction <code>${esc(hash)}</code></div>` : ""}</div>`;
     $$("a[href^='#']", state).forEach((a) => a.addEventListener("click", () => m.close()));
   };
   $("#copyCmd", m).onclick = () => navigator.clipboard.writeText(call.gnokey).then(() => toast("Command copied"));
@@ -897,14 +901,14 @@ async function publishDialog(rep) {
     try {
       if (!adena()) { m.close(); openModal(installAdena()); return; }
       if (!S.account) await connectWallet();
-      await ensureNetwork(S.net);
+      await ensureNetwork(net);
       let bal = null;
       for (let i = 0; i < 2 && bal === null; i++) {
-        try { bal = await balance(S.net, S.account.address); } catch { await new Promise((r) => setTimeout(r, 600)); }
+        try { bal = await balance(net, S.account.address); } catch { await new Promise((r) => setTimeout(r, 600)); }
       }
       if (bal !== null && bal < NEEDED) {
-        state.innerHTML = `<div class="msg warn">This wallet holds ${gnot(bal)} on ${esc(S.net.name)}. Publishing needs about ${gnot(NEEDED)}.
-          <div style="margin-top:10px">${fundingHTML(S.net)}</div></div>`;
+        state.innerHTML = `<div class="msg warn">This wallet holds ${gnot(bal)} on ${esc(net.name)}. Publishing needs about ${gnot(NEEDED)}.
+          <div style="margin-top:10px">${fundingHTML(net)}</div></div>`;
         wireFunding(state, () => { state.innerHTML = `<div class="msg ok">Funded. Press “Publish” again.</div>`; });
         e.target.disabled = false;
         return;
@@ -915,7 +919,7 @@ async function publishDialog(rep) {
         memo: "assayer",
       });
       if (res.status !== "success") throw new Error(res.message || res.type || "The transaction failed.");
-      await done({ hash: res.data?.hash, height: res.data?.height });
+      showResult({ hash: res.data?.hash }, false);
     } catch (err) {
       state.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
       e.target.disabled = false;
@@ -924,7 +928,7 @@ async function publishDialog(rep) {
   $("#viaDev", m)?.addEventListener("click", async (e) => {
     e.target.disabled = true;
     state.innerHTML = `<div class="row"><span class="spin"></span>Publishing with test1…</div>`;
-    try { await done(await api("submit-dev", { report: rep, network: S.net.id })); } catch (err) {
+    try { showResult(await api("submit-dev", { report: rep, network: net.id }), true); } catch (err) {
       state.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
       e.target.disabled = false;
     }
