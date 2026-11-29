@@ -6,10 +6,6 @@
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const MARK = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3.5 42 14v20L24 44.5 6 34V14Z" fill="#17141b" stroke="#9b5de5" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="m24 7 12.5 7.3v13L24 34.5 11.5 27.3v-13Z" fill="#211a2c" stroke="#c69cff" stroke-width="1" stroke-linejoin="round"/>
-  <path d="m16 30 8-16 8 16M19.5 24h9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="m24 14 0 20" stroke="#9b5de5" stroke-width="1" opacity=".75"/></svg>`;
-
 const NAV = [["checks", "CHECKS"], ["principles", "PRINCIPLES"], ["faq", "FAQ"], ["start", "START"]];
 
 const PRINCIPLES = [
@@ -62,7 +58,10 @@ export function mountLanding(view, ctx) {
   const demoLink = (d) => (ns ? `#/code/gno.land/r/${ns}/${d}` : "");
   view.innerHTML = `<div class="sp-landing"><div class="sp-page">
     <header class="sp-header sp-header--dark" id="spHeader">
-      <a href="#/" class="sp-header__brand" aria-label="assayer home">${MARK}<span> assayer</span></a>
+      <a href="#/" class="sp-header__brand" aria-label="assayer home">
+        <picture class="sp-brand-image sp-brand-image--dark"><img src="assayer-logo.png" alt=""></picture>
+        <picture class="sp-brand-image sp-brand-image--light"><img src="assayer-logo-dark.png" alt=""></picture>
+      </a>
       <nav class="sp-nav" aria-label="Sections"><span class="sp-nav__pill is-hidden" aria-hidden="true"></span>
         ${NAV.map(([id, l]) => `<a data-go="${id}" href="#/">${l}</a>`).join("")}</nav>
       <div class="sp-header__right"><a href="#/board" class="sp-header__link">BOARD</a><a href="#/rules" class="sp-header__link">RULES</a><a href="#/docs" class="sp-header__link">DOCS</a>
@@ -132,7 +131,7 @@ export function mountLanding(view, ctx) {
     <footer class="sp-foot" data-header-theme="dark">
       <div class="sp-foot__inner">
         <div class="sp-foot__top">
-          <div class="sp-foot__brand"><span class="sp-foot__brand-mark">${MARK} assayer</span>
+          <div class="sp-foot__brand"><span class="sp-foot__brand-mark"><img src="assayer-logo.png" alt="assayer"></span>
             <p class="sp-foot__tag">Audit Gno realms before you deploy.</p>
             <div class="sp-foot__cta">${action("AUDIT A REALM", 'href="#/audit"')}</div></div>
           <nav class="sp-foot__col" aria-label="Product"><h4 class="sp-label">PRODUCT</h4><ul class="sp-foot__links">

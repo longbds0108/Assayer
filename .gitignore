@@ -8,3 +8,5 @@ review.md
 .DS_Store
 /out/
 /site/
+.vercel
+.env*

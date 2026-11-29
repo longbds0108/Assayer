@@ -416,7 +416,7 @@ dialog::backdrop { background: rgba(23, 25, 27, .5); }
 :root { --line: #2a2438; --line-strong: #3a3347; --peer: #c39bf5; }
 body.landing > #appHeader, body.landing > #appFooter, body.landing > .sp-demo-banner { display: none; }
 #appHeader .sp-header__brand { color: var(--ink); }
-#appHeader .sp-header__brand svg { width: 26px; height: 30px; }
+#appHeader .sp-header__brand img { width: 142px; height: auto; }
 #appHeader .sp-nav a { cursor: pointer; color: var(--ink); }
 .net-chip select { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: uppercase; cursor: pointer; padding-right: 2px; }
 .net-chip select option { background: var(--plate); text-transform: none; }
