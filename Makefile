@@ -43,6 +43,7 @@ web:
 	cd cli && GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o ../site/assayer.wasm ./cmd/assayer-web
 	gzip -9 -n -f site/assayer.wasm
 	sed 's|<script src="app.js" type="module"></script>|<script>window.ASSAYER_WEB = true</script><script src="wasm_exec.js"></script><script src="app.js" type="module"></script>|' cli/internal/server/web/index.html > site/index.html
+	cp deploy/vercel.json site/
 	touch site/.nojekyll
 
 clean:

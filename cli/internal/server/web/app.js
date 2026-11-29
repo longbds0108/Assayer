@@ -71,7 +71,13 @@ function wasmReady() {
     const go = new window.Go();
     const res = await fetch("assayer.wasm.gz");
     if (!res.ok) throw new Error(`Could not load the analyzer (${res.status}).`);
-    const bytes = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    // Some hosts send .gz with Content-Encoding: gzip and the browser has
+    // already unpacked it; only gunzip what still starts with the gzip magic.
+    let bytes = await res.arrayBuffer();
+    const head = new Uint8Array(bytes, 0, 2);
+    if (head[0] === 0x1f && head[1] === 0x8b) {
+      bytes = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    }
     const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
     const ready = new Promise((ok) => (window.onAssayerReady = ok));
     go.run(instance);
