@@ -1,0 +1,237 @@
+package rules
+
+import (
+	"strings"
+	"testing"
+
+	"assayer/internal/source"
+)
+
+// boundsSrc holds the bounded patterns that engine 0.3 learned to leave
+// alone, next to their unbounded twins, which must still be reported. As in
+// the demo realms, a trailing `// AS-xxx` comment is the answer key and every
+// other line must stay quiet. Each case mirrors a pattern seen on realms by
+// other builders (docs/EVALUATION.md); the code is written for this test.
+const boundsSrc = `package x
+
+import (
+	"chain"
+	"chain/banker"
+	"strings"
+	"unicode/utf8"
+
+	"gno.land/p/x/check"
+)
+
+const (
+	MaxNotes = 30
+	MaxName  = 16
+	pageSize = 20
+)
+
+type Entry struct {
+	Owner  address
+	Amount int64
+}
+
+var (
+	notes   []string // trimmed to MaxNotes, so quiet
+	names   []string // AS-T01
+	recent  [8]string
+	styles  = []string{"plain", "stars", "flame"}
+	units   = [4]int64{86400, 3600, 60, 1}
+	entries = map[string]*Entry{} // AS-T01
+	total   int64
+	queue   []address // AS-T01
+)
+
+// AddNote keeps the newest MaxNotes notes.
+func AddNote(cur realm, text string) {
+	if len(text) > 140 {
+		panic("too long")
+	}
+	notes = append(notes, text)
+	if len(notes) > MaxNotes {
+		notes = notes[len(notes)-MaxNotes:]
+	}
+}
+
+// Join checks the name in a local helper.
+func Join(cur realm, name string) {
+	n := cleanName(name)
+	names = append(names, n)
+}
+
+func cleanName(raw string) string {
+	rs := []rune(strings.TrimSpace(raw))
+	if len(rs) > MaxName {
+		rs = rs[:MaxName]
+	}
+	return string(rs)
+}
+
+// Tag checks its argument with an imported validator.
+func Tag(cur realm, key, label string) {
+	if err := check.ValidateKey(key); err != nil {
+		panic(err)
+	}
+	if utf8.RuneCountInString(label) > MaxName {
+		panic("label too long")
+	}
+	names = append(names, key+label)
+}
+
+// Shout stores an unchecked string.
+func Shout(cur realm, msg string) { // AS-T02
+	names = append(names, msg)
+}
+
+// Deposit records a stored entry; it is looked up, not taken from the caller.
+func Settle(cur realm, id string) {
+	e := mustEntry(id)
+	total -= e.Amount
+	pay(cur, e.Owner, e.Amount)
+}
+
+func mustEntry(id string) *Entry {
+	e := entries[id]
+	if e == nil {
+		panic("no entry")
+	}
+	return e
+}
+
+func pay(cur realm, to address, amount int64) {
+	b := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	b.SendCoins(cur.Address(), to, chain.Coins{{"ugnot", amount}})
+}
+
+// Sweep lets the caller choose where the coins go.
+func Sweep(cur realm, to address, amount int64) { // AS-S01
+	pay(cur, to, amount)
+}
+
+// Record adds to the entries map.
+func Record(cur realm, id string, amount int64) {
+	if len(id) > 32 {
+		panic("id too long")
+	}
+	entries[id] = &Entry{Owner: cur.Previous().Address(), Amount: amount}
+}
+
+// Get asserts after a nil check.
+func Get(id string) *Entry {
+	var v any = entries[id]
+	if v == nil {
+		return nil
+	}
+	return v.(*Entry)
+}
+
+// Enqueue grows a queue that pops one at a time.
+func Enqueue(cur realm) {
+	if len(queue) > 0 {
+		queue = queue[1:]
+	}
+	queue = append(queue, cur.Previous().Address())
+}
+
+func init() {
+	for i := range recent {
+		recent[i] = "-"
+	}
+}
+
+func isStyle(s string) bool {
+	for _, x := range styles {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+func span(s int64) string {
+	out := ""
+	for _, u := range units {
+		if s >= u {
+			out += "x"
+		}
+	}
+	return out
+}
+
+func bar(v, n int) string {
+	s := ""
+	for i := 0; i < n; i++ {
+		s += "#"
+	}
+	return s
+}
+
+func cells(parts ...string) string {
+	s := ""
+	for _, p := range parts {
+		s += p
+	}
+	return s
+}
+
+func listNames() []string {
+	out := []string{}
+	for _, n := range names { // AS-G01
+		out = append(out, n)
+	}
+	return out
+}
+
+// Render shows bounded pieces and one unbounded list.
+func Render(path string) string {
+	out := ""
+	out += span(90) + bar(3, 10) + cells("a", "b") + bar(1, MaxName)
+	for _, n := range notes {
+		line := "- " + n
+		line += "\n"
+		out += line
+	}
+	for _, q := range queue { // AS-G02
+		out += q.String() // AS-G03
+	}
+	for _, n := range listNames() {
+		out += n
+	}
+	shown := 0
+	for _, n := range names { // stops after pageSize: quiet
+		if shown >= pageSize {
+			break
+		}
+		shown++
+		_ = n
+	}
+	return out
+}
+`
+
+func TestBoundedPatterns(t *testing.T) {
+	p := &source.Package{Files: []source.File{{Name: "x.gno", Body: boundsSrc}}, HasReadme: true}
+	fs, err := Analyze(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := expected(p)
+	have := got(fs)
+	if strings.Join(want, "\n") != strings.Join(have, "\n") {
+		t.Errorf("findings mismatch\nwant:\n  %s\ngot:\n  %s", strings.Join(want, "\n  "), strings.Join(have, "\n  "))
+		for _, f := range fs {
+			t.Logf("%s %s %s: %s", f.Rule, f.Severity, f.Loc(), f.Message)
+		}
+	}
+}
+
+func TestPrivilegedNameIsAWholeWord(t *testing.T) {
+	for name, want := range map[string]bool{"SetFee": true, "Settle": false, "UpdateConfig": true, "Updater": false, "Admins": true, "Withdraw": true} {
+		if got := isPrivilegedName(name); got != want {
+			t.Errorf("isPrivilegedName(%q) = %v, want %v", name, got, want)
+		}
+	}
+}

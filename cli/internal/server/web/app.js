@@ -61,13 +61,40 @@ function toast(msg, ms = 2800) {
 
 // ---------------------------------------------------------------- api & chain
 
+// WEB is the hosted build: the Go server runs in this page as WebAssembly
+// (cmd/assayer-web) and api() calls it directly instead of over HTTP.
+const WEB = !!window.ASSAYER_WEB;
+let wasmLoad = null;
+function wasmReady() {
+  if (window.assayerReady) return Promise.resolve();
+  wasmLoad ??= (async () => {
+    const go = new window.Go();
+    const res = await fetch("assayer.wasm.gz");
+    if (!res.ok) throw new Error(`Could not load the analyzer (${res.status}).`);
+    const bytes = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
+    const ready = new Promise((ok) => (window.onAssayerReady = ok));
+    go.run(instance);
+    await ready;
+  })();
+  return wasmLoad;
+}
+
 async function api(path, body) {
-  const res = await fetch("/api/" + path, body === undefined ? {} : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-  });
+  let status, text;
+  if (WEB) {
+    await wasmReady();
+    const r = await window.assayerFetch(body === undefined ? "GET" : "POST", "/api/" + path, body === undefined ? undefined : JSON.stringify(body));
+    status = r.status; text = r.body;
+  } else {
+    const res = await fetch("/api/" + path, body === undefined ? {} : {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    status = res.status; text = await res.text();
+  }
   let data;
-  try { data = await res.json(); } catch { throw new Error(`The server answered ${res.status} without data.`); }
-  if (!res.ok || (data && data.error)) throw new Error(data.error || `HTTP ${res.status}`);
+  try { data = JSON.parse(text); } catch { throw new Error(`The server answered ${status} without data.`); }
+  if (status >= 400 || (data && data.error)) throw new Error(data.error || `HTTP ${status}`);
   return data;
 }
 
@@ -401,7 +428,8 @@ function sourceReq() {
   return { source: "path", path: s.path.trim(), remote: S.net.rpc };
 }
 
-const gasPossible = () => S.cfg.gno && S.src.mode !== "path" && sourceReady();
+// In the hosted build only the examples carry gas (measured when the site was built).
+const gasPossible = () => (S.cfg.gno || (S.cfg.web && S.src.mode === "demo")) && S.src.mode !== "path" && sourceReady();
 
 function renderAudit() {
   view.innerHTML = `<div class="page">
@@ -542,7 +570,8 @@ const argDefault = (t, setup) => (t === "string" ? (setup ? "item {i}" : "bench 
 function renderGasBody() {
   const box = $("#gasBody");
   if (!box) return;
-  if (!S.cfg.gno) { box.innerHTML = `<p class="small">Gas measurement needs the <code>gno</code> 1.8 binary on the server's PATH.</p>`; return; }
+  if (S.cfg.web && S.src.mode === "files") { box.innerHTML = `<p class="small">In the browser, Assayer runs the 21 rules on your files. Gas is measured with <code>gno test</code>, which needs the local app: <code>make serve</code> (see the README). The examples above include the gas measured when this site was built.</p>`; return; }
+  if (!S.cfg.gno && !S.cfg.web) { box.innerHTML = `<p class="small">Gas measurement needs the <code>gno</code> 1.8 binary on the server's PATH.</p>`; return; }
   if (S.src.mode === "path") { box.innerHTML = `<p class="small">Deployed realms get the static audit. To measure gas, choose “Your files” and add the source.</p>`; return; }
   if (!sourceReady()) { box.innerHTML = `<p class="small">Choose the code first.</p>`; return; }
   const simple = S.funcs.filter((f) => f.params.every((p) => SIMPLE.has(p)));
@@ -971,14 +1000,14 @@ async function renderBoardReport(id) {
     ${sectionHead("Reproduce", "RE-RUN IT YOURSELF", "Same source, same engine, same workload: the result must match byte for byte.")}
     <div class="sheet"><div class="sheet-in">
       <pre class="cmd"><code>${esc(`assayer verify ${b.id} -board ${S.net.board} -remote ${S.net.rpc}`)}</code></pre>
-      <div class="actions">${splitBtn("Re-run on this machine", 'id="rerunBtn"')}${b.workload ? `<button class="btn line" id="dlBench">Download bench.json</button>` : ""}
+      <div class="actions">${S.cfg.web ? "" : splitBtn("Re-run on this machine", 'id="rerunBtn"')}${b.workload ? `<button class="btn line" id="dlBench">Download bench.json</button>` : ""}
         <button class="btn quiet" id="copyVerify">Copy command</button></div>
-      <div id="rerunOut" aria-live="polite"></div>
+      <div id="rerunOut" aria-live="polite">${S.cfg.web ? `<p class="small" style="margin-top:14px">Re-running needs <code>gno</code> on your machine: run the command above with the Assayer CLI. Add <code>-confirm</code> to record a matching re-run on chain from your wallet.</p>` : ""}</div>
       <p class="small" style="margin-top:14px">${b.workload ? TOLERANCE : "No gas workload was published with this report, so only the findings and the static scores can be re-run."}</p></div></div></div>`;
   wireEntries(view);
   $("#dlBench")?.addEventListener("click", () => download("bench.json", benchJSON(b.pkgpath, b.workload), "application/json"));
   $("#copyVerify").onclick = () => navigator.clipboard.writeText(`assayer verify ${b.id} -board ${S.net.board} -remote ${S.net.rpc}`).then(() => toast("Command copied"));
-  $("#rerunBtn").onclick = () => rerunReport(b);
+  $("#rerunBtn")?.addEventListener("click", () => rerunReport(b));
   $("#toDiff").onclick = () => { S.diffPick = { before: null, after: "board:" + b.id }; location.hash = "#/diff"; };
 }
 
@@ -1199,18 +1228,23 @@ function renderFooterLinks() {
 }
 
 async function init() {
+  if (WEB) view.innerHTML = `<div class="page"><div class="row" style="padding:80px 0"><span class="spin"></span>Loading the analyzer into your browser (about 4 MB, cached after the first visit)…</div></div>`;
   try {
     const [cfg, rules, demos] = await Promise.all([api("config"), api("rules"), api("demos")]);
     S.cfg = cfg;
     for (const r of rules) S.rules[r.ID] = r;
     S.demos = demos || [];
   } catch (e) {
-    view.innerHTML = `<div class="page"><div class="sheet empty"><h2>The Assayer server is not running</h2><p>${esc(e.message)}</p>
+    view.innerHTML = WEB ? `<div class="page"><div class="sheet empty"><h2>The analyzer did not load</h2><p>${esc(e.message)}</p>
+      <p>Assayer runs in your browser as WebAssembly; it needs a current Chrome, Firefox or Safari. Reload to try again.</p></div></div>`
+      : `<div class="page"><div class="sheet empty"><h2>The Assayer server is not running</h2><p>${esc(e.message)}</p>
       <p>Start it with <code>assayer serve</code> and open the address it prints.</p></div></div>`;
     return;
   }
   $("#ver").textContent = "v" + S.cfg.version;
-  $("#envInfo").textContent = `Gas measurement ${S.cfg.gno ? "available" : "unavailable (install gno 1.8)"}. AI review: ${S.cfg.ai || "rule explanations only"}.`;
+  $("#envInfo").textContent = S.cfg.web
+    ? "Running in your browser (WebAssembly). Gas for the examples was measured with gno test when the site was built; the local app measures your own code."
+    : `Gas measurement ${S.cfg.gno ? "available" : "unavailable (install gno 1.8)"}. AI review: ${S.cfg.ai || "rule explanations only"}.`;
   renderFooterLinks();
   const sel = $("#netSel");
   sel.innerHTML = S.cfg.networks.map((n) => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join("");

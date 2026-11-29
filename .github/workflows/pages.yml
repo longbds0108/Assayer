@@ -1,0 +1,36 @@
+# Rebuilds the hosted dApp (https://longbds0108.github.io/Assayer/) from main:
+# the Go server compiled to WebAssembly plus the UI (make web), pushed to the
+# gh-pages branch. The examples' gas comes from cli/cmd/assayer-web/demos.json,
+# which `make web-demos` regenerates with gno test.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Build the site
+        run: make web
+      - name: Publish to gh-pages
+        run: |
+          cd site
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Hosted dApp from ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages

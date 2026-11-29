@@ -83,6 +83,8 @@ func main() {
 		err = mcp.Serve(os.Stdin, os.Stdout)
 	case "serve":
 		err = cmdServe(args)
+	case "web-demos": // build step of the browser version (make web)
+		err = cmdWebDemos(args)
 	case "version", "-v", "--version":
 		fmt.Println(report.ToolID())
 	case "help", "-h", "--help":
@@ -903,4 +905,20 @@ func cmdServe(args []string) error {
 		fmt.Println("  warning: listening beyond localhost; anyone who can reach it can run audits on this machine")
 	}
 	return http.ListenAndServe(*addr, srv.Handler())
+}
+
+// cmdWebDemos writes the demo realms and their measured reports as JSON for
+// the browser build (cmd/assayer-web embeds it).
+func cmdWebDemos(args []string) error {
+	ws := findWorkspace()
+	if len(args) > 0 {
+		ws = args[0]
+	}
+	demos, err := server.BuildWebDemos(ws, func(format string, a ...any) { fmt.Fprintf(os.Stderr, format+"\n", a...) })
+	if err != nil {
+		return err
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", " ")
+	return enc.Encode(demos)
 }

@@ -1,0 +1,938 @@
+[
+ {
+  "name": "leakyvault",
+  "pkgpath": "gno.land/r/demo/leakyvault",
+  "summary": "Deliberately buggy ugnot vault: unguarded drain, negative balances, fake deposits.",
+  "bench": "",
+  "files": [
+   {
+    "name": "vault.gno",
+    "body": "// Package leakyvault is a deliberately buggy ugnot vault used to demo\n// Assayer's logic-bug rules. Every bug is intentional and tagged with the\n// rule that should catch it. Do NOT deploy this with real funds.\npackage leakyvault\n\nimport (\n\t\"chain\"\n\t\"chain/banker\"\n\t\"chain/runtime\"\n\n\t\"gno.land/p/nt/avl/v0\"\n)\n\nvar (\n\tadmin    = address(\"g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5\") // AS-S07: fixed admin, no way to rotate\n\tbalances = avl.NewTree()                                       // caller -\u003e int64\n\tplayers  = avl.NewTree()                                       // index -\u003e address\n)\n\n// Deposit credits the caller with amount ugnot.\nfunc Deposit(cur realm, amount int64) { // AS-S04: trusts the argument, never checks the coins actually sent\n\tcaller := cur.Previous().Address()\n\tbalances.Set(caller.String(), balanceOf(caller)+amount)\n\tplayers.Set(itoa(players.Size()), caller)\n}\n\n// Withdraw sends amount ugnot from the caller's balance to `to`.\nfunc Withdraw(cur realm, to address, amount int64) { // AS-S09: `to` never validated\n\tcaller := cur.Previous().Address()\n\tbal := balanceOf(caller)\n\tbalances.Set(caller.String(), bal-amount) // AS-S03: no `amount \u003c= bal` check, balance goes negative\n\n\tb := banker.NewBanker(banker.BankerTypeRealmSend, cur)\n\tb.SendCoins(cur.Address(), to, chain.Coins{{\"ugnot\", amount}})\n}\n\n// Sweep moves every coin the vault holds to `to`.\nfunc Sweep(cur realm, to address) { // AS-S01: anyone can drain the vault\n\tb := banker.NewBanker(banker.BankerTypeRealmSend, cur)\n\tb.SendCoins(cur.Address(), to, b.GetCoins(cur.Address()))\n}\n\n// UpdateFee is meant to be admin-only.\nfunc UpdateFee(cur realm, fee int64) { // AS-S06: privileged-looking name, no caller check\n\tfeeBps = fee\n}\n\nvar feeBps int64 = 30\n\n// Lottery picks a \"random\" depositor.\nfunc Lottery() address {\n\tn := players.Size()\n\tif n == 0 {\n\t\treturn address(\"\")\n\t}\n\tidx := int(runtime.ChainHeight() % int64(n)) // AS-S05: block height is predictable\n\tv := players.Get(itoa(idx))\n\treturn v.(address) // AS-S08: unchecked type assertion\n}\n\nfunc balanceOf(a address) int64 {\n\tv := balances.Get(a.String())\n\tif v == nil {\n\t\treturn 0\n\t}\n\treturn v.(int64)\n}\n\nfunc itoa(n int) string {\n\ts := \"\"\n\tif n == 0 {\n\t\treturn \"0\"\n\t}\n\tfor n \u003e 0 {\n\t\ts = string(rune('0'+n%10)) + s\n\t\tn /= 10\n\t}\n\treturn s\n}\n\n// Render shows the admin and the fee.\nfunc Render(_ string) string {\n\treturn \"# Leaky vault\\n\\nadmin: \" + admin.String() + \"\\n\"\n}\n"
+   }
+  ],
+  "readme": false,
+  "report": {
+   "tool": "assayer/0.3.0 engine:4091a6e6e3b3",
+   "generated": "2026-11-29T13:40:41Z",
+   "target": "gno.land/r/demo/leakyvault",
+   "pkgpath": "gno.land/r/demo/leakyvault",
+   "sourceHash": "8242873053d6f715d81a910e0b9a02cfa7f1687a012a18cc1571c9f46e0163a5",
+   "files": [
+    "vault.gno"
+   ],
+   "scores": {
+    "overall": 49,
+    "security": 15,
+    "state": 100,
+    "cost": 100,
+    "quality": 89
+   },
+   "deductions": [
+    {
+     "category": "security",
+     "points": 25,
+     "reason": "AS-S01 critical at vault.gno:38"
+    },
+    {
+     "category": "security",
+     "points": 15,
+     "reason": "AS-S04 high at vault.gno:21"
+    },
+    {
+     "category": "security",
+     "points": 15,
+     "reason": "AS-S03 high at vault.gno:31"
+    },
+    {
+     "category": "security",
+     "points": 8,
+     "reason": "AS-S09 medium at vault.gno:28"
+    },
+    {
+     "category": "security",
+     "points": 8,
+     "reason": "AS-S06 medium at vault.gno:44"
+    },
+    {
+     "category": "security",
+     "points": 8,
+     "reason": "AS-S05 medium at vault.gno:56"
+    },
+    {
+     "category": "security",
+     "points": 3,
+     "reason": "AS-S07 low at vault.gno:15"
+    },
+    {
+     "category": "security",
+     "points": 3,
+     "reason": "AS-S08 low at vault.gno:58"
+    },
+    {
+     "category": "quality",
+     "points": 8,
+     "reason": "AS-Q01 medium at vault.gno:1"
+    },
+    {
+     "category": "quality",
+     "points": 3,
+     "reason": "AS-Q03 low at vault.gno:1"
+    }
+   ],
+   "findings": [
+    {
+     "rule": "AS-S01",
+     "severity": "critical",
+     "category": "security",
+     "file": "vault.gno",
+     "line": 38,
+     "code": "func Sweep(cur realm, to address) { // AS-S01: anyone can drain the vault",
+     "func": "Sweep",
+     "message": "Sweep is a crossing function that reaches SendCoins (vault.gno:40) without checking the caller."
+    },
+    {
+     "rule": "AS-S04",
+     "severity": "high",
+     "category": "security",
+     "file": "vault.gno",
+     "line": 21,
+     "code": "func Deposit(cur realm, amount int64) { // AS-S04: trusts the argument, never checks the coins actually sent",
+     "func": "Deposit",
+     "message": "Deposit credits state with the `amount` argument but never reads banker.OriginSend()."
+    },
+    {
+     "rule": "AS-S03",
+     "severity": "high",
+     "category": "security",
+     "file": "vault.gno",
+     "line": 31,
+     "code": "balances.Set(caller.String(), bal-amount) // AS-S03: no `amount \u003c= bal` check, balance goes negative",
+     "func": "Withdraw",
+     "message": "`amount` is subtracted and written to state with no prior comparison against the balance."
+    },
+    {
+     "rule": "AS-S09",
+     "severity": "medium",
+     "category": "security",
+     "file": "vault.gno",
+     "line": 28,
+     "code": "func Withdraw(cur realm, to address, amount int64) { // AS-S09: `to` never validated",
+     "func": "Withdraw",
+     "message": "Address argument `to` of Withdraw is used without `to.IsValid()`."
+    },
+    {
+     "rule": "AS-S06",
+     "severity": "medium",
+     "category": "security",
+     "file": "vault.gno",
+     "line": 44,
+     "code": "func UpdateFee(cur realm, fee int64) { // AS-S06: privileged-looking name, no caller check",
+     "func": "UpdateFee",
+     "message": "UpdateFee looks admin-only but anyone can call it and it writes state."
+    },
+    {
+     "rule": "AS-S05",
+     "severity": "medium",
+     "category": "security",
+     "file": "vault.gno",
+     "line": 56,
+     "code": "idx := int(runtime.ChainHeight() % int64(n)) // AS-S05: block height is predictable",
+     "func": "Lottery",
+     "message": "ChainHeight() % n is predictable; it is not a source of randomness."
+    },
+    {
+     "rule": "AS-S07",
+     "severity": "low",
+     "category": "security",
+     "file": "vault.gno",
+     "line": 15,
+     "code": "admin    = address(\"g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5\") // AS-S07: fixed admin, no way to rotate",
+     "message": "`admin` is set once and no function can change it."
+    },
+    {
+     "rule": "AS-S08",
+     "severity": "low",
+     "category": "security",
+     "file": "vault.gno",
+     "line": 58,
+     "code": "return v.(address) // AS-S08: unchecked type assertion",
+     "func": "Lottery",
+     "message": "Unchecked type assertion in exported Lottery panics if the stored value is missing or of another type."
+    },
+    {
+     "rule": "AS-Q01",
+     "severity": "medium",
+     "category": "quality",
+     "file": "vault.gno",
+     "line": 1,
+     "message": "No *_test.gno or filetest in the package."
+    },
+    {
+     "rule": "AS-Q03",
+     "severity": "low",
+     "category": "quality",
+     "file": "vault.gno",
+     "line": 1,
+     "message": "No README.md next to the package."
+    }
+   ],
+   "env": {
+    "assayer": "0.3.0",
+    "engine": "4091a6e6e3b3",
+    "commit": "32c3edf44e4a-dirty"
+   }
+  }
+ },
+ {
+  "name": "slowboard",
+  "pkgpath": "gno.land/r/demo/slowboard",
+  "summary": "Deliberately expensive guestbook: slice state, O(n²) query, unpaginated Render.",
+  "bench": "{\n  \"calls\": [\n    {\n      \"args\": [\n        \"bench {n}\"\n      ],\n      \"func\": \"AddPost\"\n    },\n    {\n      \"args\": [\n        \"{mid}\"\n      ],\n      \"func\": \"Like\"\n    },\n    {\n      \"args\": [],\n      \"func\": \"TopAuthor\",\n      \"query\": true\n    },\n    {\n      \"render\": \"\"\n    }\n  ],\n  \"chainid\": \"dev\",\n  \"key\": \"test1\",\n  \"maxTxGas\": 3000000000,\n  \"pkgpath\": \"gno.land/r/demo/slowboard\",\n  \"projectTo\": 10000,\n  \"remote\": \"127.0.0.1:26657\",\n  \"setup\": {\n    \"args\": [\n      \"seed post number {i}\"\n    ],\n    \"batchSize\": 50,\n    \"func\": \"AddPost\"\n  },\n  \"sizes\": [\n    10,\n    50,\n    100,\n    200,\n    400\n  ]\n}",
+  "files": [
+   {
+    "name": "board.gno",
+    "body": "// Package slowboard is a deliberately expensive guestbook used to demo\n// Assayer. Every cost problem below is intentional and tagged with the\n// rule that should catch it. Do NOT copy this code.\npackage slowboard\n\nimport (\n\t\"strconv\"\n\n\t\"gno.land/p/nt/ufmt/v0\"\n)\n\ntype Post struct {\n\tAuthor address\n\tBody   string\n}\n\nvar (\n\ttitle = \"Slow board\"\n\tposts []Post      // AS-T01: whole slice is re-saved on every append\n\tlikes map[int]int // AS-T01: whole map is re-saved on every write\n)\n\n// Post adds a message.\nfunc AddPost(cur realm, body string) int { // AS-T02: body length never checked\n\tposts = append(posts, Post{Author: cur.Previous().Address(), Body: body})\n\treturn len(posts) - 1\n}\n\n// Like adds one like to a post.\nfunc Like(cur realm, id int) {\n\tif likes == nil {\n\t\tlikes = map[int]int{}\n\t}\n\tlikes[id]++\n}\n\n// Delete removes a post by shifting the slice.\nfunc Delete(cur realm, id int) {\n\tif id \u003c 0 || id \u003e= len(posts) {\n\t\tpanic(\"no such post\")\n\t}\n\tif posts[id].Author != cur.Previous().Address() {\n\t\tpanic(\"not your post\")\n\t}\n\tposts = append(posts[:id], posts[id+1:]...) // AS-T03: O(n) delete\n}\n\n// SetTitle changes the board title.\nfunc SetTitle(cur realm, t string) { // AS-S06: privileged-looking, no caller check\n\ttitle = t\n}\n\n// TopAuthor returns the author with the most posts.\nfunc TopAuthor() string {\n\tbest, bestN := \"\", 0\n\tfor _, p := range posts { // AS-G04: nested loop over state, O(n^2)\n\t\tn := 0\n\t\tfor _, q := range posts {\n\t\t\tif q.Author == p.Author {\n\t\t\t\tn++\n\t\t\t}\n\t\t}\n\t\tif n \u003e bestN {\n\t\t\tbest, bestN = p.Author.String(), n\n\t\t}\n\t}\n\treturn best\n}\n\n// Render lists every post, with no pagination.\nfunc Render(_ string) string {\n\tout := \"# \" + title + \"\\n\\n\"\n\tfor i, p := range posts { // AS-G02: Render walks all state\n\t\tout += ufmt.Sprintf(\"%d. %s (%d likes)\\n\", i, p.Body, likes[i]) // AS-G03: string += in loop\n\t}\n\treturn out + \"\\n\" + strconv.Itoa(len(posts)) + \" posts\\n\"\n}\n"
+   }
+  ],
+  "readme": false,
+  "report": {
+   "tool": "assayer/0.3.0 engine:4091a6e6e3b3 gno:1.8.0",
+   "generated": "2026-11-29T13:40:41Z",
+   "target": "gno.land/r/demo/slowboard",
+   "pkgpath": "gno.land/r/demo/slowboard",
+   "sourceHash": "9d389aa016c37b59a1ca0133cc0dda743d3afc95cd684eb8f3411a8c5cf5d652",
+   "files": [
+    "board.gno"
+   ],
+   "scores": {
+    "overall": 64,
+    "security": 92,
+    "state": 61,
+    "cost": 11,
+    "quality": 89
+   },
+   "deductions": [
+    {
+     "category": "security",
+     "points": 8,
+     "reason": "AS-S06 medium at board.gno:49"
+    },
+    {
+     "category": "state",
+     "points": 15,
+     "reason": "AS-T01 high at board.gno:19"
+    },
+    {
+     "category": "state",
+     "points": 8,
+     "reason": "AS-T01 medium at board.gno:20"
+    },
+    {
+     "category": "state",
+     "points": 8,
+     "reason": "AS-T02 medium at board.gno:24"
+    },
+    {
+     "category": "state",
+     "points": 8,
+     "reason": "AS-T03 medium at board.gno:45"
+    },
+    {
+     "category": "cost",
+     "points": 15,
+     "reason": "AS-G04 high at board.gno:56"
+    },
+    {
+     "category": "cost",
+     "points": 8,
+     "reason": "AS-G02 medium at board.gno:73"
+    },
+    {
+     "category": "cost",
+     "points": 3,
+     "reason": "AS-G03 low at board.gno:74"
+    },
+    {
+     "category": "quality",
+     "points": 8,
+     "reason": "AS-Q01 medium at board.gno:1"
+    },
+    {
+     "category": "quality",
+     "points": 3,
+     "reason": "AS-Q03 low at board.gno:1"
+    },
+    {
+     "category": "cost",
+     "points": 15,
+     "reason": "AddPost measured O(n) (tx)"
+    },
+    {
+     "category": "cost",
+     "points": 20,
+     "reason": "TopAuthor measured O(n^2) (query)"
+    },
+    {
+     "category": "cost",
+     "points": 20,
+     "reason": "TopAuthor exceeds 3B gas after ~1,273 items (≤ projectTo 10,000)"
+    },
+    {
+     "category": "cost",
+     "points": 8,
+     "reason": "Render: measured O(n) (query)"
+    }
+   ],
+   "findings": [
+    {
+     "rule": "AS-S06",
+     "severity": "medium",
+     "category": "security",
+     "file": "board.gno",
+     "line": 49,
+     "code": "func SetTitle(cur realm, t string) { // AS-S06: privileged-looking, no caller check",
+     "func": "SetTitle",
+     "message": "SetTitle looks admin-only but anyone can call it and it writes state."
+    },
+    {
+     "rule": "AS-T01",
+     "severity": "high",
+     "category": "state",
+     "file": "board.gno",
+     "line": 19,
+     "code": "posts []Post      // AS-T01: whole slice is re-saved on every append",
+     "message": "Package-level slice `posts` is re-saved whole on every write; written by AddPost (board.gno:25), Delete (board.gno:45).",
+     "related": [
+      "AddPost",
+      "Delete"
+     ],
+     "verdict": "confirmed: measured AddPost O(n)"
+    },
+    {
+     "rule": "AS-T01",
+     "severity": "medium",
+     "category": "state",
+     "file": "board.gno",
+     "line": 20,
+     "code": "likes map[int]int // AS-T01: whole map is re-saved on every write",
+     "message": "Package-level map `likes` is re-saved whole on every write; written by Like (board.gno:34).",
+     "related": [
+      "Like"
+     ],
+     "verdict": "possible false positive: measured flat in this bench"
+    },
+    {
+     "rule": "AS-T02",
+     "severity": "medium",
+     "category": "state",
+     "file": "board.gno",
+     "line": 24,
+     "code": "func AddPost(cur realm, body string) int { // AS-T02: body length never checked",
+     "func": "AddPost",
+     "message": "AddPost stores `body` into state with no length limit."
+    },
+    {
+     "rule": "AS-T03",
+     "severity": "medium",
+     "category": "state",
+     "file": "board.gno",
+     "line": 45,
+     "code": "posts = append(posts[:id], posts[id+1:]...) // AS-T03: O(n) delete",
+     "func": "Delete",
+     "message": "Removing from state slice `posts` by shifting is O(n) and re-saves the whole slice."
+    },
+    {
+     "rule": "AS-G04",
+     "severity": "high",
+     "category": "cost",
+     "file": "board.gno",
+     "line": 56,
+     "code": "for _, p := range posts { // AS-G04: nested loop over state, O(n^2)",
+     "func": "TopAuthor",
+     "message": "TopAuthor nests a loop over `posts` inside a loop over `posts`: O(n²).",
+     "related": [
+      "TopAuthor"
+     ],
+     "verdict": "confirmed: measured TopAuthor O(n^2)"
+    },
+    {
+     "rule": "AS-G02",
+     "severity": "medium",
+     "category": "cost",
+     "file": "board.gno",
+     "line": 73,
+     "code": "for i, p := range posts { // AS-G02: Render walks all state",
+     "func": "Render",
+     "message": "Render walks all of `posts`; gas grows with its size.",
+     "related": [
+      "Render:"
+     ],
+     "verdict": "confirmed: measured Render: O(n)"
+    },
+    {
+     "rule": "AS-G03",
+     "severity": "low",
+     "category": "cost",
+     "file": "board.gno",
+     "line": 74,
+     "code": "out += ufmt.Sprintf(\"%d. %s (%d likes)\\n\", i, p.Body, likes[i]) // AS-G03: string += in loop",
+     "func": "Render",
+     "message": "`out += …` in a loop copies the whole string every iteration."
+    },
+    {
+     "rule": "AS-Q01",
+     "severity": "medium",
+     "category": "quality",
+     "file": "board.gno",
+     "line": 1,
+     "message": "No *_test.gno or filetest in the package."
+    },
+    {
+     "rule": "AS-Q03",
+     "severity": "low",
+     "category": "quality",
+     "file": "board.gno",
+     "line": 1,
+     "message": "No README.md next to the package."
+    }
+   ],
+   "funcs": [
+    {
+     "name": "AddPost",
+     "crossing": true,
+     "points": [
+      {
+       "n": 10,
+       "gas": 48069,
+       "storage": 528
+      },
+      {
+       "n": 50,
+       "gas": 120813,
+       "storage": 534
+      },
+      {
+       "n": 100,
+       "gas": 211456,
+       "storage": 535
+      },
+      {
+       "n": 200,
+       "gas": 394847,
+       "storage": 538
+      },
+      {
+       "n": 400,
+       "gas": 759381,
+       "storage": 538
+      }
+     ],
+     "fit": {
+      "class": "O(n)",
+      "a": 29570.02307375361,
+      "b": 1824.626163988463,
+      "r2": 0.9999983855531007
+     },
+     "class": "O(n)",
+     "maxN": 400,
+     "gasAtMaxN": 759381,
+     "gasPerItem": 1825,
+     "storageBytes": 538,
+     "storageClass": "O(1)",
+     "feeUgnot": 54560,
+     "projectTo": 10000,
+     "gasAtProjectTo": 18275832,
+     "maxTxGas": 3000000000,
+     "breaksAtN": 1644157
+    },
+    {
+     "name": "Like",
+     "crossing": true,
+     "points": [
+      {
+       "n": 10,
+       "gas": 17262,
+       "storage": 366
+      },
+      {
+       "n": 50,
+       "gas": 17283,
+       "storage": 371
+      },
+      {
+       "n": 100,
+       "gas": 17283,
+       "storage": 371
+      },
+      {
+       "n": 200,
+       "gas": 17298,
+       "storage": 374
+      },
+      {
+       "n": 400,
+       "gas": 17298,
+       "storage": 374
+      }
+     ],
+     "fit": {
+      "class": "O(1)",
+      "a": 17284.8,
+      "b": 0,
+      "r2": 0.9400625392031936
+     },
+     "class": "O(1)",
+     "maxN": 400,
+     "gasAtMaxN": 17298,
+     "gasPerItem": 0,
+     "storageBytes": 374,
+     "storageClass": "O(1)",
+     "feeUgnot": 37418,
+     "projectTo": 10000,
+     "gasAtProjectTo": 17298,
+     "maxTxGas": 3000000000
+    },
+    {
+     "name": "TopAuthor",
+     "crossing": false,
+     "points": [
+      {
+       "n": 10,
+       "gas": 213932,
+       "storage": 0
+      },
+      {
+       "n": 50,
+       "gas": 4736972,
+       "storage": 0
+      },
+      {
+       "n": 100,
+       "gas": 18711272,
+       "storage": 0
+      },
+      {
+       "n": 200,
+       "gas": 74394872,
+       "storage": 0
+      },
+      {
+       "n": 400,
+       "gas": 296702072,
+       "storage": 0
+      }
+     ],
+     "fit": {
+      "class": "O(n^2)",
+      "a": 129429.03336401106,
+      "b": 1853.7722240507053,
+      "r2": 0.9999995710943047
+     },
+     "class": "O(n^2)",
+     "maxN": 400,
+     "gasAtMaxN": 296702072,
+     "gasPerItem": 1481164,
+     "storageBytes": 0,
+     "storageClass": "O(1)",
+     "feeUgnot": 296703,
+     "projectTo": 10000,
+     "gasAtProjectTo": 185377351834,
+     "maxTxGas": 3000000000,
+     "breaksAtN": 1273
+    },
+    {
+     "name": "Render:",
+     "crossing": false,
+     "render": true,
+     "points": [
+      {
+       "n": 10,
+       "gas": 2878791,
+       "storage": 0
+      },
+      {
+       "n": 50,
+       "gas": 14059368,
+       "storage": 0
+      },
+      {
+       "n": 100,
+       "gas": 28069351,
+       "storage": 0
+      },
+      {
+       "n": 200,
+       "gas": 57809980,
+       "storage": 0
+      },
+      {
+       "n": 400,
+       "gas": 117476163,
+       "storage": 0
+      }
+     ],
+     "fit": {
+      "class": "O(n)",
+      "a": -731036.9917593735,
+      "b": 294669.5236299959,
+      "r2": 0.9998627811557979
+     },
+     "class": "O(n)",
+     "maxN": 400,
+     "gasAtMaxN": 117476163,
+     "gasPerItem": 294670,
+     "storageBytes": 0,
+     "storageClass": "O(1)",
+     "feeUgnot": 117477,
+     "projectTo": 10000,
+     "gasAtProjectTo": 2945964199,
+     "maxTxGas": 3000000000,
+     "breaksAtN": 10184
+    }
+   ],
+   "gas": {
+    "mode": "offline",
+    "sizes": [
+     10,
+     50,
+     100,
+     200,
+     400
+    ],
+    "projectTo": 10000,
+    "maxTxGas": 3000000000,
+    "ugnotPerGas": 0.001,
+    "storagePrice": 100
+   },
+   "env": {
+    "assayer": "0.3.0",
+    "engine": "4091a6e6e3b3",
+    "gno": "1.8.0",
+    "commit": "32c3edf44e4a-dirty"
+   },
+   "workload": {
+    "sizes": [
+     10,
+     50,
+     100,
+     200,
+     400
+    ],
+    "projectTo": 10000,
+    "maxTxGas": 3000000000,
+    "setup": {
+     "func": "AddPost",
+     "args": [
+      "seed post number {i}"
+     ]
+    },
+    "calls": [
+     {
+      "func": "AddPost",
+      "args": [
+       "bench {n}"
+      ]
+     },
+     {
+      "func": "Like",
+      "args": [
+       "{mid}"
+      ]
+     },
+     {
+      "func": "TopAuthor",
+      "query": true
+     },
+     {
+      "render": ""
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "fastboard",
+  "pkgpath": "gno.land/r/demo/fastboard",
+  "summary": "slowboard with every finding fixed: avl.Tree, pager, guard, ownable.",
+  "bench": "{\n  \"calls\": [\n    {\n      \"args\": [\n        \"bench {n}\"\n      ],\n      \"func\": \"AddPost\"\n    },\n    {\n      \"args\": [\n        \"{mid}\"\n      ],\n      \"func\": \"Like\"\n    },\n    {\n      \"args\": [],\n      \"func\": \"TopAuthor\",\n      \"query\": true\n    },\n    {\n      \"render\": \"\"\n    }\n  ],\n  \"chainid\": \"dev\",\n  \"key\": \"test1\",\n  \"maxTxGas\": 3000000000,\n  \"pkgpath\": \"gno.land/r/demo/fastboard\",\n  \"projectTo\": 10000,\n  \"remote\": \"127.0.0.1:26657\",\n  \"setup\": {\n    \"args\": [\n      \"seed post number {i}\"\n    ],\n    \"batchSize\": 50,\n    \"func\": \"AddPost\"\n  },\n  \"sizes\": [\n    10,\n    50,\n    100,\n    200,\n    400\n  ]\n}",
+  "files": [
+   {
+    "name": "board.gno",
+    "body": "// Package fastboard is slowboard with every Assayer finding fixed. It keeps\n// the same public API (AddPost, Like, Delete, SetTitle, TopAuthor, Render) so\n// the same bench config measures both and `assayer diff` shows the gain.\n//\n//   - posts live in an avl.Tree: an append persists O(log n) nodes, not the\n//     whole slice (AS-T01), and Delete is tree.Remove (AS-T03)\n//   - likes are a field of the post, so a like rewrites one object (AS-T01)\n//   - post bodies and titles are length-capped (AS-T02)\n//   - SetTitle is owner-only and ownership can be transferred (AS-S06, AS-S07)\n//   - TopAuthor reads a ranking index instead of a nested loop (AS-G04)\n//   - Render is paginated with pager and uses strings.Builder (AS-G02, AS-G03)\npackage fastboard\n\nimport (\n\t\"strconv\"\n\t\"strings\"\n\n\tguard \"gno.land/p/assayer/guard/v0\"\n\tpager \"gno.land/p/assayer/pager/v0\"\n\t\"gno.land/p/nt/avl/v0\"\n\t\"gno.land/p/nt/ownable/v0\"\n)\n\nconst (\n\t// MaxBodyLen caps the size of one post.\n\tMaxBodyLen = 280\n\t// MaxTitleLen caps the board title.\n\tMaxTitleLen = 64\n)\n\n// Post is one guestbook entry.\ntype Post struct {\n\tID     int\n\tAuthor address\n\tBody   string\n\tLikes  int\n}\n\nvar (\n\towner   = ownable.NewWithAddress(\"g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5\")\n\ttitle   = \"Fast board\"\n\tposts   = avl.NewTree() // padded id -\u003e *Post\n\tcounts  = avl.NewTree() // author -\u003e int (posts by author)\n\tranking = avl.NewTree() // padded count + \"|\" + author -\u003e author\n\tnextID  = 0\n)\n\n// AddPost adds a message and returns its id.\nfunc AddPost(cur realm, body string) int {\n\tguard.RequireNonEmpty(body, \"body\")\n\tguard.RequireMaxLen(body, MaxBodyLen, \"body\")\n\tauthor := cur.Previous().Address()\n\tid := nextID\n\tnextID++\n\tposts.Set(pad(id), \u0026Post{ID: id, Author: author, Body: body})\n\tbump(author, 1)\n\treturn id\n}\n\n// Like adds one like to a post.\nfunc Like(cur realm, id int) {\n\tgetPost(id).Likes++\n}\n\n// Delete removes one of the caller's posts.\nfunc Delete(cur realm, id int) {\n\tp := getPost(id)\n\tif p.Author != cur.Previous().Address() {\n\t\tpanic(\"not your post\")\n\t}\n\tposts.Remove(pad(id))\n\tbump(p.Author, -1)\n}\n\n// SetTitle changes the board title. Owner only.\nfunc SetTitle(cur realm, t string) {\n\towner.AssertOwnedBy(cur.Previous().Address())\n\tguard.RequireMaxLen(t, MaxTitleLen, \"title\")\n\ttitle = t\n}\n\n// TransferOwnership hands the board to a new owner. Owner only.\nfunc TransferOwnership(cur realm, newOwner address) {\n\tif err := owner.TransferOwnership(0, cur, newOwner); err != nil {\n\t\tpanic(err)\n\t}\n}\n\n// TopAuthor returns the author with the most posts, in O(log n).\nfunc TopAuthor() string {\n\tif ranking.Size() == 0 {\n\t\treturn \"\"\n\t}\n\t_, v := ranking.GetByIndex(ranking.Size() - 1)\n\ta, _ := v.(address)\n\treturn a.String()\n}\n\n// Count returns the number of posts.\nfunc Count() int { return posts.Size() }\n\n// Render lists posts newest first, one page at a time.\nfunc Render(path string) string {\n\toffset, limit := pager.Parse(path)\n\tpage := pager.Of(posts, offset, limit, true)\n\n\tvar b strings.Builder\n\tb.WriteString(\"# \" + title + \"\\n\\n\")\n\tfor _, it := range page.Items {\n\t\tp, ok := it.Value.(*Post)\n\t\tif !ok {\n\t\t\tcontinue\n\t\t}\n\t\tb.WriteString(strconv.Itoa(p.ID) + \". \" + p.Body + \" (\" + strconv.Itoa(p.Likes) + \" likes)\\n\")\n\t}\n\tb.WriteString(page.Nav(\"\"))\n\tb.WriteString(\"\\n\" + strconv.Itoa(posts.Size()) + \" posts\\n\")\n\treturn b.String()\n}\n\nfunc getPost(id int) *Post {\n\tv := posts.Get(pad(id))\n\tif v == nil {\n\t\tpanic(\"no such post\")\n\t}\n\tp, ok := v.(*Post)\n\tif !ok {\n\t\tpanic(\"corrupt post\")\n\t}\n\treturn p\n}\n\n// bump moves author's post count by delta and keeps the ranking index in sync.\nfunc bump(author address, delta int) {\n\tkey := author.String()\n\tn := 0\n\tif v := counts.Get(key); v != nil {\n\t\tn, _ = v.(int)\n\t\tranking.Remove(pad(n) + \"|\" + key)\n\t}\n\tn += delta\n\tif n \u003c= 0 {\n\t\tcounts.Remove(key)\n\t\treturn\n\t}\n\tcounts.Set(key, n)\n\tranking.Set(pad(n)+\"|\"+key, author)\n}\n\n// pad gives fixed-width keys so avl order matches numeric order.\nfunc pad(n int) string {\n\ts := strconv.Itoa(n)\n\tfor len(s) \u003c 10 {\n\t\ts = \"0\" + s\n\t}\n\treturn s\n}\n"
+   },
+   {
+    "name": "board_test.gno",
+    "body": "package fastboard\n\nimport (\n\t\"strings\"\n\t\"testing\"\n\n\t\"gno.land/p/nt/testutils/v0\"\n\t\"gno.land/p/nt/uassert/v0\"\n)\n\nvar (\n\talice = testutils.TestAddress(\"alice\")\n\tbob   = testutils.TestAddress(\"bob\")\n\tboss  = address(\"g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5\")\n)\n\nfunc TestPostsLikesAndTopAuthor(cur realm, t *testing.T) {\n\ttesting.SetRealm(testing.NewUserRealm(alice))\n\ta0 := AddPost(cross(cur), \"hello\")\n\tAddPost(cross(cur), \"again\")\n\ttesting.SetRealm(testing.NewUserRealm(bob))\n\tb0 := AddPost(cross(cur), \"hi\")\n\tLike(cross(cur), a0)\n\tLike(cross(cur), a0)\n\n\tuassert.Equal(t, 3, Count())\n\tuassert.Equal(t, alice.String(), TopAuthor())\n\tuassert.True(t, strings.Contains(Render(\"\"), \"0. hello (2 likes)\"))\n\n\tuassert.AbortsContains(t, cur, \"not your post\", func() { Delete(cross(cur), a0) })\n\tDelete(cross(cur), b0)\n\tuassert.Equal(t, 2, Count())\n\tuassert.AbortsContains(t, cur, \"no such post\", func() { Like(cross(cur), b0) })\n}\n\nfunc TestInputLimits(cur realm, t *testing.T) {\n\ttesting.SetRealm(testing.NewUserRealm(alice))\n\tuassert.AbortsContains(t, cur, \"body is empty\", func() { AddPost(cross(cur), \"\") })\n\tuassert.AbortsContains(t, cur, \"longer than\", func() { AddPost(cross(cur), strings.Repeat(\"x\", MaxBodyLen+1)) })\n}\n\nfunc TestOwnerOnly(cur realm, t *testing.T) {\n\ttesting.SetRealm(testing.NewUserRealm(alice))\n\tuassert.AbortsContains(t, cur, \"not owner\", func() { SetTitle(cross(cur), \"pwned\") })\n\n\ttesting.SetRealm(testing.NewUserRealm(boss))\n\tSetTitle(cross(cur), \"Renamed\")\n\tuassert.True(t, strings.HasPrefix(Render(\"\"), \"# Renamed\"))\n\tTransferOwnership(cross(cur), alice)\n\n\ttesting.SetRealm(testing.NewUserRealm(alice))\n\tSetTitle(cross(cur), \"Alice's board\")\n}\n\nfunc TestRenderIsPaginated(cur realm, t *testing.T) {\n\ttesting.SetRealm(testing.NewUserRealm(bob))\n\tfor i := 0; i \u003c 45; i++ {\n\t\tAddPost(cross(cur), \"p\")\n\t}\n\tout := Render(\"\")\n\tuassert.True(t, strings.Contains(out, \"page 1/\"), out)\n\tuassert.True(t, strings.Contains(Render(\"?page=2\u0026size=20\"), \"page 2/\"))\n}\n"
+   }
+  ],
+  "readme": true,
+  "report": {
+   "tool": "assayer/0.3.0 engine:4091a6e6e3b3 gno:1.8.0",
+   "generated": "2026-11-29T13:40:45Z",
+   "target": "gno.land/r/demo/fastboard",
+   "pkgpath": "gno.land/r/demo/fastboard",
+   "sourceHash": "c94136895568a89c38c6fbde09ff0b67ba4f5ed2b489b46cfbf573f7ee0b1f8e",
+   "files": [
+    "board.gno"
+   ],
+   "scores": {
+    "overall": 100,
+    "security": 100,
+    "state": 100,
+    "cost": 100,
+    "quality": 100
+   },
+   "deductions": null,
+   "findings": null,
+   "funcs": [
+    {
+     "name": "AddPost",
+     "crossing": true,
+     "points": [
+      {
+       "n": 10,
+       "gas": 461907,
+       "storage": 2961
+      },
+      {
+       "n": 50,
+       "gas": 541953,
+       "storage": 2991
+      },
+      {
+       "n": 100,
+       "gas": 621216,
+       "storage": 2980
+      },
+      {
+       "n": 200,
+       "gas": 661224,
+       "storage": 2980
+      },
+      {
+       "n": 400,
+       "gas": 702061,
+       "storage": 2998
+      }
+     ],
+     "fit": {
+      "class": "O(log n)",
+      "a": 299816.5735556575,
+      "b": 46689.70930092698,
+      "r2": 0.9823554277605792
+     },
+     "class": "O(log n)",
+     "maxN": 400,
+     "gasAtMaxN": 702061,
+     "gasPerItem": 169,
+     "storageBytes": 2998,
+     "storageClass": "O(1)",
+     "feeUgnot": 300503,
+     "projectTo": 10000,
+     "gasAtProjectTo": 920216,
+     "maxTxGas": 3000000000
+    },
+    {
+     "name": "Like",
+     "crossing": true,
+     "points": [
+      {
+       "n": 10,
+       "gas": 93755,
+       "storage": 19
+      },
+      {
+       "n": 50,
+       "gas": 110109,
+       "storage": 18
+      },
+      {
+       "n": 100,
+       "gas": 116086,
+       "storage": 18
+      },
+      {
+       "n": 200,
+       "gas": 135056,
+       "storage": 18
+      },
+      {
+       "n": 400,
+       "gas": 141263,
+       "storage": 18
+      }
+     ],
+     "fit": {
+      "class": "O(log n)",
+      "a": 60500.70583416653,
+      "b": 9209.713175068538,
+      "r2": 0.9575744040698293
+     },
+     "class": "O(log n)",
+     "maxN": 400,
+     "gasAtMaxN": 141263,
+     "gasPerItem": 33,
+     "storageBytes": 18,
+     "storageClass": "O(1)",
+     "feeUgnot": 1942,
+     "projectTo": 10000,
+     "gasAtProjectTo": 182877,
+     "maxTxGas": 3000000000
+    },
+    {
+     "name": "TopAuthor",
+     "crossing": false,
+     "points": [
+      {
+       "n": 10,
+       "gas": 23200,
+       "storage": 0
+      },
+      {
+       "n": 50,
+       "gas": 23200,
+       "storage": 0
+      },
+      {
+       "n": 100,
+       "gas": 23200,
+       "storage": 0
+      },
+      {
+       "n": 200,
+       "gas": 23200,
+       "storage": 0
+      },
+      {
+       "n": 400,
+       "gas": 23200,
+       "storage": 0
+      }
+     ],
+     "fit": {
+      "class": "O(1)",
+      "a": 23200,
+      "b": 0,
+      "r2": 1
+     },
+     "class": "O(1)",
+     "maxN": 400,
+     "gasAtMaxN": 23200,
+     "gasPerItem": 0,
+     "storageBytes": 0,
+     "storageClass": "O(1)",
+     "feeUgnot": 24,
+     "projectTo": 10000,
+     "gasAtProjectTo": 23200,
+     "maxTxGas": 3000000000
+    },
+    {
+     "name": "Render:",
+     "crossing": false,
+     "render": true,
+     "points": [
+      {
+       "n": 10,
+       "gas": 938298,
+       "storage": 0
+      },
+      {
+       "n": 50,
+       "gas": 1789202,
+       "storage": 0
+      },
+      {
+       "n": 100,
+       "gas": 1781768,
+       "storage": 0
+      },
+      {
+       "n": 200,
+       "gas": 2148940,
+       "storage": 0
+      },
+      {
+       "n": 400,
+       "gas": 2174668,
+       "storage": 0
+      }
+     ],
+     "fit": {
+      "class": "O(log n)",
+      "a": 265006.35834904754,
+      "b": 235375.14986346258,
+      "r2": 0.9248486538359982
+     },
+     "class": "O(log n)",
+     "maxN": 400,
+     "gasAtMaxN": 2174668,
+     "gasPerItem": 850,
+     "storageBytes": 0,
+     "storageClass": "O(1)",
+     "feeUgnot": 2175,
+     "projectTo": 10000,
+     "gasAtProjectTo": 3392604,
+     "maxTxGas": 3000000000
+    }
+   ],
+   "gas": {
+    "mode": "offline",
+    "sizes": [
+     10,
+     50,
+     100,
+     200,
+     400
+    ],
+    "projectTo": 10000,
+    "maxTxGas": 3000000000,
+    "ugnotPerGas": 0.001,
+    "storagePrice": 100
+   },
+   "env": {
+    "assayer": "0.3.0",
+    "engine": "4091a6e6e3b3",
+    "gno": "1.8.0",
+    "commit": "32c3edf44e4a-dirty"
+   },
+   "workload": {
+    "sizes": [
+     10,
+     50,
+     100,
+     200,
+     400
+    ],
+    "projectTo": 10000,
+    "maxTxGas": 3000000000,
+    "setup": {
+     "func": "AddPost",
+     "args": [
+      "seed post number {i}"
+     ]
+    },
+    "calls": [
+     {
+      "func": "AddPost",
+      "args": [
+       "bench {n}"
+      ]
+     },
+     {
+      "func": "Like",
+      "args": [
+       "{mid}"
+      ]
+     },
+     {
+      "func": "TopAuthor",
+      "query": true
+     },
+     {
+      "render": ""
+     }
+    ]
+   }
+  }
+ }
+]

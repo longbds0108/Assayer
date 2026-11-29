@@ -32,6 +32,9 @@ type Options struct {
 	// Workspace is an extra gno workspace for resolving local imports of
 	// packages that live outside one (uploads to `assayer serve`).
 	Workspace string
+	// Package, when set, is audited instead of loading Target (the browser
+	// build has no file system).
+	Package *source.Package
 }
 
 // Load resolves a target to a package.
@@ -50,9 +53,12 @@ func Load(target, remote string) (*source.Package, error) {
 
 // Run audits one package and returns the report.
 func Run(o Options) (*report.Report, error) {
-	pkg, err := Load(o.Target, o.Remote)
-	if err != nil {
-		return nil, err
+	pkg := o.Package
+	if pkg == nil {
+		var err error
+		if pkg, err = Load(o.Target, o.Remote); err != nil {
+			return nil, err
+		}
 	}
 	findings, err := rules.Analyze(pkg)
 	if err != nil {

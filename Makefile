@@ -3,7 +3,7 @@ export GNOROOT
 
 GNO_PKGS = gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board demo/r/fastboard
 
-.PHONY: build test test-go test-gno demo serve chain clean
+.PHONY: build test test-go test-gno demo serve chain clean web web-demos
 
 build:
 	cd cli && go build -o ../bin/assayer ./cmd/assayer
@@ -29,6 +29,21 @@ chain:
 
 serve: build
 	./bin/assayer serve -dev-key test1
+
+# The hosted dApp in site/: the server compiled to WebAssembly plus the UI.
+# web-demos re-measures the examples with gno test (needs gno); web reuses
+# cli/cmd/assayer-web/demos.json. Files are overwritten in place.
+web-demos: build
+	./bin/assayer web-demos > cli/cmd/assayer-web/demos.json
+
+web:
+	mkdir -p site
+	cp cli/internal/server/web/* site/
+	r="$$(cd cli && go env GOROOT)"; cp "$$r/lib/wasm/wasm_exec.js" site/ 2>/dev/null || cp "$$r/misc/wasm/wasm_exec.js" site/
+	cd cli && GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o ../site/assayer.wasm ./cmd/assayer-web
+	gzip -9 -n -f site/assayer.wasm
+	sed 's|<script src="app.js" type="module"></script>|<script>window.ASSAYER_WEB = true</script><script src="wasm_exec.js"></script><script src="app.js" type="module"></script>|' cli/internal/server/web/index.html > site/index.html
+	touch site/.nojekyll
 
 clean:
 	rm -rf bin out

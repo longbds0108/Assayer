@@ -73,7 +73,35 @@ type Config struct {
 	Workspace string // gno workspace with demo/ and the assayer packages
 	Networks  []Network
 	DevKey    chain.Gnokey // optional: lets the UI submit on local gnodev without a wallet
+	// Web is the browser build (WebAssembly, no file system, no gno binary):
+	// uploads are audited in memory, demos come with gas measured at build
+	// time, and re-runs, gas measurement and the dev key stay in the local app.
+	Web      bool
+	WebDemos []WebDemo
 }
+
+// WebDemo is a demo realm packed into the browser build, with its report as
+// measured by `gno test` when the site was built.
+type WebDemo struct {
+	Name    string         `json:"name"`
+	PkgPath string         `json:"pkgpath"`
+	Summary string         `json:"summary"`
+	Bench   string         `json:"bench"`
+	Files   []fileIn       `json:"files"`
+	Readme  bool           `json:"readme"`
+	Report  *report.Report `json:"report"`
+}
+
+func (d WebDemo) pkg() *source.Package {
+	p := &source.Package{PkgPath: d.PkgPath, HasReadme: d.Readme, HasGnomod: true}
+	for _, f := range d.Files {
+		p.Files = append(p.Files, source.File{Name: f.Name, Body: f.Body})
+	}
+	return p
+}
+
+// errLocalOnly answers the features the browser build cannot run.
+var errLocalOnly = errors.New("this runs in the local app (make serve): the browser cannot run gno or hold keys")
 
 // Server is the HTTP handler.
 type Server struct {
@@ -92,6 +120,9 @@ type entry struct {
 
 // New creates a server.
 func New(cfg Config) (*Server, error) {
+	if cfg.Web {
+		return &Server{cfg: cfg, cache: map[string]*entry{}}, nil
+	}
 	tmp, err := os.MkdirTemp("", "assayer-serve-")
 	if err != nil {
 		return nil, err
@@ -100,7 +131,11 @@ func New(cfg Config) (*Server, error) {
 }
 
 // Close removes temporary uploads.
-func (s *Server) Close() { os.RemoveAll(s.tmp) }
+func (s *Server) Close() {
+	if s.tmp != "" {
+		os.RemoveAll(s.tmp)
+	}
+}
 
 // Handler returns the routes.
 func (s *Server) Handler() http.Handler {
@@ -182,7 +217,8 @@ func (s *Server) handleConfig(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"version":    report.Version,
 		"networks":   s.cfg.Networks,
-		"gno":        gnoErr == nil,
+		"web":        s.cfg.Web,
+		"gno":        !s.cfg.Web && gnoErr == nil,
 		"ai":         ai.Provider(),
 		"devKey":     s.cfg.DevKey.Key != "",
 		"devAddress": s.devAddress(),
@@ -232,6 +268,13 @@ var demoBlurb = map[string]string{
 }
 
 func (s *Server) demos() []demo {
+	if s.cfg.Web {
+		var out []demo
+		for _, d := range s.cfg.WebDemos {
+			out = append(out, demo{Name: d.Name, PkgPath: d.PkgPath, Summary: d.Summary, Bench: d.Bench})
+		}
+		return out
+	}
 	if s.cfg.Workspace == "" {
 		return nil
 	}
@@ -318,32 +361,30 @@ var (
 )
 
 // stage writes uploaded files to a fresh package directory.
-func (s *Server) stage(req auditReq) (string, error) {
+// collect validates an upload and returns it as a package (in memory).
+func collect(req auditReq) (*source.Package, error) {
 	if len(req.Files) == 0 {
-		return "", errors.New("no files")
+		return nil, errors.New("no files")
 	}
 	if len(req.Files) > 40 {
-		return "", errors.New("at most 40 files")
+		return nil, errors.New("at most 40 files")
 	}
 	pkgPath := strings.TrimSpace(req.PkgPath)
-	dir := filepath.Join(s.tmp, newID())
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", err
-	}
+	p := &source.Package{HasGnomod: true}
 	total, gnoFiles, pkgName := 0, 0, ""
 	for _, f := range req.Files {
 		name := filepath.Base(f.Name)
 		total += len(f.Body)
 		if total > 2<<20 {
-			return "", errors.New("upload larger than 2 MB")
+			return nil, errors.New("upload larger than 2 MB")
 		}
 		switch {
 		case name == "gnomod.toml":
 			if pkgPath == "" {
 				pkgPath = source.ModulePath(f.Body)
 			}
-			continue
 		case strings.EqualFold(name, "README.md"):
+			p.HasReadme = true
 		case fileNameRe.MatchString(name):
 			gnoFiles++
 			if pkgName == "" && !source.IsTest(name) {
@@ -351,15 +392,11 @@ func (s *Server) stage(req auditReq) (string, error) {
 					pkgName = m[1]
 				}
 			}
-		default:
-			continue // ignore anything else
-		}
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(f.Body), 0o644); err != nil {
-			return "", err
+			p.Files = append(p.Files, source.File{Name: name, Body: f.Body})
 		}
 	}
 	if gnoFiles == 0 {
-		return "", errors.New("no .gno files in the upload")
+		return nil, errors.New("no .gno files in the upload")
 	}
 	if pkgPath == "" {
 		if pkgName == "" {
@@ -368,10 +405,82 @@ func (s *Server) stage(req auditReq) (string, error) {
 		pkgPath = "gno.land/r/demo/" + pkgName
 	}
 	if !pkgPathRe.MatchString(pkgPath) {
-		return "", fmt.Errorf("invalid package path %q (want gno.land/r/<ns>/<name>)", pkgPath)
+		return nil, fmt.Errorf("invalid package path %q (want gno.land/r/<ns>/<name>)", pkgPath)
 	}
-	mod := fmt.Sprintf("module = %q\ngno = \"0.9\"\n", pkgPath)
+	p.PkgPath = pkgPath
+	sort.Slice(p.Files, func(i, j int) bool { return p.Files[i].Name < p.Files[j].Name })
+	return p, nil
+}
+
+// stage writes an upload to a temporary package directory (gas needs one).
+func (s *Server) stage(req auditReq) (string, error) {
+	p, err := collect(req)
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(s.tmp, newID())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	for _, f := range req.Files {
+		name := filepath.Base(f.Name)
+		if strings.EqualFold(name, "README.md") || fileNameRe.MatchString(name) {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(f.Body), 0o644); err != nil {
+				return "", err
+			}
+		}
+	}
+	mod := fmt.Sprintf("module = %q\ngno = \"0.9\"\n", p.PkgPath)
 	return dir, os.WriteFile(filepath.Join(dir, "gnomod.toml"), []byte(mod), 0o644)
+}
+
+// load returns the package a request names. The browser build keeps
+// uploads and demos in memory.
+func (s *Server) load(req auditReq) (*source.Package, string, error) {
+	if s.cfg.Web {
+		switch req.Source {
+		case "files":
+			p, err := collect(req)
+			return p, "", err
+		case "demo":
+			if d := s.webDemo(req.Demo); d != nil {
+				return d.pkg(), "", nil
+			}
+			return nil, "", fmt.Errorf("unknown demo %q", req.Demo)
+		}
+	}
+	target, remote, err := s.target(req)
+	if err != nil {
+		return nil, "", err
+	}
+	p, err := audit.Load(target, remote)
+	if err != nil {
+		return nil, "", humanize(err, target)
+	}
+	return p, remote, nil
+}
+
+func (s *Server) webDemo(name string) *WebDemo {
+	for i := range s.cfg.WebDemos {
+		if s.cfg.WebDemos[i].Name == name {
+			return &s.cfg.WebDemos[i]
+		}
+	}
+	return nil
+}
+
+// sameBench reports two bench configs that measure the same thing.
+func sameBench(a, b string) bool {
+	norm := func(s string) string {
+		var m map[string]any
+		if json.Unmarshal([]byte(s), &m) != nil {
+			return s
+		}
+		delete(m, "dir")
+		out, _ := json.Marshal(m)
+		return string(out)
+	}
+	return norm(a) == norm(b)
 }
 
 func (s *Server) target(req auditReq) (string, string, error) {
@@ -408,6 +517,10 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	var req auditReq
 	if err := readJSON(r, &req); err != nil {
 		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	if s.cfg.Web {
+		s.webAudit(w, req)
 		return
 	}
 	target, remote, err := s.target(req)
@@ -448,6 +561,42 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
+// webAudit is handleAudit for the browser build: the static rules run here;
+// a demo audited with its own bench config gets the gas measured when the
+// site was built (gno test is deterministic, so the numbers are the ones a
+// local run prints).
+func (s *Server) webAudit(w http.ResponseWriter, req auditReq) {
+	start := time.Now()
+	pkg, remote, err := s.load(req)
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, err)
+		return
+	}
+	wantGas := strings.TrimSpace(req.Bench) != "" && req.Gas != "none"
+	var rep *report.Report
+	if d := s.webDemo(req.Demo); req.Source == "demo" && d != nil && d.Report != nil && wantGas && sameBench(req.Bench, d.Bench) {
+		cp := *d.Report
+		cp.Notes = append(append([]string{}, cp.Notes...),
+			"Gas measured with gno test when this site was built; run `assayer audit` locally to reproduce it.")
+		rep = &cp
+	} else {
+		rep, err = audit.Run(audit.Options{Package: pkg, Remote: remote, NoLint: true, GasMode: "none"})
+		if err != nil {
+			fail(w, http.StatusUnprocessableEntity, err)
+			return
+		}
+		if wantGas {
+			rep.Notes = append(rep.Notes, "In the browser Assayer runs the static rules; gas is measured by the local app (make serve), which runs gno test.")
+		}
+	}
+	resp := auditResp{Report: rep, Markdown: rep.Markdown(), Took: time.Since(start).Round(10 * time.Millisecond).String()}
+	for _, f := range pkg.Sources() {
+		resp.Files = append(resp.Files, fileIn{Name: f.Name, Body: f.Body})
+	}
+	resp.ID = s.remember(pkg, rep)
+	writeJSON(w, http.StatusOK, resp)
+}
+
 func (s *Server) writeBench(text string) (string, error) {
 	var probe map[string]any
 	if err := json.Unmarshal([]byte(text), &probe); err != nil {
@@ -477,14 +626,9 @@ func (s *Server) handleSuggest(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err)
 		return
 	}
-	target, remote, err := s.target(req)
+	pkg, _, err := s.load(req)
 	if err != nil {
-		fail(w, http.StatusBadRequest, err)
-		return
-	}
-	pkg, err := audit.Load(target, remote)
-	if err != nil {
-		fail(w, http.StatusUnprocessableEntity, humanize(err, target))
+		fail(w, http.StatusUnprocessableEntity, err)
 		return
 	}
 	t, err := gas.NewTarget(pkg.PkgPath, pkg)
@@ -639,6 +783,10 @@ func (s *Server) handleSubmitArgs(w http.ResponseWriter, r *http.Request) {
 
 // handleSubmitDev submits with the server's dev key (local gnodev only).
 func (s *Server) handleSubmitDev(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.Web {
+		fail(w, http.StatusBadRequest, errLocalOnly)
+		return
+	}
 	if s.cfg.DevKey.Key == "" {
 		fail(w, http.StatusForbidden, errors.New("server started without -dev-key"))
 		return
@@ -676,6 +824,10 @@ func (s *Server) handleSubmitDev(w http.ResponseWriter, r *http.Request) {
 // handleFundDev sends local GNOT from the dev key to the user's wallet, so an
 // Adena account can pay gas on gnodev. Local network only.
 func (s *Server) handleFundDev(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.Web {
+		fail(w, http.StatusBadRequest, errLocalOnly)
+		return
+	}
 	if s.cfg.DevKey.Key == "" {
 		fail(w, http.StatusForbidden, errors.New("server started without -dev-key"))
 		return
@@ -733,6 +885,10 @@ type verifyReq struct {
 // code, check its hash, repeat the audit with the published workload) and
 // returns the comparison plus the Confirm call when the result is identical.
 func (s *Server) handleVerify(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.Web {
+		fail(w, http.StatusBadRequest, errLocalOnly)
+		return
+	}
 	var req verifyReq
 	if err := readJSON(r, &req); err != nil {
 		fail(w, http.StatusBadRequest, err)
@@ -763,4 +919,43 @@ func (s *Server) handleVerify(w http.ResponseWriter, r *http.Request) {
 			"gnokey": chain.ShellQuote("gnokey", k.CallArgs(n.Board, "Confirm", res.ConfirmArgs, chain.TxOpts{GasWanted: 20_000_000, GasFee: "1000000ugnot"}))}
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// BuildWebDemos audits every demo of the workspace with its bench config and
+// gno test, for the browser build (see cmd/assayer-web).
+func BuildWebDemos(workspace string, log func(format string, args ...any)) ([]WebDemo, error) {
+	s := &Server{cfg: Config{Workspace: workspace}}
+	var out []WebDemo
+	for _, d := range s.demos() {
+		pkg, err := source.LoadDir(d.Dir)
+		if err != nil {
+			return nil, err
+		}
+		o := audit.Options{Target: d.Dir, Workspace: workspace, NoLint: true, Log: log}
+		var tmp string
+		if d.Bench != "" {
+			f, err := os.CreateTemp("", "bench-*.json")
+			if err != nil {
+				return nil, err
+			}
+			f.WriteString(d.Bench)
+			f.Close()
+			tmp = f.Name()
+			o.Config, o.GasMode = tmp, "offline"
+		}
+		rep, err := audit.Run(o)
+		if tmp != "" {
+			os.Remove(tmp)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", d.Name, err)
+		}
+		rep.Target = pkg.PkgPath // not the build machine's directory
+		wd := WebDemo{Name: d.Name, PkgPath: pkg.PkgPath, Summary: d.Summary, Bench: d.Bench, Readme: pkg.HasReadme, Report: rep}
+		for _, f := range pkg.Files {
+			wd.Files = append(wd.Files, fileIn{Name: f.Name, Body: f.Body})
+		}
+		out = append(out, wd)
+	}
+	return out, nil
 }

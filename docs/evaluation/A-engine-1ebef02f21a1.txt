@@ -1,0 +1,37 @@
+== g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper
+  AS-T01 high whisper.gno:84 Package-level slice `identityOrder` is re-saved whole on every write; written by RegisterIdentity (whisper.gno
+  AS-T01 high whisper.gno:86 Package-level slice `messages` is re-saved whole on every write; written by SendMessage (whisper.gno:422), Sen
+  AS-T01 high whisper.gno:87 Package-level slice `escrows` is re-saved whole on every write; written by SendEscrowMessage (whisper.gno:535)
+  AS-T02 medium whisper.gno:171 RegisterIdentity stores `encPubHex`, `signPubHex` into state with no length limit.
+  AS-T02 medium whisper.gno:360 SendMessage stores `commitmentHex`, `ephemeralPubHex`, `nonceHex`, `toAddrOrHandle` into state with no length 
+  AS-T02 medium whisper.gno:453 SendEscrowMessage stores `ciphertextB64`, `commitmentHex`, `ephemeralPubHex`, `hashLockHex`, `nonceHex`, `toAd
+  AS-G01 medium render.gno:61 renderHome walks all of `identityOrder`; gas grows with its size.
+== g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern
+  AS-T01 high gnometavern.gno:34 Package-level slice `joinOrder` is re-saved whole on every write; written by Register (gnometavern.gno:97).
+  AS-T01 high gnometavern.gno:35 Package-level slice `wall` is re-saved whole on every write; written by PostNote (gnometavern.gno:155).
+  AS-T01 medium gnometavern.gno:33 Package-level map `gnomes` is re-saved whole on every write; written by Register (gnometavern.gno:96).
+  AS-T02 medium gnometavern.gno:83 Register stores `name` into state with no length limit.
+  AS-G01 high gnometavern.gno:91 Register walks all of `joinOrder`; gas grows with its size.
+  AS-G01 medium render.gno:49 ranked walks all of `joinOrder`; gas grows with its size.
+  AS-G01 medium render.gno:186 wallList walks all of `wall`; gas grows with its size.
+  AS-G01 low render.gno:203 renderGnome walks all of `joinOrder`; gas grows with its size.
+== g1rwxskhs8tm98yxcj5tuehwplwnqzacuqsqgrtq/questboard
+  AS-S03 high questboard.gno:256 `amount` is subtracted and written to state with no prior comparison against the balance.
+  AS-S01 high questboard.gno:295 Expire is a crossing function that reaches SendCoins (questboard.gno:368 via closeAndRefund via send) without 
+  AS-G01 low render.gno:55 renderHome walks all of `open`; gas grows with its size.
+  AS-G03 low render.gno:80 `line += …` in a loop copies the whole string every iteration.
+  AS-G03 low render.gno:152 `state += …` in a loop copies the whole string every iteration.
+== g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v1
+  AS-G01 high registry.gno:93 init walks all of `recent`; gas grows with its size.
+  AS-G01 medium registry.gno:258 DueJobs walks all of `jobs`; gas grows with its size.
+  AS-G01 medium render.gno:44 renderHome walks all of `jobs`; gas grows with its size.
+  AS-G03 low render.gno:149 `out += …` in a loop copies the whole string every iteration.
+== g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5
+  AS-S01 critical resolve.gno:235 Settle is a crossing function that reaches SendCoins (resolve.gno:303) without checking the caller.
+  AS-T02 medium actions.gno:9 CreateJob stores `name` into state with no length limit.
+  AS-T01 medium state.gno:101 Package-level map `jobs` is re-saved whole on every write; written by CreateJob (actions.gno:47).
+  AS-T01 medium state.gno:104 Package-level map `active` is re-saved whole on every write; written by CreateJob (actions.gno:48), JoinJob (a
+  AS-G01 medium util.gno:226 purgeOld walks all of `jobs`; gas grows with its size.
+  AS-G03 low render_job.gno:250 `pick += …` in a loop copies the whole string every iteration.
+  AS-G03 low ui.gno:161 `s += …` in a loop copies the whole string every iteration.
+  AS-G03 low ui.gno:269 2 string concatenations in loops in meter (also lines 271); each copies the whole string.

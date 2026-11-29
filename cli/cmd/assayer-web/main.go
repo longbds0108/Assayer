@@ -1,0 +1,79 @@
+//go:build js && wasm
+
+// Command assayer-web is Assayer's server compiled to WebAssembly, for the
+// hosted dApp: the same handlers as `assayer serve`, called from app.js
+// through globalThis.assayerFetch instead of HTTP. Static audits, board
+// reads, comparisons and wallet signing run in the browser; gas measurement
+// (gno test) and re-runs need the local app. The demos carry the gas that
+// `gno test` measured when the site was built (demos.json, `make web`).
+package main
+
+import (
+	_ "embed"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"syscall/js"
+
+	"assayer/internal/chain"
+	"assayer/internal/server"
+)
+
+//go:embed demos.json
+var demosJSON []byte
+
+const testnetBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board"
+
+func main() {
+	var demos []server.WebDemo
+	if err := json.Unmarshal(demosJSON, &demos); err != nil {
+		panic(err)
+	}
+	cfg := server.Config{
+		Web:      true,
+		WebDemos: demos,
+		Networks: []server.Network{
+			{ID: "testnet", Name: "Testnet", RPC: chain.OnyxRPC, ChainID: chain.OnyxChainID, Board: testnetBoard,
+				Indexer: "https://indexer.onyx.testnets.gno.land/graphql/query", Gnoweb: "https://onyx.testnets.gno.land", Faucet: "https://faucet.gno.land", Up: true},
+			{ID: "mainnet", Name: "Mainnet", RPC: "https://rpc.gno.land:443", ChainID: "gnoland-1", Gnoweb: "https://gno.land"},
+		},
+	}
+	srv, err := server.New(cfg)
+	if err != nil {
+		panic(err)
+	}
+	h := srv.Handler()
+
+	// assayerFetch(method, path, body) -> Promise<{status, body}>
+	js.Global().Set("assayerFetch", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		method, path, body := args[0].String(), args[1].String(), ""
+		if len(args) > 2 && args[2].Type() == js.TypeString {
+			body = args[2].String()
+		}
+		return js.Global().Get("Promise").New(js.FuncOf(func(_ js.Value, pr []js.Value) any {
+			resolve := pr[0]
+			go func() {
+				req := httptest.NewRequest(method, path, strings.NewReader(body))
+				if body != "" {
+					req.Header.Set("Content-Type", "application/json")
+				}
+				rec := httptest.NewRecorder()
+				h.ServeHTTP(rec, req)
+				out, _ := io.ReadAll(rec.Result().Body)
+				res := js.Global().Get("Object").New()
+				res.Set("status", rec.Code)
+				res.Set("body", string(out))
+				resolve.Invoke(res)
+			}()
+			return nil
+		}))
+	}))
+	js.Global().Set("assayerReady", true)
+	if cb := js.Global().Get("onAssayerReady"); cb.Type() == js.TypeFunction {
+		cb.Invoke()
+	}
+	_ = http.StatusOK
+	select {}
+}

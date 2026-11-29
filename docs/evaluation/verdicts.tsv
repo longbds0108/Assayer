@@ -1,0 +1,129 @@
+# realm	rule	location	verdict	reason
+# Sample A: development set for engine 0.3 (the 2026-11-28 evaluation)
+whisper	AS-T01	whisper.gno:84	true	identityOrder grows by one per user; measured RegisterIdentity O(n)
+whisper	AS-T01	whisper.gno:86	true	messages grows by one per message; measured SendMessage O(n)
+whisper	AS-T01	whisper.gno:87	true	escrows: same pattern as messages
+whisper	AS-T02	whisper.gno:171	false	pw.ValidateKeyHex fixes the keys at 64 chars
+whisper	AS-T02	whisper.gno:360	false	fields validated to fixed sizes; the recipient is resolved to a stored identity
+whisper	AS-T02	whisper.gno:453	false	same validators; ciphertext capped at 16 KiB
+whisper	AS-G01	render.gno:61	true	measured: 151M gas at 400 identities
+gnometavern	AS-T01	gnometavern.gno:34	true	joinOrder grows by one address per player
+gnometavern	AS-T01	gnometavern.gno:35	false	wall is trimmed to MaxWallNotes = 30
+gnometavern	AS-T01	gnometavern.gno:33	true	gnomes map: one entry per player, re-saved whole
+gnometavern	AS-T02	gnometavern.gno:83	false	validName allows 3 to 16 chars
+gnometavern	AS-G01	gnometavern.gno:91	true	the name-uniqueness check reads every gnome
+gnometavern	AS-G01	render.gno:49	true	the leaderboard walks every player
+gnometavern	AS-G01	render.gno:186	false	at most 30 notes
+gnometavern	AS-G01	render.gno:203	true	walks every player to find one rank
+questboard	AS-S03	questboard.gno:256	false	amount is the stored quest reward added to escrowed when posted
+questboard	AS-S01	questboard.gno:295	false	permissionless expiry by design; refunds go to stored contributors
+questboard	AS-G01	render.gno:55	false	stops after maxHomeRows
+questboard	AS-G03	render.gno:80	false	line is a new local each iteration
+questboard	AS-G03	render.gno:152	false	state is a new local each iteration
+lamplighter/registry/v1	AS-G01	registry.gno:93	false	fixed-size array, runs once in init
+lamplighter/registry/v1	AS-G01	registry.gno:258	true	walks every job
+lamplighter/registry/v1	AS-G03	registry.gno:262	true	DueJobs builds its answer with += over every job
+lamplighter/registry/v1	AS-G01	render.gno:44	true	lists every job on the home page
+lamplighter/registry/v1	AS-G03	render.gno:149	false	four fixed units
+cutpurse/v5	AS-S01	resolve.gno:235	false	permissionless settlement guarded by phase; pays the seats stored in the job
+cutpurse/v5	AS-T02	actions.gno:9	false	cleanName truncates to MaxNameRunes
+cutpurse/v5	AS-T01	state.gno:101	true	up to ~540 entries re-saved on every write
+cutpurse/v5	AS-T01	state.gno:104	true	one entry per seated player, re-saved whole
+cutpurse/v5	AS-G01	util.gno:226	true	nested: up to 500 passes over the map per settle
+cutpurse/v5	AS-G03	render_job.gno:250	false	fresh local per seat
+cutpurse/v5	AS-G03	ui.gno:161	false	a handful of card bodies, fixed at every call site
+cutpurse/v5	AS-G03	ui.gno:269	false	segment count is a constant at every call site
+# Sample B: second development set (read after the first changes, used for more)
+arena3	AS-S08	battle.gno:507	false	nil check just before the assertion
+arena3	AS-S08	pvp.gno:416	false	nil check just before the assertion
+arena3	AS-T03	queue.gno:63	false	the queue never holds more than one player (a join matches anyone waiting)
+arena3	AS-G01	arena.gno:360	true	GetCards walks every card instance to filter one owner
+arena3	AS-G01	arena.gno:373	true	walks every player, then insertion-sorts them
+arena3	AS-G02	arena.gno:437	true	Render("cards") walks every card instance
+arena3	AS-G02	arena.gno:452	true	Render("deck") walks every player
+arena3	AS-G02	arena.gno:470	true	Render("battle") walks every battle
+arena3	AS-G02	arena.gno:484	true	Render("lock") walks every player
+arena3	AS-G01	pvp.gno:112	true	createChallenge walks every challenge ever made, in a transaction
+arena3	AS-G01	pvp.gno:391	true	walks every challenge to filter one address
+arena3	AS-G01	queue.gno:36	false	queue holds at most one player
+arena3	AS-G01	queue.gno:87	true	hasActivePvPBattle walks every battle, in a transaction
+arena3	AS-G01	queue.gno:100	false	queue holds at most one player
+arena3	AS-G01	queue.gno:123	false	queue holds at most one player
+arena3	AS-G01	queue.gno:61	false	queue holds at most one player
+arena3	AS-G01	queue.gno:108	false	queue holds at most one player
+arena3	AS-G03	arena.gno:404	true	out += over a user's cards (and the shop/leaderboard loops, which are bounded)
+arena3	AS-G03	arena.gno:411	true	out += in Iterate callbacks over every instance, player and battle
+arena3	AS-G03	pvp.gno:446	true	out += over every challenge of a user
+arena3	AS-G03	queue.gno:124	false	queue holds at most one player
+v2/vault	AS-S08	vault.gno:133	false	nil check before the assertion
+v2/vault	AS-S08	vault.gno:156	false	nil check before the assertion
+v2/vault	AS-S08	vault.gno:188	false	nil check before the assertion
+v2/vault	AS-S08	vault.gno:209	false	nil check before the assertion
+v2/vault	AS-S08	vault.gno:227	false	nil check before the assertion
+v2/vault	AS-S08	vault.gno:294	false	the same condition checks nil first
+v2/vault	AS-S08	vault.gno:300	false	nil check before the assertion
+v2/vault	AS-S08	vault.gno:302	false	Iterate callback value, never missing
+v2/vault	AS-S08	vault.gno:317	false	the same condition checks nil first
+v2/vault	AS-S08	vault.gno:321	false	nil check before the assertion
+v2/vault	AS-S08	vault.gno:323	false	Iterate callback value, never missing
+v2/vault	AS-S08	vault.gno:344	false	inside if records.Has(hash)
+v2/vault	AS-T02	vault.gno:84	true	docName and recipient are stored with no length check
+ironcrypt	AS-T02	game.gno:58	false	name is length-checked; className must be one of the known classes
+ironcrypt	AS-G01	render.gno:196	false	catalogItemIDs is a [8]string literal
+ironcrypt	AS-G01	render.gno:218	false	catalogRelicIDs is a [2]string literal
+ironcrypt	AS-G03	combat.gno:32	false	loop breaks at a maximum length
+ironcrypt	AS-G03	inventory.gno:268	false	four slots and a small backpack
+ironcrypt	AS-G03	render.gno:13	false	escapes short names and ids
+ironcrypt	AS-G03	render.gno:120	false	MaxLevels iterations
+ironcrypt	AS-G03	render.gno:131	false	LastEvents is trimmed to MaxEvents = 10
+ironcrypt	AS-G03	render.gno:202	false	fixed-size catalogs
+ironcrypt	AS-G03	render.gno:291	false	four slots, MaxLevels, at most 10 events
+latent/signal	AS-T01	signal.gno:58	true	groups map, one entry per group, re-saved whole
+latent/signal	AS-T01	signal.gno:59	true	groupOrder grows by one per group
+latent/signal	AS-T01	signal.gno:60	true	polls map, one entry per poll
+latent/signal	AS-T01	signal.gno:61	true	pollOrder grows by one per poll
+latent/signal	AS-T02	signal.gno:79	true	group name only checked for emptiness
+latent/signal	AS-T02	signal.gno:144	true	poll title only checked for emptiness
+latent/signal	AS-G02	signal.gno:301	true	Render walks every group
+latent/signal	AS-G02	signal.gno:318	true	Render walks every poll and its options
+sandiwara/v2	AS-S08	exp.gno:114	false	nil check before the assertion
+sandiwara/v2	AS-T01	sandiwara.gno:361	true	games only grows
+sandiwara/v2	AS-T02	sandiwara.gno:378	true	title stored with no length check
+sandiwara/v2	AS-G01	exp.gno:147	true	walks the whole EXP ledger to rank and count
+sandiwara/v2	AS-G01	render_pages.gno:36	true	lobby lists every game
+sandiwara/v2	AS-G01	render_pages.gno:44	true	lobby lists every game again
+sandiwara/v2	AS-G01	perks.gno:111	false	three fixed card-back styles
+# Sample C: held out; engine 0.3 frozen at commit 32c3edf before these were read
+hungryminds/v5	AS-S03	jobs.gno:177	false	toOwner is computed from the stored job price
+hungryminds/v5	AS-S01	jobs.gno:194	false	refund after the deadline, to the buyer stored in the job
+hungryminds/v5	AS-S08	life.gno:150	false	nil check in the same condition
+hungryminds/v5	AS-S08	life.gno:154	false	nil check above
+hungryminds/v5	AS-S08	life.gno:159	false	inside if v != nil
+hungryminds/v5	AS-S09	jobs.gno:231	true	admin-only, but a malformed responder address would strand its credits
+hungryminds/v5	AS-G01	jobs.gno:320	true	stops after 50 open jobs but walks every closed one to find them
+hungryminds/v5	AS-G01	render.gno:59	false	stops after perPage gnomes (return n >= perPage)
+bellringer	AS-T01	bellringer.gno:26	true	bells map grows by one per bell
+bellringer	AS-T01	bellringer.gno:27	true	bellOrder grows by one per bell
+bellringer	AS-T02	bellringer.gno:119	false	bellID must already be a key of bells
+bellringer	AS-G02	bellringer.gno:242	true	Render lists every bell ever scheduled
+bellringer	AS-G01	bellringer.gno:213	true	stops after limit due bells but walks every other bell
+bellringer	AS-G03	bellringer.gno:248	true	out += for every bell in Render
+cov_token	AS-S04	cov_token.gno:110	false	an airdrop claim checked by a Merkle proof, not a deposit
+cov_token	AS-S08	cov_token.gno:176	false	nil check in the same condition
+cov_token	AS-S09	cov_token.gno:73	false	GovDAO-only; an invalid attestor entry is inert
+cov_token	AS-T02	cov_token.gno:170	false	only approved attestors can call; the hash is checked for reuse
+cov_token	AS-T04	cov_token.gno:110	false	each element is checked to 32 bytes and nothing is stored; the caller pays
+agentpermit	AS-S04	permit.gno:183	false	Spend debits a stored balance; nothing is deposited
+agentpermit	AS-S03	permit.gno:204	false	checkSpend compares amount with the balance first
+agentpermit	AS-T02	permit.gno:115	true	recipients and scopes lists are stored with no length limit
+agentpermit	AS-T02	permit.gno:183	false	id must name an existing permit
+agentpermit	AS-G01	render.gno:36	true	counts active permits by walking all of them
+agentpermit	AS-G01	render.gno:46	false	stops after 20 permits
+tavernbrawl	AS-T01	tavernbrawl.gno:112	true	fighters map, one entry per player
+tavernbrawl	AS-T01	tavernbrawl.gno:113	true	takenNames map, one entry per player
+tavernbrawl	AS-T02	tavernbrawl.gno:122	false	cleanName bounds the name
+tavernbrawl	AS-G01	render.gno:55	false	bosses is a constant list
+tavernbrawl	AS-G01	render.gno:123	false	logs is trimmed to MaxLogs = 30
+tavernbrawl	AS-G01	render.gno:167	false	bosses is a constant list
+tavernbrawl	AS-G01	render.gno:251	false	logs is trimmed to MaxLogs = 30
+tavernbrawl	AS-G01	render.gno:315	true	ladder walks and insertion-sorts every fighter

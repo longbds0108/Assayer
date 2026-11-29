@@ -1,72 +1,96 @@
 # How accurate is Assayer on code it was not written for?
 
-The golden tests (`cli/internal/rules/rules_test.go`) check the rules against the demo realms, whose expected findings are marked in comments. That proves the rules do what they were written to do; it says nothing about precision on other people's code. This page does.
-
-## Method
-
-- **Sample**: five realms deployed on Onyx by other builders, picked from `assayer watch` output for having state or gas findings, before reading their code. None was written with Assayer in mind.
-- **Run**: `assayer audit gno.land/r/<path> -gas none` with commit `4728d93` (engine `1ebef02f21a1`).
-- **Scope**: the 32 security, state and cost findings (AS-S, AS-T, AS-G). The 19 quality findings (no tests, no README, exported functions without comments) are checks of fact and are left out.
-- **Verdict**: each finding was read against the code by us (the Assayer author), not yet by the realms' authors. *True* means the pattern is there and matters as the message says. *False* means the code already handles it, or the cost is bounded so that it does not matter.
+The golden tests (`cli/internal/rules/rules_test.go`, `bounds_test.go`) check the rules against code written for them. That proves the rules do what they were written to do; it says nothing about precision on other people's code. This page does, for the security, state and cost rules (AS-S, AS-T, AS-G).
 
 ## Result
 
-| Rule | True | False | Precision | Why the false ones were wrong |
-|---|---:|---:|---:|---|
-| AS-T01 slice or map re-saved whole | 7 | 1 | 88% | the slice is capped at 30 entries |
-| AS-G01 loop over all of a collection | 7 | 3 | 70% | the loop stops early, runs once in `init`, or walks a capped slice |
-| AS-T02 unbounded string stored | 0 | 5 | 0% | the length is checked in a helper (`ValidateKeyHex`, `validName`, `cleanName`) the rule does not follow |
-| AS-G03 string `+=` in a loop | 0 | 6 | 0% | the string is a fresh local per iteration, or the loop has a fixed small count |
-| AS-S01 coins sent with no caller check | 0 | 2 | 0% | permissionless by design (settle, expire); coins go to addresses stored in state, never to the caller |
-| AS-S03 balance decreased without a check | 0 | 1 | 0% | internal accounting: the amount was added to the same counter earlier |
-| **Total** | **14** | **18** | **44%** | |
+Fifteen realms deployed on Onyx by other builders, in three samples of five. Precision = findings judged true / all findings.
 
-The state and cost rules, which carry the gas measurements, are right 14 times out of 18 (78%). Three rules (T02, G03, S01) produce only false positives on this sample and need the changes listed below. The numbers stay here unchanged until those changes ship with a new engine version and the same sample is re-run.
-
-## Every finding
-
-| Realm | Finding | Verdict | Reason |
+| Sample | Role | Engine 0.2 (`1ebef02f21a1`) | Engine 0.3 (`4091a6e6e3b3`) |
 |---|---|---|---|
-| whisper | AS-T01 `identityOrder` | true | measured: RegisterIdentity O(n), home page O(n log n) ([case study](../casestudy/whisper/README.md)) |
-| whisper | AS-T01 `messages` | true | measured: SendMessage O(n), +3.6k gas per message |
-| whisper | AS-T01 `escrows` | true | same pattern as `messages` (not measured) |
-| whisper | AS-T02 RegisterIdentity keys | false | `ValidateKeyHex` fixes them at 64 chars |
-| whisper | AS-T02 SendMessage fields | false | nonce, keys and commitment are validated to fixed sizes |
-| whisper | AS-T02 SendEscrowMessage fields | false | same validators; ciphertext capped at 16 KiB |
-| whisper | AS-G01 renderHome over `identityOrder` | true | measured: 151M gas at 400 identities |
-| gnometavern | AS-T01 `joinOrder` | true | grows by one address per player |
-| gnometavern | AS-T01 `wall` | false | capped at `MaxWallNotes` = 30 |
-| gnometavern | AS-T01 `gnomes` map | true | one entry per player, re-saved whole |
-| gnometavern | AS-T02 Register `name` | false | `validName` allows 3 to 16 chars |
-| gnometavern | AS-G01 Register over `joinOrder` | true | the name-uniqueness check reads every gnome |
-| gnometavern | AS-G01 `ranked` over `joinOrder` | true | the leaderboard walks every player |
-| gnometavern | AS-G01 `wallList` over `wall` | false | at most 30 notes |
-| gnometavern | AS-G01 `renderGnome` over `joinOrder` | true | walks every player to find one rank |
-| questboard | AS-S03 Award `escrowed -= amount` | false | `amount` is the quest reward that was added to `escrowed` when posted |
-| questboard | AS-S01 Expire sends coins | false | anyone may expire after the grace period by design; refunds go to stored contributors |
-| questboard | AS-G01 renderHome over `open` | false | stops after `maxHomeRows` |
-| questboard | AS-G03 `line +=` | false | `line` is a new local each iteration |
-| questboard | AS-G03 `state +=` | false | `state` is a new local each iteration |
-| lamplighter/registry/v1 | AS-G01 `init` over `recent` | false | fixed-size array, runs once at deploy |
-| lamplighter/registry/v1 | AS-G01 DueJobs over `jobs` | true | walks every job and builds the answer with `+=` |
-| lamplighter/registry/v1 | AS-G01 renderHome over `jobs` | true | lists every job on the home page |
-| lamplighter/registry/v1 | AS-G03 `span` | false | four fixed units |
-| cutpurse/v5 | AS-S01 Settle sends coins | false | permissionless settlement guarded by phase; pays the seats stored in the job |
-| cutpurse/v5 | AS-T02 CreateJob `name` | false | `cleanName` truncates to `MaxNameRunes` |
-| cutpurse/v5 | AS-T01 `jobs` map | true | up to ~540 entries re-saved on every write |
-| cutpurse/v5 | AS-T01 `active` map | true | one entry per seated player, re-saved whole |
-| cutpurse/v5 | AS-G01 purgeOld over `jobs` | true | nested: up to 500 passes over the map per settle |
-| cutpurse/v5 | AS-G03 `pick +=` | false | fresh local per seat |
-| cutpurse/v5 | AS-G03 `s +=` in `cards` | false | a handful of bodies |
-| cutpurse/v5 | AS-G03 `s +=` in `meter` | false | a fixed small number of segments |
+| A | read first; the changes were designed on it | 14 of 32 (44%) | 15 of 15 (100%) |
+| B | read second; used for more changes | 25 of 58 (43%) | 25 of 33 (76%) |
+| **C** | **held out: engine 0.3 frozen (commit `32c3edf`) before it was read** | **12 of 33 (36%)** | **12 of 21 (57%)** |
 
-Realm paths: `gno.land/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper`, `gno.land/r/g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern`, `gno.land/r/g1rwxskhs8tm98yxcj5tuehwplwnqzacuqsqgrtq/questboard`, `gno.land/r/g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v1`, `gno.land/r/g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5`.
+**Read sample C.** A and B were used to design the changes, so they flatter engine 0.3. C was chosen by the same rule and read only after the engine was committed. On it, engine 0.3 removes 12 of the 21 false findings and keeps every true one. On C, the state and cost rules (T01, G01, G02, G03) were right 10 times out of 12. The security rules are where the remaining false findings are.
 
-## What the false positives teach
+No finding judged true under engine 0.2 disappeared under 0.3 on any sample. One G03 finding in arena3 moved from line 404 to line 411 of the same function. Engine 0.3 also found one new true finding: lamplighter `DueJobs` builds its answer with `+=` over every job.
 
-1. **AS-T02** should follow the parameter into helper calls in the same package and accept a length check there (or a call that panics on bad length).
-2. **AS-G03** should fire only when the string is declared outside the loop and grows across iterations, and stay quiet when the loop bound is a constant.
-3. **AS-S01** should rate the call by where the coins go: to the caller or to a parameter is the drain pattern; to addresses read from state, behind a state guard, is a design note at most.
-4. **AS-G01 / AS-T01** should recognise a cap: an early `return true` after a counter, or a slice trimmed to a constant length after each append.
+Held-out sample C, per rule, engine 0.3 (true/false): T01 4/0, G01 4/2, G02 1/0, G03 1/0, T02 1/2, S09 1/1, S03 0/1, S04 0/2, T04 0/1.
 
-Changing a rule changes the engine hash, so reports published with engine `1ebef02f21a1` stay re-runnable from commit `4728d93`.
+## Method
+
+- **Samples.** A is the five realms of the first evaluation (2026-11-28), picked from `assayer watch` output for having state or cost findings. For B and C the selection rule was fixed before any code was read. From one `assayer watch -max 60` run over the newest Onyx deployments:
+  1. for each author, take the realm with the most S/T/G findings;
+  2. rank the authors by that count;
+  3. B is the top five authors, excluding A's authors;
+  4. C is the next five.
+- **Run.** `assayer lint <dir> -json` on the exact deployed bytes (`assayer fetch`), with each engine. The outputs are in [`evaluation/`](evaluation/) (`<sample>-engine-<hash>.txt`).
+- **Scope.** Every AS-S, AS-T and AS-G finding. The quality findings (no tests, no README, missing doc comments) are checks of fact and are left out.
+- **Verdict.** Each finding was read against the code by the Assayer author, not by the realms' authors. *True* means the pattern is there and matters as the message says. *False* means one of three things:
+  - the code already handles it;
+  - the cost is bounded, so it does not matter;
+  - only a trusted caller (admin, GovDAO, oracle) can reach it, and an untrusted caller cannot cause the stated harm.
+
+  All 125 verdicts are in [`evaluation/verdicts.tsv`](evaluation/verdicts.tsv), each with its reason. [`evaluation/score.py`](evaluation/score.py) recomputes every number on this page from those files.
+
+## What changed in engine 0.3
+
+Each change came from a false finding in A or B:
+
+| Rule | Was wrong because | Now |
+|---|---|---|
+| AS-T02 | the length check sat in a helper (`cleanName`), an imported validator (`ValidateKeyHex`, `ParseDigest`) or on a derived local (`rs := []rune(s); len(rs)`) | follows the argument into local helpers three calls deep, accepts imported validator calls and checks on derived locals; a record looked up by the argument (`mustResolve(to)`) is not the argument |
+| AS-G03 | the string was a fresh local per iteration, or the loop ran a fixed number of times | fires only in loops whose trip count grows with state (a state collection, an Iterate callback on one, or the result of a local function that walks one), on strings declared outside the loop |
+| AS-S01 | coins went to addresses stored in state (refunds, payouts to stored seats) | only when the caller picks the recipient or the amount, followed through helpers |
+| AS-S03 | the amount was read back from state through a local lookup (`q := mustOpen(id); q.Reward`) | values from local functions that read state are stored data, not the caller's |
+| AS-S06 | `Settle` matched the privileged word `Set` | whole camel-case words only |
+| AS-S08 | the assertion followed `if v == nil`, sat inside `if tree.Has(k)`, or was on an Iterate callback value | those are skipped |
+| AS-T01, AS-G01, AS-G02 | the collection was a fixed array, a literal list never written, or a slice trimmed to a constant after each append; the loop ran in `init`; the loop stopped after a constant number of rounds | those are bounded and skipped (a queue that pops when non-empty is not a cap) |
+
+[`bounds_test.go`](../cli/internal/rules/bounds_test.go) pins each of these, next to an unbounded twin that must still be reported.
+
+## Still wrong, on the held-out sample
+
+- **AS-S04** (deposit credited from an argument) fired on an airdrop claim checked by a Merkle proof and on a function that debits a balance: 0 of 2.
+- **AS-S03** missed a balance comparison made inside a helper (`checkSpend`).
+- **AS-T02 / AS-T04 / AS-S09** do not know when only a trusted caller (an oracle, GovDAO) can reach the code.
+- **AS-T02** accepts a lookup key that must already exist (`bells[id]` with `ok`) as stored input.
+- **AS-G01** does not see a callback that stops with `return n >= perPage` instead of an `if`.
+
+These will be fixed and then measured on a new held-out sample. Fixing them now, after reading C, would make C another development set.
+
+Recall is not measured. A missed problem leaves no finding to judge, so precision says nothing about how much Assayer misses.
+
+## Realms
+
+Sample A:
+- `whisper` (`e736c192…`): `gno.land/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper`
+- `gnometavern` (`0d1e6f0f…`): `gno.land/r/g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern`
+- `questboard` (`075b5b57…`): `gno.land/r/g1rwxskhs8tm98yxcj5tuehwplwnqzacuqsqgrtq/questboard`
+- `lamplighter/registry/v1` (`73525fb8…`): `gno.land/r/g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v1`
+- `cutpurse/v5` (`e45b2035…`): `gno.land/r/g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5`
+
+Sample B:
+- `arena3` (`f05ce6eb…`): `gno.land/r/g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3`
+- `v2/vault` (`449291af…`): `gno.land/r/g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault`
+- `ironcrypt` (`e6ed6e60…`): `gno.land/r/g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt`
+- `latent/signal` (`ed3f5d0a…`): `gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal`
+- `sandiwara/v2` (`cdd8b6da…`): `gno.land/r/g1xf93j69vmuav53rlshfd249yyehq9jedrkwteq/sandiwara/v2`
+
+Sample C:
+- `hungryminds/v5` (`13871319…`): `gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5`
+- `bellringer` (`867a41e2…`): `gno.land/r/g1lvrf0372249rx0tp6wcx4pcekhe2pqxsry8g7e/bellringer`
+- `cov_token` (`8b07630b…`): `gno.land/r/g1stjpk272rj9nfsca8q7yzeesp7nfv0ysz08mne/cov_token`
+- `agentpermit` (`1834ad87…`): `gno.land/r/g1uff0jjx9ce4rn5csckda3qqrzeuy4dafjryezc/agentpermit`
+- `tavernbrawl` (`7d42e51f…`): `gno.land/r/g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl`
+
+To re-run one realm:
+
+```bash
+./bin/assayer fetch gno.land/r/<path> /tmp/ws   # prints the sha256; it must match
+./bin/assayer lint /tmp/ws/r/<path> -json       # engine 0.3: this commit; engine 0.2: commit 4728d93
+python3 docs/evaluation/score.py
+```
+
+The reports published on the board before engine 0.3 (#1 to #5) name engine `1ebef02f21a1` and stay re-runnable from commit `4728d93`.
