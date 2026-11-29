@@ -46,11 +46,13 @@ const (
 )
 
 type stateVar struct {
-	name string
-	kind kind
-	file *fileInfo
-	line int
-	init ast.Expr
+	name   string
+	kind   kind
+	file   *fileInfo
+	line   int
+	init   ast.Expr
+	fixed  bool // a fixed-size array: [8]Run
+	capped bool // trimmed to a constant length after each append
 }
 
 type fileInfo struct {
@@ -79,13 +81,14 @@ type analyzer struct {
 	state    map[string]*stateVar
 	funcs    []*funcInfo
 	byName   map[string]*funcInfo
+	consts   map[string]bool
 	findings []Finding
 	errors   []string
 }
 
 // Analyze runs every static rule except AS-Q04 (see Lint) over pkg.
 func Analyze(pkg *source.Package) ([]Finding, error) {
-	a := &analyzer{fset: token.NewFileSet(), state: map[string]*stateVar{}, byName: map[string]*funcInfo{}}
+	a := &analyzer{fset: token.NewFileSet(), state: map[string]*stateVar{}, byName: map[string]*funcInfo{}, consts: map[string]bool{}}
 	for _, f := range pkg.Sources() {
 		af, err := parser.ParseFile(a.fset, f.Name, f.Body, parser.ParseComments)
 		if err != nil {
@@ -103,6 +106,7 @@ func Analyze(pkg *source.Package) ([]Finding, error) {
 		a.files = append(a.files, fi)
 	}
 	a.collect()
+	a.findCaps()
 	a.securityRules()
 	a.stateRules()
 	a.costRules()
@@ -152,6 +156,14 @@ func (a *analyzer) collect() {
 		for _, d := range fi.ast.Decls {
 			switch d := d.(type) {
 			case *ast.GenDecl:
+				if d.Tok == token.CONST {
+					for _, spec := range d.Specs {
+						for _, n := range spec.(*ast.ValueSpec).Names {
+							a.consts[n.Name] = true
+						}
+					}
+					continue
+				}
 				if d.Tok != token.VAR {
 					continue
 				}
@@ -168,6 +180,14 @@ func (a *analyzer) collect() {
 						a.state[n.Name] = &stateVar{
 							name: n.Name, file: fi, line: a.line(n.Pos()), init: init,
 							kind: a.classify(fi, vs.Type, init),
+						}
+						if at, ok := vs.Type.(*ast.ArrayType); ok && at.Len != nil {
+							a.state[n.Name].fixed = true
+						}
+						if cl, ok := init.(*ast.CompositeLit); ok { // var ids = [8]string{…}
+							if at, ok := cl.Type.(*ast.ArrayType); ok && at.Len != nil {
+								a.state[n.Name].fixed = true
+							}
 						}
 					}
 				}
@@ -601,7 +621,7 @@ func isSliceParam(e ast.Expr) bool {
 func hasLenCheck(f *funcInfo, p string) bool {
 	return containsCall(f.decl.Body, func(c *ast.CallExpr) bool {
 		name := callName(c)
-		if name == "len" || strings.Contains(name, "Len") || strings.Contains(name, "Items") {
+		if name == "len" || strings.Contains(name, "Len") || strings.Contains(name, "Items") || strings.HasPrefix(name, "RuneCount") {
 			for _, arg := range c.Args {
 				if mentions(arg, p) {
 					return true

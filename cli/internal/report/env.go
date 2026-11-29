@@ -31,7 +31,7 @@ type Env struct {
 }
 
 // Tool is the tool string stored on chain, e.g.
-// "assayer/0.2.0 engine:1a2b3c4d5e6f gno:1.8.0".
+// "assayer/0.3.0 engine:1a2b3c4d5e6f gno:1.8.0".
 func (e Env) Tool() string {
 	s := "assayer/" + e.Assayer + " engine:" + e.Engine
 	if e.Gno != "" {

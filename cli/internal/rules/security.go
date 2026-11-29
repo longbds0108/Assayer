@@ -28,7 +28,8 @@ func camelWords(s string) []string {
 func isPrivilegedName(name string) bool {
 	for _, w := range camelWords(name) {
 		for _, p := range privilegedWords {
-			if strings.HasPrefix(w, p) {
+			// a whole word: SetFee and Settings' "Set", never Settle
+			if w == p || w == p+"s" {
 				return true
 			}
 		}
@@ -60,7 +61,15 @@ func (a *analyzer) securityRules() {
 		// without a caller check on the way.
 		entry := f.crossing && f.exported && !f.method
 		if entry && !f.checks {
-			if site, direct := a.reach(f, func(c *ast.CallExpr) bool { return callName(c) == "SendCoins" }); site != "" {
+			ctl := map[string]bool{}
+			for i, p := range paramNames(f) {
+				if i > 0 && p != "_" {
+					ctl[p] = true
+				}
+			}
+			// Only a payout whose recipient or amount the caller picks: coins
+			// sent to addresses read from state are a design choice.
+			if site, direct := a.reach(f, func(c *ast.CallExpr) bool { return callName(c) == "SendCoins" }); site != "" && a.callerChosenPayout(f, ctl, map[string]bool{}) != "" {
 				sev, note := "", ""
 				if !direct {
 					sev, note = High, "through helpers: check whether triggering the payout is meant to be public"
@@ -185,7 +194,7 @@ func (a *analyzer) ruleS03(f *funcInfo) {
 	if len(params) == 0 {
 		return
 	}
-	t := taint(f, params)
+	t := a.valueTaint(f, params)
 	compared := func(names []string, before token.Pos) bool {
 		hit := false
 		ast.Inspect(f.decl.Body, func(x ast.Node) bool {
@@ -383,6 +392,9 @@ func (a *analyzer) ruleS08(f *funcInfo) {
 			return true
 		}
 		id, isID := ta.X.(*ast.Ident)
+		if isID && (checkedBefore(f.decl.Body, id.Name, ta.Pos()) || callbackParam(f.decl.Body, id.Name, ta.Pos())) {
+			return true // if v == nil { panic(...) } handles the missing value
+		}
 		if (isID && fromState[id.Name]) || isStateRead(ta.X) {
 			a.add(f, f.file, "AS-S08", ta.Lparen, "",
 				fmt.Sprintf("Unchecked type assertion in exported %s panics if the stored value is missing or of another type.", f.name))
@@ -527,4 +539,53 @@ func (a *analyzer) valueSources(f *funcInfo, e ast.Expr, t map[string]map[string
 		return true
 	})
 	return out
+}
+
+// checkedBefore reports a nil check of name (v == nil, v != nil) or a
+// tree.Has(…) guard before pos: the missing value is already handled.
+func checkedBefore(body ast.Node, name string, pos token.Pos) bool {
+	found := false
+	ast.Inspect(body, func(x ast.Node) bool {
+		if found || x == nil || x.Pos() >= pos {
+			return !found
+		}
+		switch v := x.(type) {
+		case *ast.BinaryExpr:
+			if v.Op == token.EQL || v.Op == token.NEQ {
+				l, lok := v.X.(*ast.Ident)
+				r, rok := v.Y.(*ast.Ident)
+				if lok && rok && ((l.Name == name && r.Name == "nil") || (r.Name == name && l.Name == "nil")) {
+					found = true
+				}
+			}
+		case *ast.IfStmt:
+			if c := containsCall(v.Cond, func(c *ast.CallExpr) bool { return callName(c) == "Has" }); c != nil && v.Body.Pos() < pos && pos < v.Body.End() {
+				found = true
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+// callbackParam reports that name at pos is a parameter of an enclosing
+// function literal (an Iterate callback's value, which is never missing),
+// not the variable of the same name outside it.
+func callbackParam(body ast.Node, name string, pos token.Pos) bool {
+	found := false
+	ast.Inspect(body, func(x ast.Node) bool {
+		fl, ok := x.(*ast.FuncLit)
+		if !ok || pos < fl.Body.Pos() || pos >= fl.Body.End() {
+			return !found
+		}
+		for _, fld := range fl.Type.Params.List {
+			for _, n := range fld.Names {
+				if n.Name == name {
+					found = true
+				}
+			}
+		}
+		return !found
+	})
+	return found
 }

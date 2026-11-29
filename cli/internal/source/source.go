@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -209,15 +211,23 @@ func (p *Package) Save(root string) (string, error) {
 	return dir, nil
 }
 
-var importLine = regexp.MustCompile(`"(gno\.land/[^"]+)"`)
-
 // OnChainImports lists the gno.land imports of the non-test files that are
 // not shipped with gno itself (gno.land/p/nt/..., p/demo/..., r/sys/...).
 func (p *Package) OnChainImports() []string {
 	seen := map[string]bool{}
+	fset := token.NewFileSet()
 	for _, f := range p.Sources() {
-		for _, m := range importLine.FindAllStringSubmatch(f.Body, -1) {
-			imp := m[1]
+		// the import declarations only: a string like "gno.land/r/" in the
+		// code is not an import
+		af, err := parser.ParseFile(fset, f.Name, f.Body, parser.ImportsOnly)
+		if err != nil {
+			continue
+		}
+		for _, spec := range af.Imports {
+			imp := strings.Trim(spec.Path.Value, "`\"")
+			if !strings.HasPrefix(imp, "gno.land/") {
+				continue
+			}
 			if strings.HasPrefix(imp, "gno.land/p/nt/") || strings.HasPrefix(imp, "gno.land/p/demo/") || strings.HasPrefix(imp, "gno.land/r/sys/") {
 				continue
 			}

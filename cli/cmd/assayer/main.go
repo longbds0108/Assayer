@@ -38,12 +38,12 @@ Usage:
   assayer explain [RULE]
   assayer review report.json [-out dir]
   assayer diff old.json new.json [-max 10]
-  assayer submit report.json [-exec] [-board gno.land/r/assayer/board] [-key k] [-remote r] [-chainid c]
+  assayer submit report.json [-exec] [-board path] [-key k] [-remote r] [-chainid c]
   assayer watch [-since height] [-max 10] [-submit] [-out dir]
   assayer verify <report-id> [-board path] [-dir src] [-confirm [-exec -key k]]
   assayer fetch <gno.land/r/...> <dir>   (the package and its on-chain imports, byte for byte)
   assayer mcp
-  assayer serve [-addr 127.0.0.1:8080] [-dev-key test1] [-testnet-board gno.land/r/<g1addr>/board]
+  assayer serve [-addr 127.0.0.1:8080] [-dev-key test1] [-testnet-board path]
   assayer version
 
 Remote packages are fetched from Onyx (` + chain.OnyxRPC + `) unless -remote is set.
@@ -519,13 +519,25 @@ type submitFlags struct {
 
 func addSubmitFlags(fs *flag.FlagSet) submitFlags {
 	return submitFlags{
-		board:     fs.String("board", envOr("ASSAYER_BOARD", defaultBoard), "board realm path"),
+		board:     fs.String("board", os.Getenv("ASSAYER_BOARD"), "board realm path (default: the Assayer board on Onyx, or "+defaultBoard+" on a local node)"),
 		exec:      fs.Bool("exec", false, "broadcast with gnokey instead of printing the command"),
 		gasWanted: fs.Int64("gas-wanted", 80_000_000, "gas wanted (one Submit uses ~15-45M)"),
 		gasFee:    fs.String("gas-fee", "1000000ugnot", "gas fee"),
 		simulate:  fs.String("simulate", "test", "gnokey -simulate: test | only | skip"),
 		key:       keyFlags(fs),
 	}
+}
+
+// boardPath is -board, else the Assayer board on Onyx, else the local
+// gnodev board when -remote points at this machine.
+func (s submitFlags) boardPath() string {
+	if *s.board != "" {
+		return *s.board
+	}
+	if r := s.key.Remote; strings.Contains(r, "127.0.0.1") || strings.Contains(r, "localhost") {
+		return defaultBoard
+	}
+	return TestnetBoard
 }
 
 func (s submitFlags) gnokey() chain.Gnokey {
@@ -535,6 +547,11 @@ func (s submitFlags) gnokey() chain.Gnokey {
 	}
 	if k.ChainID == "" {
 		k.ChainID = chain.OnyxChainID
+		if k.Remote != chain.OnyxRPC {
+			if id, err := chain.NewClient(k.Remote).ChainID(); err == nil {
+				k.ChainID = id
+			}
+		}
 	}
 	return k
 }
@@ -553,7 +570,7 @@ func cmdSubmit(args []string) error {
 	if err != nil {
 		return err
 	}
-	return submitOne(r, *sf.board, sf.gnokey(), *sf.exec, *sf.gasWanted, *sf.gasFee, *sf.simulate)
+	return submitOne(r, sf.boardPath(), sf.gnokey(), *sf.exec, *sf.gasWanted, *sf.gasFee, *sf.simulate)
 }
 
 // ---------------------------------------------------------------- verify
@@ -777,7 +794,7 @@ func cmdWatch(args []string) error {
 		rows = append(rows, fmt.Sprintf("| %d | `%s` | %s | %d | %d | %d | %d |", d.Height, d.PkgPath, r.Summary(),
 			r.Scores.Security, r.Scores.State, r.Scores.Cost, r.Scores.Quality))
 		if *submit {
-			if err := submitOne(r, *sf.board, sf.gnokey(), true, *sf.gasWanted, *sf.gasFee, *sf.simulate); err != nil {
+			if err := submitOne(r, sf.boardPath(), sf.gnokey(), true, *sf.gasWanted, *sf.gasFee, *sf.simulate); err != nil {
 				fmt.Printf("    submit failed: %v\n", err)
 			}
 		}

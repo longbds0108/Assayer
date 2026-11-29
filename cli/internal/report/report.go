@@ -18,7 +18,7 @@ import (
 )
 
 // Version of the tool, also sent to the board as "assayer/<Version>".
-const Version = "0.2.0"
+const Version = "0.3.0"
 
 // GasInfo records how the cost was measured.
 type GasInfo struct {

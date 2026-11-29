@@ -11,7 +11,13 @@ An assayer tests ore: is it genuine, and what is it worth. Assayer does the same
 
 Reports go to an on-chain board with per-version history, so anyone can see on gnoweb whether a realm got safer or cheaper between deploys.
 
-Built for the Gnome Tavern Hackathon (Gno.land × DoraHacks, Nov–Dec 2026).
+Built for the Gnome Tavern Hackathon (Gno.land × DoraHacks, Nov–Dec 2026). An independent project, not made or endorsed by the Gno.land team.
+
+**See it running, nothing to install:** the [board on Onyx](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board) lists every published audit; [report #4](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/4) is a realm by another team, [report #5](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/5) the same package after the fix. To run the dApp yourself: [Install](#install), then `make chain` and `make serve` ([The dApp](#the-dapp)).
+
+| Audit report | Gas as the state grows | A board report on Onyx |
+|---|---|---|
+| ![Report page: score, findings, verdict](docs/img/report.png) | ![Gas tab: fitted curves and the size where a call stops fitting](docs/img/gas.png) | ![Board report 4 read from the chain: source matches, who published it, re-runs](docs/img/board-report.png) |
 
 ```
 $ assayer audit demo/r/slowboard -config demo/bench/slowboard.json
@@ -84,7 +90,7 @@ make serve                               # ./bin/assayer serve -dev-key test1 �
 
 `assayer serve` is the web app: one binary, the UI is embedded.
 
-- **Home** (`#/`): the landing page, in the visual language of the [IDagent](https://github.com/longbds0108/IDagent) landing (ink and paper sections, Inter Tight, the ASCII field of three discs for security, state and cost, text scramble, a header that follows the section under it). Its counters are read live from the testnet board.
+- **Home** (`#/`): the landing page (Inter Tight, the ASCII field of three discs for security, state and cost, cards that stack as you scroll). Its counters are read live from the testnet board.
 
 - **Audit**: pick a demo, drag in `.gno` files or a whole package folder, or paste a deployed path. Turn on offline gas measurement and edit the bench config (or let *Suggest from code* write one from the function signatures).
 - **Report**: a hallmark score, category bars, forecasts ("TopAuthor can no longer be queried after about 1,273 items"), findings pinned to their lines with explain cards, gas charts with the fitted curve, annotated source, the score breakdown and the AI review.
@@ -100,7 +106,7 @@ The server reads every chain ID from its RPC `/status` at startup (testnet IDs c
 | In the app | RPC | Chain ID (today) | Board | Funds |
 |---|---|---|---|---|
 | Local gnodev | `127.0.0.1:26657` (`-local-rpc`) | `dev` | `gno.land/r/assayer/board` (`-local-board`) | `make chain ADENA=g1…`, or the wallet dialog's *Send 10,000 local GNOT* (needs `-dev-key`) |
-| Testnet | `https://rpc.latest.testnets.gno.land:443` | `onyx-1` | yours, `-testnet-board gno.land/r/<g1addr>/board` | [faucet.gno.land](https://faucet.gno.land) |
+| Testnet | `https://rpc.onyx.testnets.gno.land:443` | `onyx-1` | the Assayer board (`…/assayer2/board`), or yours with `-testnet-board` | [faucet.gno.land](https://faucet.gno.land) |
 | Mainnet | `https://rpc.gno.land:443` | `gnoland-1` | audit-only unless `-mainnet-board` | no faucet |
 
 **Adena on gnodev.** Adena has no `dev` network built in. When you sign on *Local gnodev* the app asks Adena to switch to `dev` and, if needed, to add it (`AddNetwork` with RPC `http://127.0.0.1:26657`); you can also add it by hand in Adena under *Settings → Change Network → Add Custom Network*. A board submission costs about 3 GNOT: the gas fee (at least 1 ugnot per 1000 gas) plus the storage deposit (100 ugnot per byte; one slowboard report locks about 1.7 GNOT). The wallet dialog shows your balance and how to top it up.
@@ -140,7 +146,7 @@ Assayer's MCP server pairs well with [gnomcp](https://mcp.gno.dev) (the gno.land
 | `assayer explain [RULE]` | Explain card: risk, attacker's view, what to check, fix (`explain` alone lists all rules) |
 | `assayer review report.json` | AI review → `review.md` / `review.json` (explain cards when no API key) |
 | `assayer diff old.json new.json [-max 10]` | Regression check: gas +max %, worse complexity, new critical/high finding, lower score → exit 1 |
-| `assayer submit report.json [-exec] [-key k]` | Post to the board with the workload and engine version (prints the `gnokey` command unless `-exec`) |
+| `assayer submit report.json [-exec] [-key k] [-board path]` | Post to the board with the workload and engine version (prints the `gnokey` command unless `-exec`). Default board: the Assayer board on Onyx, or `gno.land/r/assayer/board` when `-remote` is a local node |
 | `assayer verify <id> [-dir src] [-confirm [-exec -key k]]` | Re-run a published report: fetch the deployed code, check its hash, repeat the audit with the published workload, compare byte for byte; `-confirm` records the re-run on chain |
 | `assayer fetch gno.land/r/... <dir>` | Save a deployed package and its on-chain imports byte for byte, as a workspace you can measure offline |
 | `assayer watch [-max 10] [-submit]` | Audit packages newly deployed on Onyx (tx-indexer), optionally submit |
@@ -270,7 +276,7 @@ assayer audit demo/r/slowboard -config demo/bench/slowboard.json -out old
                                             # AddPost O(n), TopAuthor O(n²) breaks at ~1,273 posts; static + measured agree
 assayer review old/report.json              # AI: move to avl.Tree + pager
 assayer audit demo/r/fastboard -config demo/bench/slowboard.json -out new
-assayer diff old/report.json new/report.json   # total gas −99%, 9 findings fixed
+assayer diff old/report.json new/report.json   # total gas −99%, 10 findings fixed
 assayer submit new/report.json -exec -key <key>
 ```
 
@@ -293,7 +299,7 @@ Tests: `make test` runs the Go tests (golden rule test, fit, real offline bench 
 
 ## Acknowledgements
 
-The dApp's design follows the principles of [taste-skill](https://github.com/Leonxlnx/taste-skill) for a developer tool: its "Stone and blueprint" and "Night and sky blue" palettes, Geist type, sharp corners, the product's own UI as the hero, plain verb-and-object buttons, and its hover, press and entrance timings (no code from it is used).
+The dApp's look reuses the author's own earlier front ends: the landing and page layout of [IDagent](https://github.com/longbds0108/IDagent) and the animated panel borders and stacking cards of [Defi](https://github.com/longbds0108/Defi).
 
 Techniques inspired by other Gnome Tavern entries: deterministic rule IDs, severity scoring, line-cited findings, explain cards, an importable rules package and agent mode ([RealmCheck](https://github.com/dunoil/realmcheck)); versioned on-chain reviews, category scores, "deterministic checks score, the LLM writes the verdict" and scheduled scans ([GnoSage](https://github.com/cezo484/gnosage)). No code was copied.
 

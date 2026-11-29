@@ -443,7 +443,7 @@ function refreshRun() {
 
 function sourceChanged() {
   refreshRun();
-  loadFuncs();
+  S.funcsLoad = loadFuncs();
 }
 
 function renderSourceBody() {
@@ -452,7 +452,7 @@ function renderSourceBody() {
     box.innerHTML = S.demos.length ? S.demos.map((d) => `<button class="choice" data-demo="${esc(d.name)}" aria-pressed="${s.demo === d.name}">
         <span class="radio"></span><b>${esc(d.name)}</b><span class="d">${esc(d.summary || d.pkgpath)}</span></button>`).join("")
       : `<div class="msg note">No examples found. Start the server from the Assayer repository, or pass <code>-workspace</code>.</div>`;
-    $$("[data-demo]", box).forEach((b) => (b.onclick = () => { s.demo = b.dataset.demo; S.bench = null; renderSourceBody(); sourceChanged(); }));
+    $$("[data-demo]", box).forEach((b) => (b.onclick = () => { if (s.demo === b.dataset.demo) return; s.demo = b.dataset.demo; S.bench = null; S.funcsKey = ""; renderSourceBody(); sourceChanged(); }));
   } else if (s.mode === "files") {
     box.innerHTML = `<div class="drop" id="drop"><b>Drop .gno files or a package folder</b>
       <p class="small" style="margin:6px 0 12px">gnomod.toml and README.md are read too. Files go only to the Assayer server on this machine.</p>
@@ -611,6 +611,7 @@ function renderGasBody() {
 
 async function runAudit() {
   const box = $("#runState");
+  if (S.funcsLoad) await S.funcsLoad; // the bench config may still be loading
   const gas = S.measure && gasPossible() && S.bench && S.bench.calls?.length;
   const steps = ["Reading the source", "Checking 21 rules", ...(gas ? ["Measuring gas at each state size", "Fitting the cost curves"] : []), "Scoring"];
   box.innerHTML = `<div class="progress" aria-live="polite">${steps.map((t, i) => `<div class="pstep ${i === 0 ? "on" : ""}"><span class="spin"></span>${t}</div>`).join("")}</div>`;
@@ -1235,7 +1236,7 @@ async function init() {
   pingNet();
   window.addEventListener("hashchange", route);
   route();
-  loadFuncs();
+  S.funcsLoad = loadFuncs();
 }
 
 init();

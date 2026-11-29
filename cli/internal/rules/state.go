@@ -96,6 +96,9 @@ func (a *analyzer) stateRules() {
 	// AS-T01: one finding per collection, at its declaration.
 	for _, name := range sortedKeys(growth) {
 		v := a.state[name]
+		if v.capped || v.fixed {
+			continue
+		}
 		sites := growth[name]
 		sev, what := Medium, "map"
 		if v.kind == kSlice {
@@ -130,7 +133,7 @@ func (a *analyzer) ruleT02(f *funcInfo) {
 	if len(params) == 0 {
 		return
 	}
-	t := taint(f, params)
+	t := a.valueTaint(f, params) // a record looked up by the argument is not the argument
 	stored := map[string]bool{}
 	for _, w := range a.writes(f, f.decl.Body) {
 		if w.v.kind == kValue || w.v.kind == kOwnable {
@@ -153,7 +156,7 @@ func (a *analyzer) ruleT02(f *funcInfo) {
 	}
 	var bad []string
 	for _, p := range sortedKeys(stored) {
-		if !hasLenCheck(f, p) {
+		if !a.lenChecked(f, p, 0) {
 			bad = append(bad, p)
 		}
 	}
@@ -206,7 +209,7 @@ func (a *analyzer) stateLoops(f *funcInfo, n ast.Node) []stateLoop {
 	ast.Inspect(n, func(x ast.Node) bool {
 		switch s := x.(type) {
 		case *ast.RangeStmt:
-			if v := a.stateOf(f, s.X); v != nil {
+			if v := a.stateOf(f, s.X); v != nil && !v.fixed && !v.capped {
 				out = append(out, stateLoop{s, s.Body, s.For, v.name, hasEarlyExit(s.Body)})
 			}
 		case *ast.ForStmt:
@@ -220,7 +223,7 @@ func (a *analyzer) stateLoops(f *funcInfo, n ast.Node) []stateLoop {
 					return true
 				}
 				if callName(c) == "len" && len(c.Args) == 1 {
-					if v := a.stateOf(f, c.Args[0]); v != nil {
+					if v := a.stateOf(f, c.Args[0]); v != nil && !v.fixed && !v.capped {
 						hit = v
 					}
 				}
@@ -240,7 +243,7 @@ func (a *analyzer) stateLoops(f *funcInfo, n ast.Node) []stateLoop {
 				return true
 			}
 			v := a.stateOf(f, sel.X)
-			if v == nil || !isEmptyString(s.Args[0]) || !isEmptyString(s.Args[1]) {
+			if v == nil || v.capped || !isEmptyString(s.Args[0]) || !isEmptyString(s.Args[1]) {
 				return true
 			}
 			l := stateLoop{node: s, body: s.Args[2], pos: s.Pos(), what: v.name}
@@ -347,7 +350,9 @@ func (a *analyzer) costRules() {
 			}
 		}
 		for _, l := range loops {
-			if nested[l.node] {
+			// init runs once, at deploy; a loop that stops after a constant
+			// number of rounds is bounded however large the collection gets.
+			if nested[l.node] || (f.name == "init" && !f.method) || (l.earlyExit && a.boundedExit(f, l.body)) {
 				continue
 			}
 			rule, sev := "AS-G01", Medium
@@ -423,33 +428,53 @@ func (a *analyzer) ruleG03(f *funcInfo) {
 	}
 	var sites []*ast.AssignStmt
 	var names []string
-	var visit func(n ast.Node, inLoop bool)
-	visit = func(n ast.Node, inLoop bool) {
+	// The copying only adds up when the loop's trip count grows with the
+	// realm's state: a loop over a state collection (or an Iterate callback
+	// on one), or over what a local function that walks state returns. And
+	// the string must be declared outside the loop, so it grows across
+	// iterations instead of starting fresh in each one.
+	growing := map[ast.Node]bool{}
+	for _, l := range a.stateLoops(f, f.decl.Body) {
+		growing[l.node] = true
+	}
+	var visit func(n ast.Node, loop ast.Node)
+	visit = func(n ast.Node, loop ast.Node) {
 		ast.Inspect(n, func(x ast.Node) bool {
 			switch s := x.(type) {
 			case *ast.FuncLit:
-				visit(s.Body, false)
+				visit(s.Body, nil)
 				return false
+			case *ast.CallExpr:
+				if growing[s] {
+					if fl, ok := s.Args[2].(*ast.FuncLit); ok {
+						visit(fl.Body, fl.Body)
+						return false
+					}
+				}
 			case *ast.ForStmt:
-				visit(s.Body, true)
+				visit(s.Body, a.growingLoop(f, s, growing))
 				return false
 			case *ast.RangeStmt:
-				visit(s.Body, true)
+				visit(s.Body, a.growingLoop(f, s, growing))
 				return false
 			case *ast.AssignStmt:
-				if !inLoop || s.Tok != token.ADD_ASSIGN || len(s.Lhs) != 1 {
+				if loop == nil || s.Tok != token.ADD_ASSIGN || len(s.Lhs) != 1 {
 					return true
 				}
 				id, ok := s.Lhs[0].(*ast.Ident)
-				if ok && (strs[id.Name] || looksString(s.Rhs[0])) {
-					sites = append(sites, s)
-					names = append(names, id.Name)
+				if !ok || !(strs[id.Name] || looksString(s.Rhs[0])) {
+					return true
 				}
+				if declaredIn(f, id.Name, s.Pos(), loop) {
+					return true
+				}
+				sites = append(sites, s)
+				names = append(names, id.Name)
 			}
 			return true
 		})
 	}
-	visit(f.decl.Body, false)
+	visit(f.decl.Body, nil)
 	if len(sites) == 0 {
 		return
 	}

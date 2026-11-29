@@ -72,9 +72,9 @@ jobs:
           name: assayer-report
           path: ${{ runner.temp }}/head/
 
+  # Assayer's own tests. In a copy of this template, delete this job.
   test:
     runs-on: ubuntu-latest
-    if: hashFiles('cli/go.mod') != ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

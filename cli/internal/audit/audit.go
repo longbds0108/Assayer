@@ -18,17 +18,17 @@ import (
 
 // Options of one audit.
 type Options struct {
-	Target  string // directory or gno.land/... path
-	Remote  string // RPC for remote targets (default Onyx)
-	Config  string // bench config; empty skips gas measurement
+	Target string // directory or gno.land/... path
+	Remote string // RPC for remote targets (default Onyx)
+	Config string // bench config; empty skips gas measurement
 	// Workload is a published workload (report.json or the board) used
 	// instead of Config, to re-run a report exactly.
 	Workload []byte
-	GasMode string // offline (default) | chain | none
-	NoLint  bool
-	Gnokey  chain.Gnokey // chain mode
-	Log     func(format string, args ...any)
-	Runner  gas.Runner // overrides the runner (tests)
+	GasMode  string // offline (default) | chain | none
+	NoLint   bool
+	Gnokey   chain.Gnokey // chain mode
+	Log      func(format string, args ...any)
+	Runner   gas.Runner // overrides the runner (tests)
 	// Workspace is an extra gno workspace for resolving local imports of
 	// packages that live outside one (uploads to `assayer serve`).
 	Workspace string
