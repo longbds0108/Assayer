@@ -33,6 +33,14 @@ The change: the directory becomes an `avl.Tree` from a zero-padded registration 
 
 ## Reproduce
 
+Report #4 (the deployed code) in one command: it builds the engine the report names and installs gno 1.8 if needed. Add your gnokey key name to confirm it on chain from your wallet:
+
+```bash
+scripts/reproduce.sh 4
+```
+
+Or by hand, both versions:
+
 ```bash
 git checkout 4728d93 && make build && git checkout main   
 # before: the deployed code (re-fetch it yourself with assayer fetch, the hash must be e736c192…)

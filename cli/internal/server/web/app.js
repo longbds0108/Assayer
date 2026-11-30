@@ -439,8 +439,11 @@ const gasPossible = () => (S.cfg.gno || (S.cfg.web && S.src.mode === "demo")) &&
 
 function renderAudit() {
   view.innerHTML = `<div class="page">
-    ${pageHero("AUDIT · GNO 1.8 · GAS MEASURED OFFLINE", "Audit<br>a realm",
-      "Pick an example, add your own files, or read a deployed realm from the chain. Each finding comes with its line; gas is measured by running the code on this machine with <code>gno test</code>.")}
+    ${S.cfg.web
+      ? pageHero("AUDIT · GNO 1.8 · IN YOUR BROWSER", "Audit<br>a realm",
+        "Pick an example, add your own files, or read a deployed realm from the chain. In the browser the 21 rules run on any code. The examples also carry the gas that <code>gno test</code> measured when this site was built; measuring your own code needs the local app.")
+      : pageHero("AUDIT · GNO 1.8 · GAS MEASURED OFFLINE", "Audit<br>a realm",
+        "Pick an example, add your own files, or read a deployed realm from the chain. Each finding comes with its line; gas is measured by running the code on this machine with <code>gno test</code>.")}
     <div class="audit-grid">
       <div class="sheet steps">
         <section class="step"><div class="step-head"><span class="step-no">01</span><h3>Choose the code</h3></div>
@@ -582,6 +585,13 @@ function renderGasBody() {
   if (!sourceReady()) { box.innerHTML = `<p class="small">Choose the code first.</p>`; return; }
   const simple = S.funcs.filter((f) => f.params.every((p) => SIMPLE.has(p)));
   const setups = simple.filter((f) => f.crossing);
+  if (S.cfg.web && S.src.mode === "demo") {
+    // The hosted build cannot run gno: it shows the gas measured at build time.
+    box.innerHTML = `<label class="switch"><input type="checkbox" id="measure" ${S.measure ? "checked" : ""}>
+      <span><b>Include the gas measured for this example</b><br><span class="small">Measured with <code>gno test</code> at 10 to 400 items when this site was built, not now in your browser. The numbers are deterministic: <code>assayer audit</code> on your machine prints the same ones. To measure your own code or change the workload, run the local app (<a href="#/docs/cli">Docs</a>).</span></span></label>`;
+    $("#measure").onchange = (e) => { S.measure = e.target.checked; };
+    return;
+  }
   box.innerHTML = `<label class="switch"><input type="checkbox" id="measure" ${S.measure ? "checked" : ""}>
       <span><b>Measure gas as the state grows</b><br><span class="small">Runs each function at several state sizes with <code>gno test</code> and forecasts when calls stop fitting in a block. Takes a few seconds.</span></span></label>
     <div id="benchForm" ${S.measure ? "" : "hidden"}></div>`;
@@ -648,7 +658,7 @@ async function runAudit() {
   const box = $("#runState");
   if (S.funcsLoad) await S.funcsLoad; // the bench config may still be loading
   const gas = S.measure && gasPossible() && S.bench && S.bench.calls?.length;
-  const steps = ["Reading the source", "Checking 21 rules", ...(gas ? ["Measuring gas at each state size", "Fitting the cost curves"] : []), "Scoring"];
+  const steps = ["Reading the source", "Checking 21 rules", ...(gas ? (S.cfg.web ? ["Loading the gas measured when this site was built"] : ["Measuring gas at each state size", "Fitting the cost curves"]) : []), "Scoring"];
   box.innerHTML = `<div class="progress" aria-live="polite">${steps.map((t, i) => `<div class="pstep ${i === 0 ? "on" : ""}"><span class="spin"></span>${t}</div>`).join("")}</div>`;
   $("#run").disabled = true;
   let k = 0;
@@ -700,7 +710,9 @@ function renderReport(tab = "findings") {
     ["Package", `<code>${esc(r.pkgpath || r.target)}</code>`],
     ["Source sha256", `<code title="${esc(r.sourceHash)}">${esc(r.sourceHash.slice(0, 16))}…</code>`],
     ["Files", esc((r.files || []).join(", "))],
-    ["Gas", r.gas ? `measured offline up to ${Math.max(...r.gas.sizes)} items` : "not measured"],
+    ["Gas", r.gas
+      ? ((r.notes || []).some((n) => n.includes("when this site was built")) ? `measured with gno test when this site was built, up to ${Math.max(...r.gas.sizes)} items` : `measured offline up to ${Math.max(...r.gas.sizes)} items`)
+      : (S.cfg.web ? "not measured: the browser runs the rules only" : "not measured")],
   ];
   view.innerHTML = `<div class="page">
     ${reportHeader(r, { facts, kicker: `AUDIT REPORT · ${esc(shortName(r.pkgpath || r.target)).toUpperCase()}`, deployed: !!r.remote, animate: !renderReport.seen?.has(cur.id), actions: `${splitBtn("Publish to board", 'id="pubBtn"')}
@@ -1009,16 +1021,25 @@ async function renderBoardReport(id) {
     ${rep.findings.length ? `<div class="sheet"><ul class="ledger">${sortFindings(rep.findings).map((f) => entry(f, files, false)).join("")}</ul></div>` : `<div class="sheet empty"><p>No findings.</p></div>`}
     ${sectionHead("Reproduce", "RE-RUN IT YOURSELF", "Same source, same engine, same workload: the result must match byte for byte.")}
     <div class="sheet"><div class="sheet-in">
-      <pre class="cmd"><code>${esc(`assayer verify ${b.id} -board ${S.net.board} -remote ${S.net.rpc}`)}</code></pre>
+      <p class="small" style="margin:0 0 4px">One command fetches the deployed code, builds the engine this report names, installs gno 1.8 if needed, and compares the result byte for byte (about a minute):</p>
+      <pre class="cmd"><code>${esc(reproCmd(b.id))}</code></pre>
       <div class="actions">${S.cfg.web ? "" : splitBtn("Re-run on this machine", 'id="rerunBtn"')}${b.workload ? `<button class="btn line" id="dlBench">Download bench.json</button>` : ""}
         <button class="btn quiet" id="copyVerify">Copy command</button></div>
-      <div id="rerunOut" aria-live="polite">${S.cfg.web ? `<p class="small" style="margin-top:14px">Re-running needs <code>gno</code> on your machine: run the command above with the Assayer CLI. Add <code>-confirm</code> to record a matching re-run on chain from your wallet.</p>` : ""}</div>
+      <div id="rerunOut" aria-live="polite"><p class="small" style="margin-top:14px">Add your <code>gnokey</code> key name after the report number to record the matching re-run on chain (<code>board.Confirm</code>). The board counts it only from a wallet other than the publisher's, and only when the result is identical.${S.cfg.web ? " Re-running needs gno, so it runs on your machine, not in the browser." : ""}</p></div>
       <p class="small" style="margin-top:14px">${b.workload ? TOLERANCE : "No gas workload was published with this report, so only the findings and the static scores can be re-run."}</p></div></div></div>`;
   wireEntries(view);
   $("#dlBench")?.addEventListener("click", () => download("bench.json", benchJSON(b.pkgpath, b.workload), "application/json"));
-  $("#copyVerify").onclick = () => navigator.clipboard.writeText(`assayer verify ${b.id} -board ${S.net.board} -remote ${S.net.rpc}`).then(() => toast("Command copied"));
+  $("#copyVerify").onclick = () => navigator.clipboard.writeText(reproCmd(b.id)).then(() => toast("Command copied"));
   $("#rerunBtn")?.addEventListener("click", () => rerunReport(b));
   $("#toDiff").onclick = () => { S.diffPick = { before: null, after: "board:" + b.id }; location.hash = "#/diff"; };
+}
+
+// reproCmd is the one-liner that re-runs a board report with the engine it
+// names (scripts/reproduce.sh); other boards are passed through ASSAYER_BOARD.
+const TESTNET_BOARD = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board";
+function reproCmd(id) {
+  const env = S.net.board && S.net.board !== TESTNET_BOARD ? `ASSAYER_BOARD=${S.net.board} ` : "";
+  return `git clone https://github.com/longbds0108/Assayer && cd Assayer\n${env}scripts/reproduce.sh ${id}`;
 }
 
 // rerunReport re-runs a board report on the server and, when it reproduces,

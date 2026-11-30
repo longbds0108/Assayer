@@ -60,12 +60,17 @@ Treat a forecast as a lower bound on the risk ([docs/GAS.md](docs/GAS.md)).
 - The packages `pager/v0` and `guard/v0`, the fixes the rules point to.
 - The demo realms `leakyvault`, `slowboard` and `fastboard`.
 
-Reports #1 to #5 were published with engine 0.2 (`1ebef02f21a1`, commit `4728d93`). The current engine is 0.3 (`4091a6e6e3b3`), and its rules recognise bounded patterns. A report stays re-runnable with the commit it names:
+Reports #1 to #5 were published with engine 0.2 (`1ebef02f21a1`, commit `4728d93`). The current engine is 0.3 (`4091a6e6e3b3`), and its rules recognise bounded patterns. A report stays re-runnable with the engine it names.
+
+**Re-run a report yourself, and confirm it from your wallet.** One command reads the report, builds the engine it names from its commit (`docs/engines.tsv`), installs gno 1.8 if it is missing, fetches the deployed code and compares the result byte for byte. From a clean machine it takes about a minute:
 
 ```bash
-git checkout 4728d93 && make build && git checkout main
-./bin/assayer verify 4 -board gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board
+git clone https://github.com/longbds0108/Assayer && cd Assayer
+scripts/reproduce.sh 4               # prints REPRODUCED, or what differs
+scripts/reproduce.sh 4 <gnokey-key>  # and records the re-run on chain (board.Confirm)
 ```
+
+The board counts a confirmation only from a wallet other than the publisher's, and only when the result hashes to the same bytes. No report has been confirmed by an independent wallet yet. If you run one, it shows up on the board as *Reproduced by 1 other wallet*.
 
 ## Documentation
 

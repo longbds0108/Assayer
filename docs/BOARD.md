@@ -2,6 +2,8 @@
 
 **What a score on the board is.** A claim by the wallet that published it. The board checks the format, records the wallet, the source hash, the tool and engine version, the gno version and the gas workload, and fingerprints the result; it does not re-run the audit. Any other wallet can re-run a report with `assayer verify <id> -confirm`, and the board counts it as reproduced only when the re-run hashes to the same bytes. Realms that want to act on a score call `ScoreBy(pkg, submitter)`, which also returns the number of independent re-runs; there is no "latest score of anyone" to gate on.
 
+Re-run any report with the engine it names, and confirm it from your wallet: `scripts/reproduce.sh <id> [gnokey-key]` (it builds the engine from the commit listed in `docs/engines.tsv` and installs gno 1.8 if needed).
+
 ## API
 
 [`gno/r/assayer/board`](../gno/r/assayer/board) stores every submission, versioned per package path. `Submit(cur, pkgPath, sourceHash, tool, scores, funcs, findings, workload)`, with `sourceHash` = sha256 of the non-test `.gno` files sorted by name (`name\ncontent\n`), `tool` like `assayer/0.2.0 engine:1ebef02f21a1 gno:1.8.0`, and `workload` the bench config JSON. The board fingerprints the result (sha256 of scores, funcs and findings as sent). `Confirm(cur, id, scores, funcs, findings)` records an independent re-run from a wallet other than the submitter, only when the re-run hashes to the same fingerprint. `ScoreBy(pkgPath, submitter)` returns that submitter's latest score and its number of confirmations. gnoweb routes: `/r/<ns>/board` (latest), `:pkg/<pkgpath>` (history with ▲/▼ gas between versions), `:report/<id>`, `:badge/<pkgpath>`.

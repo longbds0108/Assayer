@@ -69,6 +69,7 @@ CI (`.github/workflows`):
    - The current engine is 0.3 `4091a6e6e3b3`, frozen at commit `32c3edf`.
    - If you change the rules, say so in the commit, update `docs/EVALUATION.md`, and keep the old reports verifiable at their commit.
    - When you add a rule source file, add it to that `//go:embed` line.
+   - When the engine hash changes, add a line to `docs/engines.tsv` (engine → the first commit that builds it). `scripts/reproduce.sh` uses it to rebuild the engine a board report names.
 2. **Evaluation honesty.**
    - `docs/EVALUATION.md` reports precision on three samples. A and B were used to design engine 0.3. C is held out.
    - **Do not tune rules on sample C**: it is spent as a test set once you change rules after reading it.

@@ -586,6 +586,7 @@ func cmdVerify(args []string) (int, error) {
 	confirm := fs.Bool("confirm", false, "if reproduced, confirm the report on chain (board.Confirm)")
 	exec := fs.Bool("exec", false, "with -confirm: broadcast with gnokey instead of printing the command")
 	asJSON := fs.Bool("json", false, "print the result as JSON")
+	engineOnly := fs.Bool("engine", false, "print the engine hash the report names and exit (see scripts/reproduce.sh)")
 	k := keyFlags(fs)
 	pos, err := parse(fs, args)
 	if err != nil {
@@ -601,6 +602,19 @@ func cmdVerify(args []string) (int, error) {
 	remote := k.Remote
 	if remote == "" {
 		remote = chain.OnyxRPC
+	}
+	if *engineOnly {
+		pub, err := verify.Fetch(chain.NewClient(remote), *board, id)
+		if err != nil {
+			return 1, err
+		}
+		for _, f := range strings.Fields(pub.Tool) {
+			if strings.HasPrefix(f, "engine:") {
+				fmt.Println(strings.TrimPrefix(f, "engine:"))
+				return 0, nil
+			}
+		}
+		return 1, fmt.Errorf("report %d names no engine (tool %q)", id, pub.Tool)
 	}
 	fmt.Fprintf(os.Stderr, "re-running report %d from %s…\n", id, *board)
 	res, err := verify.Run(verify.Options{Remote: remote, Board: *board, ID: id, Dir: *dir, Log: logf})
