@@ -3,7 +3,7 @@ export GNOROOT
 
 GNO_PKGS = gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board demo/r/fastboard
 
-.PHONY: build test test-go test-gno demo serve chain clean web web-demos
+.PHONY: build test test-go test-gno demo serve chain clean web web-demos vercel
 
 build:
 	cd cli && go build -o ../bin/assayer ./cmd/assayer
@@ -45,6 +45,13 @@ web:
 	sed 's|<script src="app.js" type="module"></script>|<script>window.ASSAYER_WEB = true</script><script src="wasm_exec.js"></script><script src="app.js" type="module"></script>|' cli/internal/server/web/index.html > site/index.html
 	cp deploy/vercel.json site/
 	touch site/.nojekyll
+
+# Deploys site/ to the Vercel project this checkout is linked to (`vercel link`
+# writes .vercel/project.json, which is not committed).
+vercel: web
+	mkdir -p site/.vercel
+	cp .vercel/project.json site/.vercel/
+	cd site && vercel deploy --prod --yes
 
 clean:
 	rm -rf bin out
