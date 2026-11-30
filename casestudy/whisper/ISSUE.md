@@ -1,29 +1,28 @@
-# Draft issue for github.com/PossumXI/arobi-whisper
+# Note for github.com/PossumXI/arobi-whisper
 
-Not posted yet. Title and body below.
+Not posted yet. It is meant to be posted from the Assayer author's own GitHub account, as an issue or a discussion. Title and body below.
 
 ---
 
-**Title:** Home page gas grows with every identity; it stops rendering past ~2,000 users (measured, with a small fix)
+**Title:** Measured: the realm deployed on Onyx stops rendering its home page past ~2,000 identities (already fixed in main by #8)
 
-Hi! We measured the deployed realm `gno.land/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper` (source sha256 `e736c192…` as on Onyx) with offline `gno test` filetests while building Assayer, a pre-deploy analyzer for Gno realms.
+Hi! While building [Assayer](https://github.com/longbds0108/Assayer), a pre-deploy gas and bug checker for Gno realms, we measured the realm deployed at `gno.land/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper` (source sha256 `e736c192…`). Your commit `0b017fc` ("storage: trees and counters…", #8) already fixes this in `main`. These numbers only show what the **deployed** version does, in case it is still the one people use.
 
-**What we see.** `renderHome` walks the whole `identityOrder` slice and loads every `Identity`. With n users who each register and send one message:
+The workload: n users, each registers and sends one message. We ran it with `gno test` filetests, gno 1.8.0.
 
 | identities | `Render("")` gas |
 |---:|---:|
 | 400 | 151M |
 | 1,600 | 1.82B |
 | 2,000 | 2.77B |
-| 2,200 | 3.32B |
-| 3,200 | 6.84B |
+| 2,200 | 3.32B (over the 3B query limit) |
 
-Onyx caps a query at 3B gas, so the home page stops rendering between 2,000 and 2,200 identities. `identityOrder` being a package-level `[]string` also makes `RegisterIdentity` re-save the whole list on every registration.
+`RegisterIdentity` and `SendMessage` also grow O(n), because `identityOrder` and `messages` are package-level slices that are re-saved on every call.
 
-**A small fix** (about 40 lines, one concept): keep the directory in an `avl.Tree` keyed by a zero-padded registration number and show 20 identities per page (`:dir/<page>`). Same workload: home page 151M → 4.18M gas at 400 identities, flat after that; `RegisterIdentity` becomes O(log n). Trade-off: below ~800 identities a registration costs a bit more gas and about 2 KB more storage.
+A minimal patch for the deployed code measured 4.18M gas for the page at 400 identities (avl directory plus pagination). Your #8 goes further, because it also moves `messages` and `escrows` to trees. Everything can be re-run from [casestudy/whisper](https://github.com/longbds0108/Assayer/tree/main/casestudy/whisper): `scripts/reproduce.sh 4`.
 
-Patch, workload and the commands to re-run every number: https://github.com/longbds0108/Assayer/tree/main/casestudy/whisper
+Two questions:
+1. Do you plan to redeploy the #8 version to Onyx?
+2. Would you like us to measure it with the same workload? It needs the newer `p/arobi/assurance` with `LedgerAccumulator`. If you can publish it, we will add your version to the case study next to the old one.
 
-Could you tell us whether this matches what you see, or whether we misread how the directory is used? We would like to record your answer next to the measurement.
-
-(Separate and not in the patch: `SendMessage` is O(n) too, because each message appends to `messages` and to the accumulator's `leaves` slice in `p/…/assurance`.)
+Thanks for the MIT license, which let us use whisper as a real-world example.

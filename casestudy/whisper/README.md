@@ -81,5 +81,7 @@ What this means for reading any Assayer forecast: it is a lower bound on the ris
 
 ## Status
 
-- Confirmed by the realm's authors: **not yet**. A write-up for them is in [ISSUE.md](ISSUE.md).
-- Re-run independently (board `Confirm`): not yet.
+- **The authors' own fix points the same way.** On 2026-11-24, before this measurement, the arobi-whisper repo moved `identityOrder`, `messages` and `escrows` from slices to `avl.Tree`s and limited the home page to the latest 20 identities (commit [`0b017fc`](https://github.com/PossumXI/arobi-whisper/commit/0b017fc), *"storage: trees and counters, so a send's gas stops growing with history"*). Their fix goes further than [fix.patch](fix.patch), which left `SendMessage` alone. This case study's patch was written from the deployed code, without knowing about that commit; the two reach the same design independently.
+- **The deployed realm still runs the measured code** (sha256 `e736c192…`): at this path, the home page stops rendering between 2,000 and 2,200 identities. A note for the authors, with the numbers and an offer to measure their new version, is in [ISSUE.md](ISSUE.md). It has not been sent yet.
+- **Measuring the authors' version** with the same workload needs their newer `gno.land/p/arobi/assurance` (it adds `LedgerAccumulator`), which is not published in the repository or on chain.
+- **Re-run independently** (board `Confirm`): not yet. Anyone can do it with `scripts/reproduce.sh 4 <gnokey-key>`.
