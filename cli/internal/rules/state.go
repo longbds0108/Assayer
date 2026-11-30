@@ -130,8 +130,8 @@ func (a *analyzer) ruleT02(f *funcInfo) {
 	for _, p := range paramsOfType(f, func(e ast.Expr) bool { return isIdentType("string")(e) || isByteSlice(e) }) {
 		params[p] = true
 	}
-	if len(params) == 0 {
-		return
+	if len(params) == 0 || a.restricted(f) {
+		return // only a trusted caller (admin, oracle, DAO) can store here
 	}
 	t := a.valueTaint(f, params) // a record looked up by the argument is not the argument
 	stored := map[string]bool{}
@@ -143,7 +143,7 @@ func (a *analyzer) ruleT02(f *funcInfo) {
 		exprs = append(exprs, w.rhs...)
 		if as, ok := w.node.(*ast.AssignStmt); ok {
 			for _, l := range as.Lhs {
-				if ix, ok := l.(*ast.IndexExpr); ok {
+				if ix, ok := l.(*ast.IndexExpr); ok && !a.keyMustExist(f, w.v, ix.Index) {
 					exprs = append(exprs, ix.Index)
 				}
 			}
@@ -168,13 +168,18 @@ func (a *analyzer) ruleT02(f *funcInfo) {
 
 // AS-T04: slice argument iterated or stored with no length check.
 func (a *analyzer) ruleT04(f *funcInfo) {
+	if a.restricted(f) {
+		return
+	}
 	for _, p := range paramsOfType(f, isSliceParam) {
 		if hasLenCheck(f, p) {
 			continue
 		}
+		// Iterating the caller's own slice only costs the caller; it matters
+		// when each element writes state or the slice itself is stored.
 		used := false
 		ast.Inspect(f.decl.Body, func(x ast.Node) bool {
-			if r, ok := x.(*ast.RangeStmt); ok && mentions(r.X, p) {
+			if r, ok := x.(*ast.RangeStmt); ok && mentions(r.X, p) && len(a.writes(f, r.Body)) > 0 {
 				used = true
 			}
 			return !used

@@ -1,0 +1,38 @@
+== g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3
+  AS-T03 medium queue.gno:63 Removing from state slice `queue` by shifting is O(n) and re-saves the whole slice.
+  AS-G01 medium arena.gno:360 GetCards walks all of `instances`; gas grows with its size.
+  AS-G01 medium arena.gno:373 Leaderboard walks all of `players`; gas grows with its size.
+  AS-G02 medium arena.gno:437 Render walks all of `instances`; gas grows with its size.
+  AS-G02 medium arena.gno:452 Render walks all of `players`; gas grows with its size.
+  AS-G02 medium arena.gno:470 Render walks all of `battles`; gas grows with its size.
+  AS-G02 medium arena.gno:484 Render walks all of `players`; gas grows with its size.
+  AS-G01 medium pvp.gno:112 createChallenge walks all of `pvpChallenges`; gas grows with its size.
+  AS-G01 medium pvp.gno:391 ListPvPChallenges walks all of `pvpChallenges`; gas grows with its size.
+  AS-G01 medium queue.gno:36 joinQueue walks all of `queue`; gas grows with its size.
+  AS-G01 medium queue.gno:87 hasActivePvPBattle walks all of `pvpBattles`; gas grows with its size.
+  AS-G01 medium queue.gno:100 GetQueue walks all of `queue`; gas grows with its size.
+  AS-G01 medium queue.gno:123 renderQueue walks all of `queue`; gas grows with its size.
+  AS-G03 low arena.gno:411 6 string concatenations in loops in Render (also lines 438, 443, 455, 471, 486); each copies the whole string.
+  AS-G03 low pvp.gno:446 `out += …` in a loop copies the whole string every iteration.
+  AS-G01 low queue.gno:61 leaveQueue walks all of `queue`; gas grows with its size.
+  AS-G01 low queue.gno:108 queuePosition walks all of `queue`; gas grows with its size.
+  AS-G03 low queue.gno:124 `out += …` in a loop copies the whole string every iteration.
+== g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault
+  AS-T02 medium vault.gno:84 IssueInvoice stores `docName`, `recipient` into state with no length limit.
+== g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt
+  AS-T02 medium game.gno:58 CreateHero stores `className` into state with no length limit.
+== g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal
+  AS-T01 high signal.gno:59 Package-level slice `groupOrder` is re-saved whole on every write; written by CreateGroupWithConfig (signal.gno:108).
+  AS-T01 high signal.gno:61 Package-level slice `pollOrder` is re-saved whole on every write; written by CreatePoll (signal.gno:182).
+  AS-T01 medium signal.gno:58 Package-level map `groups` is re-saved whole on every write; written by CreateGroupWithConfig (signal.gno:107).
+  AS-T01 medium signal.gno:60 Package-level map `polls` is re-saved whole on every write; written by CreatePoll (signal.gno:181).
+  AS-T02 medium signal.gno:79 CreateGroupWithConfig stores `name` into state with no length limit.
+  AS-T02 medium signal.gno:144 CreatePoll stores `title` into state with no length limit.
+  AS-G02 medium signal.gno:301 Render walks all of `groupOrder`; gas grows with its size.
+  AS-G02 medium signal.gno:318 Render walks all of `pollOrder`; gas grows with its size.
+== g1xf93j69vmuav53rlshfd249yyehq9jedrkwteq/sandiwara/v2
+  AS-T01 high sandiwara.gno:361 Package-level slice `games` is re-saved whole on every write; written by NewGame (sandiwara.gno:410).
+  AS-T02 medium sandiwara.gno:378 NewGame stores `title` into state with no length limit.
+  AS-G01 medium exp.gno:147 expTop walks all of `expLedger`; gas grows with its size.
+  AS-G01 medium render_pages.gno:36 lobbyHandler walks all of `games`; gas grows with its size.
+  AS-G01 medium render_pages.gno:44 lobbyHandler walks all of `games`; gas grows with its size.

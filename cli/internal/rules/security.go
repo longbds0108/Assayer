@@ -249,7 +249,7 @@ func (a *analyzer) ruleS03(f *funcInfo) {
 				names = append(names, n)
 			}
 		}
-		if len(names) == 0 || compared(names, pos) {
+		if len(names) == 0 || compared(names, pos) || a.comparedInHelper(f, names, pos) {
 			return true
 		}
 		a.add(f, f.file, "AS-S03", pos, "",
@@ -267,11 +267,22 @@ func (a *analyzer) ruleS04(f *funcInfo) {
 	}) != nil {
 		return
 	}
+	// A trusted caller may credit freely; a function that pays coins out is a
+	// withdrawal, not a deposit.
+	if a.restricted(f) {
+		return
+	}
+	if site, _ := a.reach(f, func(c *ast.CallExpr) bool { return callName(c) == "SendCoins" }); site != "" {
+		return
+	}
 	ints := paramsOfType(f, isIdentType("int", "int64", "int32", "uint", "uint64", "uint32"))
 	ws := a.writes(f, f.decl.Body)
 	for _, p := range ints {
 		if !hasAny(p, moneyParam, true) && !hasAny(f.name, moneyFunc, false) {
 			continue
+		}
+		if a.pinned(f, p) {
+			continue // only accepted at constant values (an allocation, a fixed fee)
 		}
 		credited := false
 		ast.Inspect(f.decl.Body, func(x ast.Node) bool {
@@ -406,7 +417,7 @@ func (a *analyzer) ruleS08(f *funcInfo) {
 // AS-S09: address argument sent coins or stored without IsValid().
 func (a *analyzer) ruleS09(f *funcInfo) {
 	addrs := paramsOfType(f, isIdentType("address"))
-	if len(addrs) == 0 {
+	if len(addrs) == 0 || a.restricted(f) {
 		return
 	}
 	ws := a.writes(f, f.decl.Body)

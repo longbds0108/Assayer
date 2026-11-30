@@ -235,3 +235,142 @@ func TestPrivilegedNameIsAWholeWord(t *testing.T) {
 		}
 	}
 }
+
+// trustedSrc pins engine 0.4: functions only a trusted caller can reach,
+// amounts pinned to constants, payouts, keys that must already exist,
+// balance checks made in a helper, and callbacks that stop after a constant
+// count. Each sits next to an open twin that must still be reported.
+const trustedSrc = `package y
+
+import (
+	"chain"
+	"chain/banker"
+
+	"gno.land/p/nt/avl/v0"
+)
+
+const (
+	OneUnit = 1000000
+	perPage = 20
+)
+
+var (
+	admin     address
+	responder address
+	notes     = map[string]string{}
+	balances  = map[string]int64{}
+	credits   = map[string]int64{}
+	members   = avl.NewTree()
+	attestors = avl.NewTree()
+)
+
+func caller(cur realm) address { return cur.Previous().Address() }
+
+func isGovAuthorized(cur realm) bool { return cur.Previous().Address() == admin }
+
+// SetResponder is admin-only: an unvalidated address is the admin's call.
+func SetResponder(cur realm, a address) {
+	if caller(cur) != admin {
+		panic("admin only")
+	}
+	responder = a
+}
+
+// SetAttestor is DAO-only.
+func SetAttestor(cur realm, who address, note string) {
+	if !isGovAuthorized(cur) {
+		panic("unauthorized")
+	}
+	notes[who.String()] = note
+}
+
+// Record is oracle-only: the caller must be in the allowlist.
+func Record(cur realm, txHash string) {
+	who := cur.Previous().Address().String()
+	raw := attestors.Get(who)
+	if raw == nil {
+		panic("not an attestor")
+	}
+	notes[txHash] = "seen"
+}
+
+// Note is open to anyone.
+func Note(cur realm, key, text string) { // AS-T02
+	if !cur.Previous().IsUserCall() {
+		panic("user calls only")
+	}
+	notes[key] = text
+}
+
+// Ring writes under a key that must already exist.
+func Ring(cur realm, id string) {
+	n, ok := notes[id]
+	if !ok {
+		panic("unknown")
+	}
+	notes[id] = n + "!"
+}
+
+// Claim accepts only fixed allocations.
+func Claim(cur realm, amount int64) {
+	if amount != OneUnit && amount != 2*OneUnit {
+		panic("bad allocation")
+	}
+	credits[cur.Previous().Address().String()] += amount
+}
+
+// Deposit trusts its argument.
+func Deposit(cur realm, amount int64) { // AS-S04
+	credits[cur.Previous().Address().String()] += amount
+}
+
+// Spend checks the balance in a helper, then pays out.
+func Spend(cur realm, to address, amount int64) { // AS-S09
+	owner := cur.Previous().Address().String()
+	if reason := checkSpend(owner, amount); reason != "" {
+		panic(reason)
+	}
+	balances[owner] = balances[owner] - amount
+	b := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	b.SendCoins(cur.Address(), to, chain.Coins{{"ugnot", amount}})
+}
+
+func checkSpend(owner string, amount int64) string {
+	if amount > balances[owner] {
+		return "balance too low"
+	}
+	return ""
+}
+
+func Latest() string {
+	out := ""
+	n := 0
+	members.ReverseIterate("", "", func(k string, _ any) bool {
+		out = k
+		n++
+		return n >= perPage
+	})
+	return out
+}
+`
+
+func TestTrustedAndPinned(t *testing.T) {
+	p := &source.Package{Files: []source.File{{Name: "y.gno", Body: trustedSrc}}, HasReadme: true}
+	fs, err := Analyze(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := expected(p)
+	var have []string
+	for _, x := range got(fs) {
+		if !strings.HasPrefix(x, "AS-T01") { // the maps are re-saved whole: true, but not what this test is about
+			have = append(have, x)
+		}
+	}
+	if strings.Join(want, "\n") != strings.Join(have, "\n") {
+		t.Errorf("findings mismatch\nwant:\n  %s\ngot:\n  %s", strings.Join(want, "\n  "), strings.Join(have, "\n  "))
+		for _, f := range fs {
+			t.Logf("%s %s %s: %s", f.Rule, f.Severity, f.Loc(), f.Message)
+		}
+	}
+}

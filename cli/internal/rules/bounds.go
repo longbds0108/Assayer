@@ -222,6 +222,13 @@ func declaredIn(f *funcInfo, name string, pos token.Pos, n ast.Node) bool {
 func (a *analyzer) boundedExit(f *funcInfo, body ast.Node) bool {
 	found := false
 	ast.Inspect(body, func(x ast.Node) bool {
+		if r, ok := x.(*ast.ReturnStmt); ok && len(r.Results) == 1 { // return shown >= perPage
+			if be, ok := r.Results[0].(*ast.BinaryExpr); ok && (be.Op == token.GEQ || be.Op == token.GTR || be.Op == token.EQL) &&
+				(a.isStatic(f, be.X) || a.isStatic(f, be.Y)) {
+				found = true
+				return false
+			}
+		}
 		is, ok := x.(*ast.IfStmt)
 		if !ok || found {
 			return !found
@@ -622,4 +629,316 @@ func (a *analyzer) growingLoop(f *funcInfo, loop ast.Node, growing map[ast.Node]
 		return body
 	}
 	return nil
+}
+
+// ---------------------------------------------------------------- trusted callers (engine 0.4)
+
+// callerHelpers are local functions that return the caller's address:
+// func caller(cur realm) address { return cur.Previous().Address() }.
+func (a *analyzer) callerHelpers() map[string]bool {
+	out := map[string]bool{}
+	for _, g := range a.funcs {
+		if g.method || g.decl.Type.Results == nil {
+			continue
+		}
+		if containsCall(g.decl.Body, func(c *ast.CallExpr) bool {
+			n := callName(c)
+			return n == "Previous" || n == "OriginCaller"
+		}) != nil && len(g.decl.Body.List) <= 3 {
+			out[g.name] = true
+		}
+	}
+	return out
+}
+
+// callerDerived reports whether e uses the caller: cur.Previous(), the
+// origin caller, a caller helper, or a local assigned from one of those.
+func (a *analyzer) callerDerived(f *funcInfo, e ast.Node, locals map[string]bool) bool {
+	hit := false
+	helpers := a.callerHelpers()
+	ast.Inspect(e, func(x ast.Node) bool {
+		switch v := x.(type) {
+		case *ast.CallExpr:
+			n := callName(v)
+			if n == "Previous" || n == "OriginCaller" || helpers[n] {
+				hit = true
+			}
+		case *ast.Ident:
+			if locals[v.Name] {
+				hit = true
+			}
+		}
+		return !hit
+	})
+	return hit
+}
+
+func (a *analyzer) callerLocals(f *funcInfo) map[string]bool {
+	locals := map[string]bool{}
+	for changed := true; changed; {
+		changed = false
+		ast.Inspect(f.decl.Body, func(x ast.Node) bool {
+			as, ok := x.(*ast.AssignStmt)
+			if !ok || len(as.Rhs) != 1 {
+				return true
+			}
+			if !a.callerDerived(f, as.Rhs[0], locals) {
+				return true
+			}
+			for _, l := range as.Lhs {
+				if id, ok := l.(*ast.Ident); ok && id.Name != "_" && !locals[id.Name] && declCount(f, id.Name) <= 1 {
+					locals[id.Name] = true
+					changed = true
+				}
+			}
+			return true
+		})
+	}
+	return locals
+}
+
+func panics(body ast.Node) bool {
+	return containsCall(body, func(c *ast.CallExpr) bool { return callName(c) == "panic" }) != nil
+}
+
+// restricted reports a function only a trusted caller can get through: it
+// panics unless the caller is a stored admin (caller != admin), passes an
+// authorization helper (!isGovAuthorized(cur)), or is found in an allowlist
+// (raw := attestors.Get(caller); raw == nil). Followed into local helpers.
+func (a *analyzer) restricted(f *funcInfo) bool {
+	return a.restrictedSeen(f, map[string]bool{})
+}
+
+func (a *analyzer) restrictedSeen(f *funcInfo, seen map[string]bool) bool {
+	if seen[f.name] {
+		return false
+	}
+	seen[f.name] = true
+	// onlyOwner(), AssertOwnedBy, ownable…, but not the accessors that merely
+	// read the caller (Previous, OriginCaller, IsUserCall).
+	if containsCall(f.decl.Body, func(c *ast.CallExpr) bool {
+		n := callName(c)
+		switch n {
+		case "Previous", "PreviousRealm", "OriginCaller", "AssertOriginCall", "IsUserCall":
+			return false
+		}
+		if isCallerCheckName(n) {
+			return true
+		}
+		if sel, ok := c.Fun.(*ast.SelectorExpr); ok {
+			if id := rootIdent(sel.X); id != nil && strings.Contains(strings.ToLower(id.Name), "ownable") {
+				return true
+			}
+		}
+		return false
+	}) != nil {
+		return true
+	}
+	locals := a.callerLocals(f)
+	params := map[string]bool{}
+	for _, p := range paramNames(f) {
+		params[p] = true
+	}
+	var guard func(e ast.Expr) bool
+	guard = func(e ast.Expr) bool {
+		switch v := e.(type) {
+		case *ast.ParenExpr:
+			return guard(v.X)
+		case *ast.BinaryExpr:
+			switch v.Op {
+			case token.LOR, token.LAND:
+				return guard(v.X) || guard(v.Y)
+			case token.NEQ: // caller != admin (a stored value, not an argument)
+				for _, pair := range [][2]ast.Expr{{v.X, v.Y}, {v.Y, v.X}} {
+					if a.callerDerived(f, pair[0], locals) && !a.callerDerived(f, pair[1], locals) {
+						if id, ok := pair[1].(*ast.Ident); ok && (params[id.Name] || id.Name == "nil") {
+							continue
+						}
+						if _, lit := pair[1].(*ast.BasicLit); lit {
+							continue
+						}
+						return true
+					}
+				}
+			case token.EQL: // raw := allowlist.Get(caller); raw == nil
+				for _, pair := range [][2]ast.Expr{{v.X, v.Y}, {v.Y, v.X}} {
+					if id, ok := pair[1].(*ast.Ident); ok && id.Name == "nil" && a.callerDerived(f, pair[0], locals) {
+						return true
+					}
+				}
+			}
+		case *ast.UnaryExpr: // !isGovAuthorized(cur), !isMember(caller), !allowed[caller]
+			// Not !prev.IsUserCall() or !cur.IsCurrent(): those check how the
+			// call arrives, not who makes it.
+			if v.Op == token.NOT {
+				switch inner := v.X.(type) {
+				case *ast.CallExpr:
+					for _, arg := range inner.Args {
+						if id, ok := arg.(*ast.Ident); ok && f.crossing && id.Name == paramNames(f)[0] {
+							return true
+						}
+						if a.callerDerived(f, arg, locals) {
+							return true
+						}
+					}
+				case *ast.IndexExpr:
+					return a.stateOf(f, inner.X) != nil && a.callerDerived(f, inner.Index, locals)
+				}
+			}
+		}
+		return false
+	}
+	found := false
+	ast.Inspect(f.decl.Body, func(x ast.Node) bool {
+		if _, ok := x.(*ast.FuncLit); ok {
+			return false
+		}
+		if is, ok := x.(*ast.IfStmt); ok && !found && panics(is.Body) && guard(is.Cond) {
+			found = true
+		}
+		return !found
+	})
+	if found {
+		return true
+	}
+	for name := range f.calls {
+		if g := a.byName[name]; g != nil && a.restrictedSeen(g, seen) {
+			return true
+		}
+	}
+	return false
+}
+
+// pinned reports a parameter the function only accepts at constant values:
+// if amount != OneUnit && amount != 2*OneUnit { panic(…) }.
+func (a *analyzer) pinned(f *funcInfo, p string) bool {
+	found := false
+	ast.Inspect(f.decl.Body, func(x ast.Node) bool {
+		is, ok := x.(*ast.IfStmt)
+		if !ok || found || !panics(is.Body) {
+			return !found
+		}
+		ok = true
+		var all func(e ast.Expr) bool
+		all = func(e ast.Expr) bool {
+			switch v := e.(type) {
+			case *ast.ParenExpr:
+				return all(v.X)
+			case *ast.BinaryExpr:
+				if v.Op == token.LAND {
+					return all(v.X) && all(v.Y)
+				}
+				if v.Op == token.NEQ {
+					if id, ok := v.X.(*ast.Ident); ok && id.Name == p && a.isStatic(f, v.Y) {
+						return true
+					}
+					if id, ok := v.Y.(*ast.Ident); ok && id.Name == p && a.isStatic(f, v.X) {
+						return true
+					}
+				}
+			}
+			return false
+		}
+		if all(is.Cond) {
+			found = true
+		}
+		return !found
+	})
+	return found
+}
+
+// keyMustExist reports that the function panics unless key is already in
+// state collection v: `x, ok := v[key]; if !ok { panic }` or
+// `x := v.Get(key); if x == nil { panic }`. Writing under such a key does not
+// add an entry.
+func (a *analyzer) keyMustExist(f *funcInfo, v *stateVar, key ast.Expr) bool {
+	keyNames := strings.Join(identNames(key), ",")
+	if keyNames == "" {
+		return false
+	}
+	okVars := map[string]string{} // ident -> "ok" (comma-ok) or "nil" (Get result)
+	ast.Inspect(f.decl.Body, func(x ast.Node) bool {
+		as, isAs := x.(*ast.AssignStmt)
+		if !isAs || len(as.Rhs) != 1 {
+			return true
+		}
+		switch r := as.Rhs[0].(type) {
+		case *ast.IndexExpr:
+			if len(as.Lhs) == 2 && a.stateOf(f, r.X) == v && strings.Join(identNames(r.Index), ",") == keyNames {
+				if id, ok := as.Lhs[1].(*ast.Ident); ok {
+					okVars[id.Name] = "ok"
+				}
+			}
+		case *ast.CallExpr:
+			if sel, ok := r.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Get" && a.stateOf(f, sel.X) == v && len(r.Args) == 1 &&
+				strings.Join(identNames(r.Args[0]), ",") == keyNames {
+				if id, ok := as.Lhs[0].(*ast.Ident); ok {
+					okVars[id.Name] = "nil"
+				}
+			}
+		}
+		return true
+	})
+	found := false
+	ast.Inspect(f.decl.Body, func(x ast.Node) bool {
+		is, ok := x.(*ast.IfStmt)
+		if !ok || found || !panics(is.Body) {
+			return !found
+		}
+		switch c := is.Cond.(type) {
+		case *ast.UnaryExpr:
+			if id, ok := c.X.(*ast.Ident); ok && c.Op == token.NOT && okVars[id.Name] == "ok" {
+				found = true
+			}
+		case *ast.BinaryExpr:
+			if id, ok := c.X.(*ast.Ident); ok && c.Op == token.EQL && okVars[id.Name] == "nil" {
+				if n, ok := c.Y.(*ast.Ident); ok && n.Name == "nil" {
+					found = true
+				}
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+// comparedInHelper reports that a local helper called before pos with one
+// of names as an argument compares that parameter (checkSpend(p, amount)
+// with `if amount > balanceOf(owner)` inside).
+func (a *analyzer) comparedInHelper(f *funcInfo, names []string, pos token.Pos) bool {
+	found := false
+	ast.Inspect(f.decl.Body, func(x ast.Node) bool {
+		c, ok := x.(*ast.CallExpr)
+		if !ok || found || c.Pos() >= pos {
+			return !found
+		}
+		id, ok := c.Fun.(*ast.Ident)
+		if !ok {
+			return true
+		}
+		g := a.byName[id.Name]
+		if g == nil || g == f {
+			return true
+		}
+		ps := paramNames(g)
+		for i, arg := range c.Args {
+			if i >= len(ps) {
+				break
+			}
+			for _, n := range names {
+				if !mentions(arg, n) {
+					continue
+				}
+				ast.Inspect(g.decl.Body, func(y ast.Node) bool {
+					be, ok := y.(*ast.BinaryExpr)
+					if ok && (be.Op == token.LSS || be.Op == token.LEQ || be.Op == token.GTR || be.Op == token.GEQ) && mentions(be, ps[i]) {
+						found = true
+					}
+					return !found
+				})
+			}
+		}
+		return !found
+	})
+	return found
 }
