@@ -65,7 +65,7 @@ The app's public address is **https://longbds0108.github.io/Assayer/**. `pages.y
 
 `make web` writes a static site to `site/`: no server, no environment variables, no rewrites (the app routes with `#/…`). The browser talks to the Onyx RPC directly and signs with Adena, which works on any https origin. To host your own copy, serve `site/` from any static host; `site/vercel.json` (from `deploy/vercel.json`) is ready for Vercel (`npx vercel deploy site --prod`). The loader accepts `assayer.wasm.gz` whether or not the host adds `Content-Encoding: gzip`.
 
-The project's own Vercel domain only redirects to the GitHub Pages address (`make vercel` deploys `deploy/vercel-redirect`), so there is one link to share.
+The project's own Vercel domain only redirects to the GitHub Pages address, so there is one link to share. The Vercel project builds from `main`, and the root `vercel.json` makes every such build that redirect; `make vercel` deploys the same thing by hand.
 
 ## Commands
 

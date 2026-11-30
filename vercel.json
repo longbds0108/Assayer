@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": "deploy/vercel-redirect",
+  "redirects": [
+    { "source": "/(.*)", "destination": "https://longbds0108.github.io/Assayer/", "permanent": true }
+  ]
+}
