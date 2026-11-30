@@ -1,28 +1,47 @@
 # Assayer
 
-**Test a Gno realm before you deploy it: logic bugs, state that grows the expensive way, and gas cost as the state grows.**
+**Know what your Gno realm will cost before you deploy it.** Assayer runs your realm with `gno test` at growing state sizes (10, 50, … 400 items), fits how gas grows (O(1) to O(n²)), and tells you at what size a call stops fitting in a block. It also checks for bugs, and it publishes the result on chain, where anyone can re-run it.
 
-**Open it:** [longbds0108.github.io/Assayer](https://longbds0108.github.io/Assayer/) runs in your browser. Nothing to install; connect Adena to publish.
-**On chain:** the [Assayer board on Onyx](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board) lists every published audit.
+**Open it:** [longbds0108.github.io/Assayer](https://longbds0108.github.io/Assayer/) runs in your browser, nothing to install. **Demo video:** [youtu.be/L3O1bZrCGHg](https://youtu.be/L3O1bZrCGHg). **On chain:** the [Assayer board on Onyx](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board).
 
-| Audit report | Gas as the state grows | A board report on Onyx |
+| Gas as the state grows | Audit report | A board report on Onyx |
 |---|---|---|
-| ![Report page: score, findings, verdict](docs/img/report.png) | ![Gas tab: fitted curves and the size where a call stops fitting](docs/img/gas.png) | ![Board report 4 read from the chain: source matches, who published it, re-runs](docs/img/board-report.png) |
+| ![Gas tab: fitted curves and the size where a call stops fitting](docs/img/gas.png) | ![Report page: score, findings, verdict](docs/img/report.png) | ![Board report 4 read from the chain: source matches, who published it, re-runs](docs/img/board-report.png) |
 
 Built for the Gnome Tavern Hackathon (Gno.land × DoraHacks, Nov–Dec 2026). An independent project, not made or endorsed by the Gno.land team.
 
-## What it does
+## Gas measured as the state grows
 
-1. **Finds logic bugs.** 21 deterministic rules, from unguarded payouts and unrestricted mints to balance underflow and weak randomness. Each finding comes with its `file:line` and an explain card that gives the risk, the attacker's view and the fix.
-2. **Finds state that will get expensive.** A package-level slice or map is re-saved whole on every write; an `avl.Tree` saves only the nodes that changed. Assayer flags the first kind when it grows with use.
-3. **Measures gas as the state grows.** Assayer generates filetests and runs `gno test` at 10, 50, … 400 items. It fits the complexity (O(1) to O(n²)) and estimates the size at which a call no longer fits in a block. The measurement confirms the static findings or marks them as possible false positives.
-4. **Publishes the result on chain, so anyone can re-run it.** A report records the source hash, the engine version and the gas workload. Any other wallet can re-run the report, and the board counts it as reproduced only when the result is byte-identical.
+A realm that works with 10 users can break with 2,000. In Gno, a package-level slice or map is re-saved *whole* on every write, and a `Render` that walks every entry gets dearer with each new user. Once a call passes the 3B gas limit it cannot be called at all, and the realm cannot be patched. Code review and static rules can point at the risky line, but they cannot tell you **how much it costs or when it breaks**. Assayer measures it.
 
-The score comes only from these checks. An optional AI review (Claude or any OpenAI-compatible model) explains the findings and suggests fixes; it never changes the score.
+For each size n, Assayer generates filetests that build the state (call `AddPost` n times, or register n distinct users) and then make one call. It runs them with gno's own `gno test`, which reports the gas and storage used. From those numbers it fits the growth class, the gas per extra item, the storage per call, and the **first size at which the call passes the block limit**:
+
+```
+$ assayer audit demo/r/slowboard -config demo/bench/slowboard.json
+  function   kind   complexity  gas @ n        per item   forecast
+  AddPost    tx     O(n)        759.4k @ 400   1.8k       breaks at ~1,644,157 items
+  Like       tx     O(1)        17.3k @ 400    0          no limit risk
+  TopAuthor  query  O(n^2)      296.7M @ 400   1.48M      breaks at ~1,273 items ⚠
+  Render:    query  O(n)        117.48M @ 400  294.7k     breaks at ~10,184 items
+```
+
+- **The measurement checks the static findings.** A "slice re-saved on every write" finding is marked *confirmed* when its function measures O(n) or worse, and *possible false positive* when it measures flat.
+- **Fixes are compared with the same workload.** `assayer diff` shows the gas per function before and after, and fails CI on a regression.
+- **Forecasts are tested.** `assayer gas -check 1200,1300` measures beyond the fitted sizes: the slowboard forecast held to 0.2%.
+- **The numbers are deterministic,** so anyone can reproduce them to the gas unit. This is what the on-chain board relies on.
+
+**On another team's realm.** [`arobi-whisper`](https://github.com/PossumXI/arobi-whisper)'s home page costs **151M gas at 400 users**, and measured further, it breaks the 3B limit between **2,000 and 2,200 users**. A one-change fix costs **4.18M gas, O(log n)**, with the same workload; the trade-off is a dearer registration, 1.73M → 2.08M. Details are in [Evidence](#evidence).
+
+## Also in every audit
+
+1. **Bug rules.** 21 deterministic rules, from unguarded payouts and unrestricted mints to balance underflow and weak randomness. Each finding comes with its `file:line` and an explain card that gives the risk, the attacker's view and the fix.
+2. **State layout.** Collections that grow the expensive way, with the `avl.Tree` and pagination fixes ([`pager`](gno/p/assayer/pager/v0), [`guard`](gno/p/assayer/guard/v0)).
+3. **A score out of 100,** made only of fixed deductions for findings and measured growth. An optional AI review (Claude or any OpenAI-compatible model) explains the findings; it never changes the score.
+4. **An on-chain record anyone can re-run.** A report stores the source hash, the engine version and the gas workload. Another wallet re-runs it with `scripts/reproduce.sh <id> <key>`, and the board counts it as reproduced only when the result is byte-identical.
 
 ## Try it
 
-- **In the browser:** [open the app](https://longbds0108.github.io/Assayer/), pick *slowboard*, press *Run audit*. You get two high findings, `TopAuthor` measured O(n²) and estimated to stop fitting at about 1,273 posts. Then audit any deployed realm by its path, or drop in your own `.gno` files. The browser runs the static rules; the examples include the gas measured when the site was built.
+- **In the browser:** [open the app](https://longbds0108.github.io/Assayer/), pick *slowboard* and press *Run audit*. Open the **Gas** tab: `TopAuthor` measures O(n²) and is forecast to stop fitting at about 1,273 posts. Then audit any deployed realm by its path, or drop in your own `.gno` files. The browser runs the rules on any code; the examples carry the gas `gno test` measured when the site was built.
 - **On your machine** (adds gas measurement of your own code, re-runs and a local chain):
 
 ```bash

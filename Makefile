@@ -46,12 +46,13 @@ web:
 	cp deploy/vercel.json site/
 	touch site/.nojekyll
 
-# Deploys site/ to the Vercel project this checkout is linked to (`vercel link`
-# writes .vercel/project.json, which is not committed).
-vercel: web
-	mkdir -p site/.vercel
-	cp .vercel/project.json site/.vercel/
-	cd site && vercel deploy --prod --yes
+# The app's one public address is GitHub Pages (pages.yml). The Vercel project
+# this checkout is linked to (`vercel link`, .vercel/ is not committed) only
+# redirects there, so older Vercel links still land on the app.
+vercel:
+	mkdir -p deploy/vercel-redirect/.vercel
+	cp .vercel/project.json deploy/vercel-redirect/.vercel/
+	cd deploy/vercel-redirect && vercel deploy --prod --yes
 
 clean:
 	rm -rf bin out

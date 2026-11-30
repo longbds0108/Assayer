@@ -59,16 +59,13 @@ The server listens on localhost by default: audits run uploaded code in the GnoV
 Assayer's MCP server pairs well with [gnomcp](https://mcp.gno.dev) (the gno.land MCP server): gnomcp reads and deploys realms, Assayer audits them before you do.
 
 
-### Hosting the browser build elsewhere (Vercel, Netlify, any static host)
+### Hosting the browser build
 
-`make web` writes a static site to `site/`: no server, no environment variables, no rewrites (the app routes with `#/…`). The browser talks to the Onyx RPC directly and signs with Adena, which works on any https origin. `pages.yml` publishes the same files to the `gh-pages` branch on every push to main.
+The app's public address is **https://longbds0108.github.io/Assayer/**. `pages.yml` rebuilds it with `make web` on every push to main and publishes it to the `gh-pages` branch.
 
-Vercel, without Go in the build:
+`make web` writes a static site to `site/`: no server, no environment variables, no rewrites (the app routes with `#/…`). The browser talks to the Onyx RPC directly and signs with Adena, which works on any https origin. To host your own copy, serve `site/` from any static host; `site/vercel.json` (from `deploy/vercel.json`) is ready for Vercel (`npx vercel deploy site --prod`). The loader accepts `assayer.wasm.gz` whether or not the host adds `Content-Encoding: gzip`.
 
-- **From Git:** import the repo, set *Production Branch* to `gh-pages`, *Framework* to Other, and leave the build and install commands empty. `site/vercel.json` (copied from `deploy/vercel.json`) already says so and sets the wasm headers.
-- **From your machine:** `make web && npx vercel deploy site --prod`.
-
-The loader accepts `assayer.wasm.gz` whether or not the host adds `Content-Encoding: gzip`.
+The project's own Vercel domain only redirects to the GitHub Pages address (`make vercel` deploys `deploy/vercel-redirect`), so there is one link to share.
 
 ## Commands
 

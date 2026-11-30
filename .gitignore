@@ -10,3 +10,4 @@ review.md
 /site/
 .vercel
 .env*
+/deploy/vercel-redirect/.vercel/

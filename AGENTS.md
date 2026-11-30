@@ -40,6 +40,7 @@ Repository: https://github.com/longbds0108/Assayer (branch `main`; `gh-pages` ho
 | `casestudy/whisper` | before/after on another team's realm: original and fixed code, the patch, reports, forecast checks, and a draft issue that has NOT been posted |
 | `docs/` | `USAGE`, `RULES`, `GAS`, `BOARD`, `EVALUATION`. `docs/evaluation/` holds the verdict data and `score.py` |
 | `deploy/vercel.json` | static-host config that `make web` copies into `site/` |
+| `deploy/vercel-redirect/` | what `make vercel` deploys: the project's Vercel domain only redirects to the one public address, https://longbds0108.github.io/Assayer/ |
 | `scripts/deploy-onyx.sh` | deploys pager, guard and board to Onyx (it asks before each broadcast) |
 | `SPEC.md` | the original plan, in Vietnamese; historical |
 
@@ -134,7 +135,8 @@ CI (`.github/workflows`):
 Done:
 - CLI, dApp (local and hosted), board v2 with re-run confirmations, and engine 0.3.
 - Whisper case study and evaluation on 15 realms.
-- Docs page in the app, Vercel-ready static build, CI green.
+- Docs page in the app, static build hosted on GitHub Pages (the only public app link; Vercel redirects to it), CI green.
+- `scripts/reproduce.sh` re-runs a board report with the engine it names.
 
 Open, in priority order:
 1. **Demo video**, 2–3 minutes. The owner records it. A script is in `docs/USAGE.md` ("Demo").
