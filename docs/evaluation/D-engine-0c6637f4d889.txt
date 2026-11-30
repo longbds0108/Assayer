@@ -1,0 +1,65 @@
+== g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund
+  AS-S09 medium compliance.gno:9 Address argument `wallet` of RecommendWallet is used without `wallet.IsValid()`.
+  AS-T01 high state.gno:53 Package-level slice `instrOrder` is re-saved whole on every write; written by AddInstrument (setup.gno:98).
+  AS-T01 high state.gno:55 Package-level slice `providerOrd` is re-saved whole on every write; written by AddProvider (setup.gno:67).
+  AS-T02 medium lists.gno:27 PostListSnapshot stores `list` into state with no length limit.
+  AS-G01 high nav.gno:145 ApproveNAV walks all of `cur0`; gas grows with its size.
+  AS-G01 high settle.gno:1015 closeIfDone walks all of `owed`; gas grows with its size.
+  AS-G01 high setup.gno:157 Launch walks all of `instrOrder`; gas grows with its size.
+  AS-G01 high setup.gno:174 Launch walks all of `providerOrd`; gas grows with its size.
+  AS-G01 medium render.gno:118 renderHome walks all of `instrOrder`; gas grows with its size.
+  AS-G01 medium render.gno:193 renderTerms walks all of `instrOrder`; gas grows with its size.
+  AS-G01 medium render.gno:198 renderTerms walks all of `providerOrd`; gas grows with its size.
+  AS-G01 medium render.gno:226 renderDesk walks all of `cur0`; gas grows with its size.
+  AS-G01 medium render.gno:250 renderDesk walks all of `activeSubs`; gas grows with its size.
+  AS-G01 medium render.gno:260 renderDesk walks all of `openReds`; gas grows with its size.
+  AS-G01 medium state.gno:504 instrumentsTotal walks all of `instrOrder`; gas grows with its size.
+  AS-G01 low notes.gno:277 yearEndNAVps walks all of `history`; gas grows with its size.
+  AS-G01 low render.gno:274 renderDesk walks all of `outflows`; gas grows with its size.
+  AS-G01 low render.gno:284 renderDesk walks all of `expenses`; gas grows with its size.
+  AS-G01 low render.gno:294 renderDesk walks all of `receipts`; gas grows with its size.
+  AS-G01 low stray.gno:143 renderStray walks all of `strayRefunds`; gas grows with its size.
+== g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1
+  AS-T01 medium palimpsest.gno:43 Package-level map `works` is re-saved whole on every write; written by RegisterWork (palimpsest.gno:86).
+  AS-T01 medium palimpsest.gno:44 Package-level map `workIDs` is re-saved whole on every write; written by RegisterWork (palimpsest.gno:90).
+  AS-T01 medium palimpsest.gno:45 Package-level map `forks` is re-saved whole on every write; written by RegisterFork (palimpsest.gno:166).
+  AS-T01 medium palimpsest.gno:46 Package-level map `forkIDs` is re-saved whole on every write; written by RegisterFork (palimpsest.gno:171).
+  AS-T01 medium palimpsest.gno:47 Package-level map `children` is re-saved whole on every write; written by RegisterWork (palimpsest.gno:91), RegisterFork (palimpsest.gno:170).
+  AS-G01 high palimpsest.gno:148 RegisterFork walks all of `children`; gas grows with its size.
+  AS-G01 medium palimpsest.gno:250 ChildrenJSON walks all of `children`; gas grows with its size.
+  AS-G01 medium palimpsest.gno:348 renderWork walks all of `children`; gas grows with its size.
+  AS-G03 low palimpsest.gno:252 2 string concatenations in loops in ChildrenJSON (also lines 254); each copies the whole string.
+== g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2
+  AS-S08 low realm.gno:299 Unchecked type assertion in exported SnapshotJSON panics if the stored value is missing or of another type.
+  AS-G01 medium realm.gno:295 SnapshotJSON walks all of `challengeOrder`; gas grows with its size.
+  AS-G01 medium realm.gno:417 sortedBuilders walks all of `builders`; gas grows with its size.
+  AS-G01 medium render.gno:123 renderHome walks all of `challengeOrder`; gas grows with its size.
+  AS-G01 medium render.gno:409 renderSandbox walks all of `challengeOrder`; gas grows with its size.
+  AS-G01 medium render.gno:432 renderChips walks all of `chips`; gas grows with its size.
+  AS-G01 medium render.gno:484 renderLeaderboard walks all of `challengeOrder`; gas grows with its size.
+  AS-G01 medium render.gno:515 renderSubmitForm walks all of `challengeOrder`; gas grows with its size.
+== g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend
+  AS-S04 high ale_lend.gno:275 AddCollateral credits state with the `amount` argument but never reads banker.OriginSend().
+  AS-S03 high ale_lend.gno:386 `sharesBurned` is subtracted and written to state with no prior comparison against the balance.
+  AS-S03 high ale_lend.gno:387 `sharesBurned` is subtracted and written to state with no prior comparison against the balance.
+  AS-S03 high ale_lend.gno:388 `debtReduced` is subtracted and written to state with no prior comparison against the balance.
+  AS-S03 high ale_lend.gno:389 `debtReduced` is subtracted and written to state with no prior comparison against the balance.
+  AS-T01 medium ale_lend.gno:91 Package-level map `supplyShares` is re-saved whole on every write; written by Supply (ale_lend.gno:243), Withdraw (ale_lend.gno:267).
+  AS-T01 medium ale_lend.gno:92 Package-level map `borrowShares` is re-saved whole on every write; written by Borrow (ale_lend.gno:347), Repay (ale_lend.gno:376), Repay (ale_lend.gno
+  AS-T01 medium ale_lend.gno:93 Package-level map `collateral` is re-saved whole on every write; written by AddCollateral (ale_lend.gno:284), RemoveCollateral (ale_lend.gno:309).
+== g10dggqy0zjwsjr7dpppf0zewyftgq5z6znll63d/questboard
+  AS-T01 high questboard.gno:45 Package-level slice `quests` is re-saved whole on every write; written by PostQuest (questboard.gno:65).
+  AS-T02 medium questboard.gno:50 PostQuest stores `details`, `reward` into state with no length limit.
+  AS-G01 medium questboard.gno:153 CompletedBy walks all of `quests`; gas grows with its size.
+  AS-G01 medium questboard.gno:164 PostedBy walks all of `quests`; gas grows with its size.
+  AS-G01 medium render.gno:116 agentPage walks all of `quests`; gas grows with its size.
+  AS-G01 low questboard.gno:116 mustQuest walks all of `quests`; gas grows with its size.
+  AS-G01 low questboard.gno:126 GetQuest walks all of `quests`; gas grows with its size.
+== g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita
+  AS-T01 high stocks.gno:15 Package-level slice `tickers` is re-saved whole on every write; written by listStock (stocks.gno:38).
+  AS-T01 medium desk.gno:76 Package-level map `prices` is re-saved whole on every write; written by SetPrice (desk.gno:84).
+  AS-T01 medium perp.gno:33 Package-level map `perps` is re-saved whole on every write; written by OpenPerp (perp.gno:102).
+  AS-T02 medium perp.gno:76 OpenPerp stores `ticker` into state with no length limit.
+  AS-T01 medium stocks.gno:14 Package-level map `stocks` is re-saved whole on every write; written by listStock (stocks.gno:37).
+  AS-G02 medium desk.gno:108 Render walks all of `tickers`; gas grows with its size.
+  AS-G03 low desk.gno:113 `out += …` in a loop copies the whole string every iteration.

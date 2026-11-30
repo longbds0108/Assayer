@@ -63,7 +63,7 @@ make chain ADENA=g1…  &&  make serve        # the dApp on http://127.0.0.1:808
 
 Measured beyond the fitted sizes, the original page passes the 3B query limit between 2,000 and 2,200 identities. The [case study](casestudy/whisper/README.md) has every number, the trade-off, the commands to re-run them, and where the forecast was too optimistic. **The authors reached the same diagnosis on their own.** On 2026-11-24, four days before Assayer measured the deployed realm, their repo moved the identity directory, messages and escrows from slices to `avl.Tree`s, with the home page limited to the latest 20 (commit [`0b017fc`](https://github.com/PossumXI/arobi-whisper/commit/0b017fc), *"storage: trees and counters, so a send's gas stops growing with history"*). The realm deployed on Onyx, which is what Assayer measured, still runs the earlier code. That fix depends on a version of their `assurance` package that is not published, so Assayer has not measured it yet.
 
-**Accuracy on code Assayer was not written for.** 15 realms by other builders were checked, each finding read against the code. On the held-out sample, which was read only after the engine was frozen, the current engine is right on 12 of 21 findings (57%). Before the changes, it was right on 12 of 33. The state and cost rules are right on 10 of 12; the remaining false findings come from the security rules. Every verdict, the method and the known weak spots: [docs/EVALUATION.md](docs/EVALUATION.md).
+**Accuracy on code Assayer was not written for.** 21 realms by other builders were checked, in four samples, and each finding was read against the code. On the newest held-out sample, which was chosen and read only after the engine was frozen, the current engine (0.4) is right on 24 of 59 findings (41%). On the same realms the two previous engines were right on 32% and 29%. The bug rules improved the most: their false findings on that sample fell from 24 to 8. Most of what remains are loops over lists that are bounded in ways the engine does not recognise yet, and one realm accounts for 18 of the 35 false findings. Every verdict, the method and the known gaps: [docs/EVALUATION.md](docs/EVALUATION.md).
 
 **Forecasts are checked against measurements.** `assayer gas -check` measures beyond the fitted sizes with the same workload.
 - slowboard `TopAuthor`: the forecast was off by 0.2% or less.
@@ -79,7 +79,7 @@ Treat a forecast as a lower bound on the risk ([docs/GAS.md](docs/GAS.md)).
 - The packages `pager/v0` and `guard/v0`, the fixes the rules point to.
 - The demo realms `leakyvault`, `slowboard` and `fastboard`.
 
-Reports #1 to #5 were published with engine 0.2 (`1ebef02f21a1`, commit `4728d93`). The current engine is 0.3 (`4091a6e6e3b3`), and its rules recognise bounded patterns. A report stays re-runnable with the engine it names.
+Reports #1 to #5 were published with engine 0.2 (`1ebef02f21a1`, commit `4728d93`). The current engine is 0.4 (`0c6637f4d889`): its rules recognise bounded patterns and functions only a trusted caller can reach. A report stays re-runnable with the engine it names.
 
 **Re-run a report yourself, and confirm it from your wallet.** One command reads the report, builds the engine it names from its commit (`docs/engines.tsv`), installs gno 1.8 if it is missing, fetches the deployed code and compares the result byte for byte. From a clean machine it takes about a minute:
 
@@ -99,7 +99,7 @@ The board counts a confirmation only from a wallet other than the publisher's, a
 | [docs/RULES.md](docs/RULES.md) | the 21 rules and how they decide |
 | [docs/GAS.md](docs/GAS.md) | bench configs, offline and chain measurement, the fit, forecasts, scoring |
 | [docs/BOARD.md](docs/BOARD.md) | the on-chain board: trust model, API, reports on Onyx, deploying your own |
-| [docs/EVALUATION.md](docs/EVALUATION.md) | precision on 15 realms by other builders, with every verdict |
+| [docs/EVALUATION.md](docs/EVALUATION.md) | precision on 21 realms by other builders, with every verdict |
 | [casestudy/whisper](casestudy/whisper/README.md) | before and after on another team's realm |
 
 `make test` runs the Go tests (the golden rule tests, the bounded patterns, the fit, a real offline bench, MCP, scoring, diff) and `gno test` on every Gno package.

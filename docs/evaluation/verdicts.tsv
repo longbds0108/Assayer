@@ -127,3 +127,98 @@ tavernbrawl	AS-G01	render.gno:123	false	logs is trimmed to MaxLogs = 30
 tavernbrawl	AS-G01	render.gno:167	false	bosses is a constant list
 tavernbrawl	AS-G01	render.gno:251	false	logs is trimmed to MaxLogs = 30
 tavernbrawl	AS-G01	render.gno:315	true	ladder walks and insertion-sorts every fighter
+# Sample D: held out; engine 0.4 frozen at commit eb7befe before it was chosen and read
+ale_lend	AS-S03	ale_lend.gno:386	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
+ale_lend	AS-S03	ale_lend.gno:387	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
+ale_lend	AS-S03	ale_lend.gno:388	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
+ale_lend	AS-S03	ale_lend.gno:389	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
+ale_lend	AS-S04	ale_lend.gno:275	false	the collateral is pulled with the GRC20 TransferFrom
+ale_lend	AS-S04	ale_lend.gno:315	false	Borrow pays out; nothing is deposited
+ale_lend	AS-T01	ale_lend.gno:91	true	one entry per user, re-saved whole on every write
+ale_lend	AS-T01	ale_lend.gno:92	true	one entry per user, re-saved whole on every write
+ale_lend	AS-T01	ale_lend.gno:93	true	one entry per user, re-saved whole on every write
+charterbook/fund	AS-G01	lists.gno:16	false	listCodes is a constant list
+charterbook/fund	AS-G01	nav.gno:145	false	cur0.marks: one mark per instrument, at most 10
+charterbook/fund	AS-G01	notes.gno:277	false	reverse walk stops at the first record before the date: one year of periods
+charterbook/fund	AS-G01	render.gno:118	false	at most 10 instruments
+charterbook/fund	AS-G01	render.gno:193	false	at most 10 instruments
+charterbook/fund	AS-G01	render.gno:198	false	at most 10 providers
+charterbook/fund	AS-G01	render.gno:207	false	memorandum is a constant list
+charterbook/fund	AS-G01	render.gno:226	false	cur0.marks: at most 10
+charterbook/fund	AS-G01	render.gno:250	true	the desk page lists every subscription in escrow
+charterbook/fund	AS-G01	render.gno:260	true	the desk page lists every open redemption
+charterbook/fund	AS-G01	render.gno:274	false	reverse walk stops at the first item of an earlier period
+charterbook/fund	AS-G01	render.gno:284	false	reverse walk stops at the first item of an earlier period
+charterbook/fund	AS-G01	render.gno:294	false	reverse walk stops at the first item of an earlier period
+charterbook/fund	AS-G01	render.gno:357	false	listCodes is a constant list
+charterbook/fund	AS-G01	settle.gno:1015	false	owed is keyed by payees: the manager and the service providers
+charterbook/fund	AS-G01	setup.gno:157	false	at most 10 instruments
+charterbook/fund	AS-G01	setup.gno:174	false	at most 10 providers
+charterbook/fund	AS-G01	state.gno:504	false	at most 10 instruments
+charterbook/fund	AS-G01	stray.gno:143	false	reverse walk stops at the first item of an earlier period
+charterbook/fund	AS-G01	terms.gno:81	false	memorandum is a constant list
+charterbook/fund	AS-G03	render.gno:70	false	a handful of link parameters
+charterbook/fund	AS-S06	settle.gno:52	false	Settle is not a setter; settlement is permissionless by design
+charterbook/fund	AS-S08	board.gno:172	false	nil check before the assertion
+charterbook/fund	AS-S08	board.gno:202	false	nil check before the assertion
+charterbook/fund	AS-S08	lists.gno:34	false	nil check in the same condition
+charterbook/fund	AS-S09	board.gno:148	false	role-only (onlyRole); the address is a key of a holder record
+charterbook/fund	AS-S09	board.gno:165	false	role-only (onlyRole); the address is a key of a holder record
+charterbook/fund	AS-S09	board.gno:184	false	role-only (onlyRole); the address is a key of a holder record
+charterbook/fund	AS-S09	board.gno:195	false	role-only (onlyRole); the address is a key of a holder record
+charterbook/fund	AS-S09	compliance.gno:104	false	role-only (onlyRole); the address is a key of a holder record
+charterbook/fund	AS-S09	compliance.gno:9	false	agent-only (assertAgent); the wallet is a key of a screening record
+charterbook/fund	AS-S09	setup.gno:22	false	deployer-only setup (onlyDeployerInSetup)
+charterbook/fund	AS-T01	state.gno:53	false	instrOrder: AddInstrument panics at MaxInstruments = 10
+charterbook/fund	AS-T01	state.gno:55	false	providerOrd: AddProvider panics at MaxInstruments = 10
+charterbook/fund	AS-T02	audit.gno:12	false	role-only; sha is checked as a commitment
+charterbook/fund	AS-T02	dealing.gno:180	false	nominee-only (requireNominee)
+charterbook/fund	AS-T02	dealing.gno:199	false	nominee-only (requireNominee)
+charterbook/fund	AS-T02	lists.gno:27	false	agent-only; list must be a known list code
+charterbook/fund	AS-T02	outflow.gno:12	false	role-only (onlyRole)
+charterbook/fund	AS-T02	outflow.gno:174	false	role-only (onlyRole)
+charterbook/fund	AS-T02	outflow.gno:96	false	role-only (onlyRole)
+nandloom/v2	AS-G01	realm.gno:295	false	challengeOrder: the 8 fixed challenges, written once in init
+nandloom/v2	AS-G01	realm.gno:320	false	stops after MaxSnapshotChips
+nandloom/v2	AS-G01	realm.gno:417	true	sortedBuilders walks and sorts every builder
+nandloom/v2	AS-G01	render.gno:123	false	challengeOrder: the 8 fixed challenges, written once in init
+nandloom/v2	AS-G01	render.gno:409	false	challengeOrder: the 8 fixed challenges, written once in init
+nandloom/v2	AS-G01	render.gno:432	true	the chips page walks and sorts every chip
+nandloom/v2	AS-G01	render.gno:484	false	challengeOrder: the 8 fixed challenges, written once in init
+nandloom/v2	AS-G01	render.gno:515	false	challengeOrder: the 8 fixed challenges, written once in init
+nandloom/v2	AS-S08	realm.gno:241	false	nil check before the assertion
+nandloom/v2	AS-S08	realm.gno:256	false	nil check before the assertion
+nandloom/v2	AS-S08	realm.gno:283	false	nil check before the assertion
+nandloom/v2	AS-S08	realm.gno:299	false	keys come from challengeOrder, all registered in init
+palimpsest/v1	AS-G01	palimpsest.gno:148	true	RegisterFork walks every fork of the work to find duplicates, in a transaction
+palimpsest/v1	AS-G01	palimpsest.gno:250	true	walks every fork of the work
+palimpsest/v1	AS-G01	palimpsest.gno:348	true	walks every fork of the work
+palimpsest/v1	AS-G03	palimpsest.gno:235	true	CatalogJSON builds the answer with += over every work
+palimpsest/v1	AS-G03	palimpsest.gno:252	true	+= over every fork of the work
+palimpsest/v1	AS-G03	palimpsest.gno:307	false	rows capped at 12
+palimpsest/v1	AS-G03	palimpsest.gno:331	true	the catalog page builds with += over every work
+palimpsest/v1	AS-G03	palimpsest.gno:363	true	+= over every fork of the work
+palimpsest/v1	AS-T01	palimpsest.gno:43	true	map grows with every registration and is re-saved whole
+palimpsest/v1	AS-T01	palimpsest.gno:44	true	map grows with every registration and is re-saved whole
+palimpsest/v1	AS-T01	palimpsest.gno:45	true	map grows with every registration and is re-saved whole
+palimpsest/v1	AS-T01	palimpsest.gno:46	true	map grows with every registration and is re-saved whole
+palimpsest/v1	AS-T01	palimpsest.gno:47	true	map grows with every registration and is re-saved whole
+palimpsest/v1	AS-T02	palimpsest.gno:127	false	parentPath must name a registered work
+palimpsest/v1	AS-T02	palimpsest.gno:70	false	workPath is validated by lineage.ValidRealmPath; only the namespace owner registers
+questboard	AS-G01	questboard.gno:116	true	linear scan over every quest
+questboard	AS-G01	questboard.gno:126	true	linear scan over every quest
+questboard	AS-G01	questboard.gno:153	true	linear scan over every quest
+questboard	AS-G01	questboard.gno:164	true	linear scan over every quest
+questboard	AS-G01	render.gno:116	true	linear scan over every quest
+questboard	AS-T01	questboard.gno:45	true	quests only grows
+questboard	AS-T02	questboard.gno:50	true	details and reward are stored with no length check
+vita	AS-G01	stocks.gno:27	false	defaultMarkets is a constant list, used once in init
+vita	AS-G02	desk.gno:108	false	a handful of markets
+vita	AS-G03	desk.gno:113	false	a handful of markets
+vita	AS-G03	perp.gno:166	true	PerpsOf builds its answer with += over every position ever opened
+vita	AS-T01	desk.gno:76	false	prices: one entry per listed market
+vita	AS-T01	perp.gno:33	true	perps: one entry per opened position, re-saved whole
+vita	AS-T01	stocks.gno:14	false	stocks: admin-listed markets, a handful
+vita	AS-T01	stocks.gno:15	false	tickers: admin-listed markets, a handful
+vita	AS-T02	desk.gno:79	false	updater-only (assertUpdater)
+vita	AS-T02	perp.gno:76	false	the ticker must be a listed market (mustStock)

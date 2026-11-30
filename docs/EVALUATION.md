@@ -4,17 +4,34 @@ The golden tests (`cli/internal/rules/rules_test.go`, `bounds_test.go`) check th
 
 ## Result
 
-Fifteen realms deployed on Onyx by other builders, in three samples of five. Precision = findings judged true / all findings.
+Twenty-one realms deployed on Onyx by other builders, in four samples. Precision = findings judged true / all findings. Each engine is scored on every sample, but only one sample per engine is **held out**: it was chosen and read only after that engine was frozen.
 
-| Sample | Role | Engine 0.2 (`1ebef02f21a1`) | Engine 0.3 (`4091a6e6e3b3`) |
-|---|---|---|---|
-| A | read first; the changes were designed on it | 14 of 32 (44%) | 15 of 15 (100%) |
-| B | read second; used for more changes | 25 of 58 (43%) | 25 of 33 (76%) |
-| **C** | **held out: engine 0.3 frozen (commit `32c3edf`) before it was read** | **12 of 33 (36%)** | **12 of 21 (57%)** |
+| Sample | Realms | Engine 0.2 (`1ebef02f21a1`) | Engine 0.3 (`4091a6e6e3b3`) | Engine 0.4 (`0c6637f4d889`) |
+|---|---|---|---|---|
+| A | 5 | 14 / 32 (44%) | 15 / 15 (100%) | 15 / 15 (100%) |
+| B | 5 | 25 / 58 (43%) | 25 / 33 (76%) | 25 / 33 (76%) |
+| C | 5 | 12 / 33 (36%) | **12 / 21 (57%)** held out | 11 / 11 (100%) |
+| D | 6 | 28 / 98 (29%) | 24 / 75 (32%) | **24 / 59 (41%)** held out |
 
-**Read sample C.** A and B were used to design the changes, so they flatter engine 0.3. C was chosen by the same rule and read only after the engine was committed. On it, engine 0.3 removes 12 of the 21 false findings and keeps every true one. On C, the state and cost rules (T01, G01, G02, G03) were right 10 times out of 12. The security rules are where the remaining false findings are.
+**The honest numbers are the held-out ones: 57% for engine 0.3 (on C) and 41% for engine 0.4 (on D).** The other cells flatter each engine, because those samples were read while designing it. D is a harder sample than C. On the same six realms, engine 0.4 is 41% against 32% for 0.3 and 29% for 0.2.
 
-No finding judged true under engine 0.2 disappeared under 0.3 on any sample. One G03 finding in arena3 moved from line 404 to line 411 of the same function. Engine 0.3 also found one new true finding: lamplighter `DueJobs` builds its answer with `+=` over every job.
+- **What engine 0.4 fixed, measured on D.** The security rules and T02 now flag functions only a trusted caller can reach correctly. On D, their false findings fell from 24 (engine 0.3) to 8, with no true finding lost: S09 went from 11 false to 1, and T02 from 7 false to 2.
+- **What still goes wrong.** Most of what remains is G01 on one realm (`charterbook/fund`, 2 true out of 20). It uses bounded patterns the engine does not yet recognise:
+  - a list that refuses new entries at a constant (`if len(x) >= Max { panic }`), rather than one trimmed after each append;
+  - a list written only in `init`;
+  - a reverse walk that stops at the first entry of an earlier period;
+  - a map keyed only by the fund's service providers.
+
+  Without that realm, engine 0.4 is right on 22 of 39 findings on D (56%).
+- **Recall.** Engines 0.3 and 0.4 miss four true G03 findings on D that engine 0.2 had. Each is a `+=` loop running up to a state counter (`for i := 1; i < nextWork; i++`), which the G03 rewrite in 0.3 no longer treats as growing. Precision cannot show this; it is listed below as a known gap.
+
+No finding judged true under engine 0.3 disappeared under 0.4 on samples A, B or D. On C, one did, by design: an S09 finding on an admin-only setter. One G03 finding in arena3 moved from line 404 to line 411 of the same function between 0.2 and 0.3.
+
+Held-out sample D, per rule, engine 0.4 (true/false):
+
+| Rule | T01 | G01 | G02 | G03 | T02 | S03 | S04 | S08 | S09 |
+|---|---|---|---|---|---|---|---|---|---|
+| true/false | 10/5 | 12/19 | 0/1 | 1/1 | 1/2 | 0/4 | 0/1 | 0/1 | 0/1 |
 
 Held-out sample C, per rule, engine 0.3 (true/false): T01 4/0, G01 4/2, G02 1/0, G03 1/0, T02 1/2, S09 1/1, S03 0/1, S04 0/2, T04 0/1.
 
@@ -25,6 +42,7 @@ Held-out sample C, per rule, engine 0.3 (true/false): T01 4/0, G01 4/2, G02 1/0,
   2. rank the authors by that count;
   3. B is the top five authors, excluding A's authors;
   4. C is the next five.
+  5. D was chosen by the same rule after engine 0.4 was frozen (commit `eb7befe`). It comes from a new `assayer watch` run over the deployments made since the previous one, excluding the authors of A, B and C. Two authors tied for fifth place, and both were kept, so D has six realms.
 - **Run.** `assayer lint <dir> -json` on the exact deployed bytes (`assayer fetch`), with each engine. The outputs are in [`evaluation/`](evaluation/) (`<sample>-engine-<hash>.txt`).
 - **Scope.** Every AS-S, AS-T and AS-G finding. The quality findings (no tests, no README, missing doc comments) are checks of fact and are left out.
 - **Verdict.** Each finding was read against the code by the Assayer author, not by the realms' authors. *True* means the pattern is there and matters as the message says. *False* means one of three things:
@@ -50,17 +68,35 @@ Each change came from a false finding in A or B:
 
 [`bounds_test.go`](../cli/internal/rules/bounds_test.go) pins each of these, next to an unbounded twin that must still be reported.
 
-## Still wrong, on the held-out sample
+## What changed in engine 0.4
 
-- **AS-S04** (deposit credited from an argument) fired on an airdrop claim checked by a Merkle proof and on a function that debits a balance: 0 of 2.
-- **AS-S03** missed a balance comparison made inside a helper (`checkSpend`).
-- **AS-T02 / AS-T04 / AS-S09** do not know when only a trusted caller (an oracle, GovDAO) can reach the code.
-- **AS-T02** accepts a lookup key that must already exist (`bells[id]` with `ok`) as stored input.
-- **AS-G01** does not see a callback that stops with `return n >= perPage` instead of an `if`.
+Each change came from a false finding in sample C:
 
-These will be fixed and then measured on a new held-out sample. Fixing them now, after reading C, would make C another development set.
+| Rule | Was wrong because | Now |
+|---|---|---|
+| AS-T02, AS-T04, AS-S09 | only a trusted caller (admin, GovDAO, oracle, role) reaches the code | functions that panic unless the caller is a stored admin, passes an authorization helper, is in an allowlist, or passes `onlyRole`/ownable checks are skipped. Checks on *how* a call arrives (`IsUserCall`, `IsCurrent`) do not count. |
+| AS-S04 | an airdrop pinned to fixed amounts; a function that pays out | skipped for trusted callers, payout functions and amounts the function only accepts at constant values |
+| AS-S03 | the balance comparison sat in a helper (`checkSpend`) | a local helper that compares the argument counts |
+| AS-T02 | the key had to exist already (`v, ok := m[id]; if !ok { panic }`) | writes under such a key are not new input |
+| AS-T04 | the slice was only iterated, at the caller's own cost | reported only when the slice reaches state |
+| AS-G01 | an Iterate callback stopped with `return n >= perPage` | a constant bound in the return is a bounded loop |
 
-Recall is not measured. A missed problem leaves no finding to judge, so precision says nothing about how much Assayer misses.
+## Still wrong, on held-out sample D
+
+- **AS-G01** (19 false on D) does not recognise:
+  - a list that refuses entries at a constant (`if len(x) >= Max { panic }`);
+  - a list written only in `init`;
+  - a reverse walk that stops at the first entry of an earlier period (`if r.period < current { return true }`);
+  - a map whose keys can only be a fixed set of payees.
+- **AS-S03** (0 of 4) misses a guard on a related value: after `if amount >= debt { … return }`, the shares burned in the partial branch cannot exceed the balance.
+- **AS-S04** misses a deposit pulled with a GRC20 `TransferFrom` instead of `OriginSend`.
+- **AS-S09** and **AS-S08** miss a role check named `assertAgent`, and keys registered once in `init`.
+- **AS-T01** reports maps and slices that only an admin grows (a handful of markets).
+- **Recall:** since engine 0.3, AS-G03 misses `+=` loops that run up to a state counter (`for i := 1; i < nextWork; i++`). Engine 0.2 caught four of these on D.
+
+These are the next changes. They will be measured on a new held-out sample; fixing them now, after reading D, would make D another development set.
+
+Recall is not otherwise measured. A missed problem leaves no finding to judge, so precision says nothing about how much Assayer misses.
 
 ## Realms
 
@@ -85,12 +121,20 @@ Sample C:
 - `agentpermit` (`1834ad87…`): `gno.land/r/g1uff0jjx9ce4rn5csckda3qqrzeuy4dafjryezc/agentpermit`
 - `tavernbrawl` (`7d42e51f…`): `gno.land/r/g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl`
 
+Sample D:
+- `charterbook/fund` (`d9c39632…`): `gno.land/r/g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund`
+- `palimpsest/v1` (`d3fcab30…`): `gno.land/r/g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1`
+- `nandloom/v2` (`4acede7c…`): `gno.land/r/g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2`
+- `ale_lend` (`03cdcb33…`): `gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend`
+- `questboard` (`843b5247…`): `gno.land/r/g10dggqy0zjwsjr7dpppf0zewyftgq5z6znll63d/questboard`
+- `vita` (`c6fee083…`): `gno.land/r/g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita`
+
 To re-run one realm:
 
 ```bash
 ./bin/assayer fetch gno.land/r/<path> /tmp/ws   # prints the sha256; it must match
-./bin/assayer lint /tmp/ws/r/<path> -json       # engine 0.3: this commit; engine 0.2: commit 4728d93
+./bin/assayer lint /tmp/ws/r/<path> -json       # engine 0.4: eb7befe; 0.3: 32c3edf; 0.2: 4728d93 (docs/engines.tsv)
 python3 docs/evaluation/score.py
 ```
 
-The reports published on the board before engine 0.3 (#1 to #5) name engine `1ebef02f21a1` and stay re-runnable from commit `4728d93`.
+The reports published on the board (#1 to #5) name engine `1ebef02f21a1` and stay re-runnable from commit `4728d93` (`scripts/reproduce.sh <id>`).
