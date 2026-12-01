@@ -102,7 +102,10 @@ The board counts a confirmation only from a wallet other than the publisher's, a
 | [docs/EVALUATION.md](docs/EVALUATION.md) | precision on 21 realms by other builders, with every verdict |
 | [casestudy/whisper](casestudy/whisper/README.md) | before and after on another team's realm |
 
-`make test` runs the Go tests (the golden rule tests, the bounded patterns, the fit, a real offline bench, MCP, scoring, diff) and `gno test` on every Gno package.
+`make test` runs the Go tests (the golden rule tests, the bounded patterns, the fit, a real offline bench, MCP, scoring, diff) and `gno test` on every Gno package. `make e2e` (`scripts/e2e-local.sh`) checks everything end to end on a private local chain in about a minute and a half:
+- new wallets publish, re-run and confirm a report on chain;
+- the board refuses self-confirmation, altered results and double confirmations;
+- the dApp and the hosted build work in Chrome.
 
 ## Acknowledgements
 

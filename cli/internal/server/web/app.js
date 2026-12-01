@@ -960,9 +960,10 @@ async function renderBoard(page = 1) {
   view.innerHTML = `<div class="page">${pageHero(`ON CHAIN · ${esc(S.net.name).toUpperCase()} · LIVE`, "Audits<br>on the record",
     `Every audit published on ${esc(S.net.name)}, newest first. A new audit of a package adds a version; nothing is overwritten.`)}
     <div id="boardBody" class="after-hero"><div class="row"><span class="spin"></span>Reading the board…</div></div></div>`;
-  const box = $("#boardBody");
+  const box = $("#boardBody"), seq = S.routeSeq;
   try {
     const [stats, list] = await Promise.all([boardAPI("stats"), boardAPI(`reports?page=${page}&size=12`)]);
+    if (stale(seq)) return;
     const pages = Math.max(1, Math.ceil(list.total / list.limit));
     const scoreCells = (sc) => CATS.map((k) => `<div><dt class="sp-label">${CAT[k][1]}</dt><dd style="color:${band(sc[k])}">${sc[k]}</dd></div>`).join("");
     box.innerHTML = `${statStrip([["Reports", stats.reports], ["Packages", stats.packages], ["Network", esc(S.net.chainId)],
@@ -991,12 +992,15 @@ function fromBoard(b) {
 
 async function renderBoardReport(id) {
   view.innerHTML = `<div class="page"><div class="row"><span class="spin"></span>Loading report ${esc(id)}…</div></div>`;
+  const seq = S.routeSeq;
   let b;
-  try { b = await boardAPI("report/" + id); } catch (e) { view.innerHTML = `<div class="page">${boardDown(e)}</div>`; return; }
+  try { b = await boardAPI("report/" + id); } catch (e) { if (!stale(seq)) view.innerHTML = `<div class="page">${boardDown(e)}</div>`; return; }
+  if (stale(seq)) return;
   const rep = fromBoard(b);
   let files = [], deployed = "absent";
   try {
     const src = await api(`source?path=${encodeURIComponent(b.pkgpath)}&remote=${encodeURIComponent(S.net.rpc)}`);
+    if (stale(seq)) return;
     deployed = src.sourceHash === b.sourceHash ? "match" : "differs";
     if (deployed === "match") files = src.files;
   } catch { /* not deployed on this network */ }
@@ -1092,8 +1096,10 @@ async function rerunReport(b) {
 
 async function renderBoardPkg(pkg) {
   view.innerHTML = `<div class="page"><div class="row"><span class="spin"></span>Loading versions…</div></div>`;
+  const seq = S.routeSeq;
   let h;
-  try { h = await boardAPI(`pkg/${pkg}?page=1&size=30`); } catch (e) { view.innerHTML = `<div class="page">${boardDown(e)}</div>`; return; }
+  try { h = await boardAPI(`pkg/${pkg}?page=1&size=30`); } catch (e) { if (!stale(seq)) view.innerHTML = `<div class="page">${boardDown(e)}</div>`; return; }
+  if (stale(seq)) return;
   const vs = h.items.slice().reverse();
   const W = 600, H = 70, pad = 10;
   const xs = (i) => pad + (vs.length === 1 ? (W - 2 * pad) / 2 : (i / (vs.length - 1)) * (W - 2 * pad));
@@ -1321,9 +1327,11 @@ function renderDocs(sel) {
 async function renderCode(pkg) {
   const net = S.cfg.networks.find((n) => n.id === "testnet" && n.board) || S.net;
   view.innerHTML = `<div class="page"><div class="row"><span class="spin"></span>Reading the code from ${esc(net.name)}…</div></div>`;
+  const seq = S.routeSeq;
   let src;
   try { src = await api(`source?path=${encodeURIComponent(pkg)}&remote=${encodeURIComponent(net.rpc)}`); }
-  catch (e) { view.innerHTML = `<div class="page"><div class="sheet empty"><h2>Could not read ${esc(pkg)}</h2><p>${esc(e.message)}</p></div></div>`; return; }
+  catch (e) { if (!stale(seq)) view.innerHTML = `<div class="page"><div class="sheet empty"><h2>Could not read ${esc(pkg)}</h2><p>${esc(e.message)}</p></div></div>`; return; }
+  if (stale(seq)) return;
   const files = src.files || [];
   const parts = pkg.split("/");
   const name = /^v\d+$/.test(parts.at(-1)) && parts.length > 4 ? parts.at(-2) : parts.at(-1); // pager/v0 -> pager
@@ -1351,7 +1359,13 @@ function renderHome() {
   });
 }
 
+// routeSeq changes on every navigation. An async page checks it after each
+// await, so data that arrives after the user has moved on is dropped instead
+// of overwriting the page they are on.
+const stale = (seq) => seq !== S.routeSeq;
+
 function route() {
+  S.routeSeq = (S.routeSeq || 0) + 1;
   S.landingCleanup?.();
   S.landingCleanup = null;
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")) || "home";

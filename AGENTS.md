@@ -50,6 +50,7 @@ Repository: https://github.com/longbds0108/Assayer (branch `main`; `gh-pages` ho
 export GNOROOT=~/src/gno-v1.8.0 PATH=$PATH:~/go/bin   # gno, gnokey, gnodev v1.8.0 (Onyx runs 1.8)
 make build        # bin/assayer
 make test         # go vet + go test ./... and gno test/lint on the Gno packages. Run before every commit.
+make e2e          # scripts/e2e-local.sh: everything end to end on a private gnodev, ~90 s. Run before every submission or push.
 make demo         # audits the three demos and diffs slowboard vs fastboard
 make chain ADENA=g1…   # gnodev with board + demos (needs ADENA for a funded wallet)
 make serve        # dApp on http://127.0.0.1:8080 with the gnodev test1 key

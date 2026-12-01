@@ -67,6 +67,26 @@ The app's public address is **https://longbds0108.github.io/Assayer/**. `pages.y
 
 The project's own Vercel domain only redirects to the GitHub Pages address, so there is one link to share. The Vercel project builds from `main`, and the root `vercel.json` makes every such build that redirect; `make vercel` deploys the same thing by hand.
 
+## Checking everything before a submission
+
+```bash
+scripts/e2e-local.sh        # or: make e2e
+```
+
+One command, about a minute and a half, and nothing leaves the machine. It builds gno, gnokey and gnodev v1.8.0 into `~/.cache/assayer` the first time, then:
+
+0. runs `make test`;
+1. starts a gnodev chain (port 36657) with the board and the demos, and creates three new wallets funded with local GNOT;
+2. has one wallet audit slowboard with gas and publish it (`board.Submit`);
+3. has a second wallet re-run it from the deployed code and confirm it (`board.Confirm`);
+4. checks that the board refuses the publisher confirming its own report, a confirmation with an altered result, and a second confirmation from the same wallet;
+5. runs `scripts/reproduce.sh` from a third wallet;
+6. reads `ScoreBy` and `ConfirmationCount` as another realm would;
+7. drives the dApp in Chrome: the re-runs shown on the board, the re-run button, an audit published with the local key, the wallet balance read from the chain, and the `board.Submit` Adena is asked to sign;
+8. builds and serves the hosted WebAssembly app and checks that it loads, audits, carries the examples' gas and shows its pages.
+
+It prints PASS or FAIL per check and exits non-zero on any failure. The logs stay in the run folder it prints. `E2E_SKIP_UNIT=1` skips step 0 and `E2E_SKIP_UI=1` skips steps 7–8; `$CHROME` points at another Chrome.
+
 ## Commands
 
 | Command | What it does |

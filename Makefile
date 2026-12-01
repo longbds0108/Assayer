@@ -3,12 +3,16 @@ export GNOROOT
 
 GNO_PKGS = gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board demo/r/fastboard
 
-.PHONY: build test test-go test-gno demo serve chain clean web web-demos vercel
+.PHONY: build test test-go test-gno demo serve chain clean web web-demos vercel e2e
 
 build:
 	cd cli && go build -o ../bin/assayer ./cmd/assayer
 
 test: test-go test-gno
+
+# Everything, end to end, on a private local chain: see scripts/e2e-local.sh.
+e2e:
+	scripts/e2e-local.sh
 
 test-go:
 	cd cli && go vet ./... && go test ./...
