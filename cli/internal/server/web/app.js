@@ -1367,6 +1367,19 @@ async function renderCode(pkg) {
   $("#auditThis").onclick = () => { S.src.mode = "path"; S.src.path = pkg; location.hash = "#/audit"; };
 }
 
+// #/try/<example> runs that example with gas and opens its report on the
+// Gas tab: the README's two-minute tour links here.
+async function tryDemo(name) {
+  const d = S.demos.find((x) => x.name === name);
+  history.replaceState(null, "", "#/audit");
+  if (!d) { route(); return; }
+  Object.assign(S.src, { mode: "demo", demo: d.name });
+  S.bench = null; S.funcsKey = ""; S.measure = true;
+  route(); // renders the audit page with the example selected
+  sourceChanged();
+  await runAudit();
+}
+
 // ---------------------------------------------------------------- realm health
 
 // health.json is written by scripts/audit-batch.sh: popular realms fetched
@@ -1540,6 +1553,7 @@ function route() {
     else renderBoard();
   } else if (top === "diff") renderDiff();
   else if (top === "health") renderHealth(h.split("/")[1]);
+  else if (top === "try") tryDemo(h.split("/")[1]);
   else if (top === "rules") renderRules(h.split("/")[1]);
   else if (top === "docs") renderDocs(h.split("/")[1]);
   else if (top === "code") renderCode(h.slice(5));

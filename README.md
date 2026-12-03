@@ -1,8 +1,14 @@
 # Assayer
 
-**Know what your Gno realm will cost before you deploy it.** Assayer runs your realm with `gno test` at growing state sizes (10, 50, … 400 items), fits how gas grows (O(1) to O(n²)), and tells you at what size a call stops fitting in a block. It also checks for bugs, and it publishes the result on chain, where anyone can re-run it.
+**Assayer measures how the gas of each call in a Gno realm grows as the realm's state grows, and forecasts the state size at which a call stops fitting in a block.** A call past the 3B gas limit cannot be made at all, and a deployed realm cannot be patched, so it does this before you deploy: it runs the realm with `gno test` at growing state sizes (10, 50, … 400 items) and fits the growth, from O(1) to O(n²). It also runs 21 static bug rules, whose findings are advisory, and publishes the result on chain, where anyone can re-run it.
 
 **Open it:** [longbds0108.github.io/Assayer](https://longbds0108.github.io/Assayer/) runs in your browser, nothing to install. **Demo video:** [youtu.be/L3O1bZrCGHg](https://youtu.be/L3O1bZrCGHg). **On chain:** the [Assayer board on Onyx](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board).
+
+## 2-minute tour
+
+1. **A call that breaks** (30 seconds). [Open slowboard in the app](https://longbds0108.github.io/Assayer/#/try/slowboard): it runs the example and opens the **Measured gas** tab. `TopAuthor` measures O(n²), 296.7M gas at 400 posts, and stops fitting in a block at about 1,273 posts.
+2. **The same on chain, on another team's realm** (30 seconds). Board reports [#4](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/4) and [#5](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/5) on Onyx: the messaging realm `arobi-whisper` as deployed (home page 151.32M gas at 400 identities, O(n log n)) and with a one-change fix (4.18M gas, O(log n)), measured with the same workload. `scripts/reproduce.sh 4` re-runs #4 and prints `REPRODUCED`.
+3. **The whole case** (1 minute). The [arobi-whisper case study](casestudy/whisper/README.md): measured past the fitted sizes, the deployed home page passes the 3B limit between 2,000 and 2,200 identities. It has the fix, its trade-off and every command.
 
 | Gas as the state grows | Audit report | A board report on Onyx |
 |---|---|---|
@@ -41,7 +47,7 @@ $ assayer audit demo/r/slowboard -config demo/bench/slowboard.json
 
 ## Try it
 
-- **In the browser:** [open the app](https://longbds0108.github.io/Assayer/), pick *slowboard* and press *Run audit*. Open the **Gas** tab: `TopAuthor` measures O(n²) and is forecast to stop fitting at about 1,273 posts. Then audit any deployed realm by its path, or drop in your own `.gno` files. The browser runs the rules on any code; the examples carry the gas `gno test` measured when the site was built.
+- **In the browser:** [open the app](https://longbds0108.github.io/Assayer/), pick *slowboard* and press *Run audit*. Open the **Gas** tab: `TopAuthor` measures O(n²) and is forecast to stop fitting at about 1,273 posts. Then audit any deployed realm by its path, or drop in your own `.gno` files. The browser runs the rules on any code; the examples carry the gas `gno test` measured when the site was built. [Realm health](https://longbds0108.github.io/Assayer/#/health) shows the same audit on 11 popular realms deployed on Onyx, with gas measured for 3 of them.
 - **On your machine** (adds gas measurement of your own code, re-runs and a local chain):
 
 ```bash
@@ -79,7 +85,7 @@ Treat a forecast as a lower bound on the risk ([docs/GAS.md](docs/GAS.md)).
 - The packages `pager/v0` and `guard/v0`, the fixes the rules point to.
 - The demo realms `leakyvault`, `slowboard` and `fastboard`.
 
-Reports #1 to #5 were published with engine 0.2 (`1ebef02f21a1`, commit `4728d93`). The current engine is 0.4 (`0c6637f4d889`): its rules recognise bounded patterns and functions only a trusted caller can reach. A report stays re-runnable with the engine it names.
+Reports #1 to #5 were published with engine 0.2 (`1ebef02f21a1`, commit `4728d93`). The current engine is 0.5 (`6eba2e0d9474`, commit `736f90a`): its rules skip collections that cannot grow after deployment (written only in `init`, capped by a constant, or grown only by a stored admin). A report stays re-runnable with the engine it names.
 
 **Re-run a report yourself, and confirm it from your wallet.** One command reads the report, builds the engine it names from its commit (`docs/engines.tsv`), installs gno 1.8 if it is missing, fetches the deployed code and compares the result byte for byte. From a clean machine it takes about a minute:
 
@@ -99,7 +105,7 @@ The board counts a confirmation only from a wallet other than the publisher's, a
 | [docs/RULES.md](docs/RULES.md) | the 21 rules and how they decide |
 | [docs/GAS.md](docs/GAS.md) | bench configs, offline and chain measurement, the fit, forecasts, scoring |
 | [docs/BOARD.md](docs/BOARD.md) | the on-chain board: trust model, API, reports on Onyx, deploying your own |
-| [docs/EVALUATION.md](docs/EVALUATION.md) | precision on 21 realms by other builders, with every verdict |
+| [docs/EVALUATION.md](docs/EVALUATION.md) | precision on 35 realms by other builders in five samples, with every verdict |
 | [casestudy/whisper](casestudy/whisper/README.md) | before and after on another team's realm |
 
 `make test` runs the Go tests (the golden rule tests, the bounded patterns, the fit, a real offline bench, MCP, scoring, diff) and `gno test` on every Gno package. `make e2e` (`scripts/e2e-local.sh`) checks everything end to end on a private local chain in about a minute and a half:
