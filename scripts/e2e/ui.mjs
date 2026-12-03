@@ -119,6 +119,21 @@ if (mode === "local") {
       check(`page ${route}`, want.test(await text("#view")));
     });
   }
+  await step("Realm health lists the batch and opens a realm", async () => {
+    await page.goto(base + "/#/health");
+    await page.waitForSelector(".health-tbl", { timeout: 15000 });
+    const rows = await page.$$eval(".health-tbl tbody tr", (rs) => rs.length);
+    await page.goto(base + "/#/health/sys_cla");
+    await page.waitForTimeout(800);
+    const t = await text("#view");
+    check("Realm health lists the batch and opens a realm", rows > 0 && /Measured gas per call/i.test(t) && /HasValidSignature/.test(t), `${rows} realms; sys/cla page ${/HasValidSignature/.test(t) ? "shows" : "lacks"} its calls`);
+  });
+  await step("#/try/slowboard opens the measured gas", async () => {
+    await page.goto(base + "/#/try/slowboard");
+    await page.waitForSelector('[data-tab="gas"][aria-selected="true"]', { timeout: 30000 });
+    const row = await page.$$eval("#tabBody tr", (rs) => rs.map((r) => r.innerText.replace(/\s+/g, " ")).find((x) => x.startsWith("TopAuthor")) || "");
+    check("#/try/slowboard opens the measured gas", /O\(n²\)/.test(row) && /1,273/.test(row), row);
+  });
 }
 
 check("no console errors", errors.length === 0, errors.slice(0, 2).join(" | "));
