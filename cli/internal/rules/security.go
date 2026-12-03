@@ -263,7 +263,8 @@ func (a *analyzer) ruleS03(f *funcInfo) {
 func (a *analyzer) ruleS04(f *funcInfo) {
 	if containsCall(f.decl.Body, func(c *ast.CallExpr) bool {
 		n := callName(c)
-		return n == "OriginSend" || n == "GetCoins"
+		// TransferFrom: a GRC20 deposit pulled from the caller (engine 0.5)
+		return n == "OriginSend" || n == "GetCoins" || n == "TransferFrom"
 	}) != nil {
 		return
 	}

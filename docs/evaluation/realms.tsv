@@ -1,0 +1,22 @@
+# sample	realm path	source sha256 prefix (as audited)
+A	gno.land/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper	e736c192
+A	gno.land/r/g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern	0d1e6f0f
+A	gno.land/r/g1rwxskhs8tm98yxcj5tuehwplwnqzacuqsqgrtq/questboard	075b5b57
+A	gno.land/r/g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v1	73525fb8
+A	gno.land/r/g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5	e45b2035
+B	gno.land/r/g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	f05ce6eb
+B	gno.land/r/g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	449291af
+B	gno.land/r/g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	e6ed6e60
+B	gno.land/r/g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal	ed3f5d0a
+B	gno.land/r/g1xf93j69vmuav53rlshfd249yyehq9jedrkwteq/sandiwara/v2	cdd8b6da
+C	gno.land/r/g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5	13871319
+C	gno.land/r/g1lvrf0372249rx0tp6wcx4pcekhe2pqxsry8g7e/bellringer	867a41e2
+C	gno.land/r/g1stjpk272rj9nfsca8q7yzeesp7nfv0ysz08mne/cov_token	8b07630b
+C	gno.land/r/g1uff0jjx9ce4rn5csckda3qqrzeuy4dafjryezc/agentpermit	1834ad87
+C	gno.land/r/g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl	7d42e51f
+D	gno.land/r/g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	d9c39632
+D	gno.land/r/g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	d3fcab30
+D	gno.land/r/g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	4acede7c
+D	gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend	03cdcb33
+D	gno.land/r/g10dggqy0zjwsjr7dpppf0zewyftgq5z6znll63d/questboard	843b5247
+D	gno.land/r/g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	c6fee083

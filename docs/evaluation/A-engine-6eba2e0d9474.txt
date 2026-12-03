@@ -1,0 +1,20 @@
+== g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper
+  AS-T01 high whisper.gno:84 Package-level slice `identityOrder` is re-saved whole on every write; written by RegisterIdentity (whisper.gno:244).
+  AS-T01 high whisper.gno:86 Package-level slice `messages` is re-saved whole on every write; written by SendMessage (whisper.gno:422), SendEscrowMessage (whisper.gno:519).
+  AS-T01 high whisper.gno:87 Package-level slice `escrows` is re-saved whole on every write; written by SendEscrowMessage (whisper.gno:535).
+  AS-G01 medium render.gno:61 renderHome walks all of `identityOrder`; gas grows with its size.
+== g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern
+  AS-T01 high gnometavern.gno:34 Package-level slice `joinOrder` is re-saved whole on every write; written by Register (gnometavern.gno:97).
+  AS-T01 medium gnometavern.gno:33 Package-level map `gnomes` is re-saved whole on every write; written by Register (gnometavern.gno:96).
+  AS-G01 high gnometavern.gno:91 Register walks all of `joinOrder`; gas grows with its size.
+  AS-G01 medium render.gno:49 ranked walks all of `joinOrder`; gas grows with its size.
+  AS-G01 low render.gno:203 renderGnome walks all of `joinOrder`; gas grows with its size.
+== g1rwxskhs8tm98yxcj5tuehwplwnqzacuqsqgrtq/questboard
+== g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v1
+  AS-G01 medium registry.gno:258 DueJobs walks all of `jobs`; gas grows with its size.
+  AS-G01 medium render.gno:44 renderHome walks all of `jobs`; gas grows with its size.
+  AS-G03 low registry.gno:262 2 string concatenations in loops in DueJobs (also lines 264); each copies the whole string.
+== g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5
+  AS-T01 medium state.gno:101 Package-level map `jobs` is re-saved whole on every write; written by CreateJob (actions.gno:47).
+  AS-T01 medium state.gno:104 Package-level map `active` is re-saved whole on every write; written by CreateJob (actions.gno:48), JoinJob (actions.gno:86), Kick (actions.gno:115), 
+  AS-G01 medium util.gno:226 purgeOld walks all of `jobs`; gas grows with its size.

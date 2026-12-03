@@ -1,0 +1,16 @@
+== g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5
+  AS-G01 low jobs.gno:320 OpenJobs walks all of `jobs`; gas grows with its size.
+== g1lvrf0372249rx0tp6wcx4pcekhe2pqxsry8g7e/bellringer
+  AS-T01 high bellringer.gno:27 Package-level slice `bellOrder` is re-saved whole on every write; written by createBell (bellringer.gno:90).
+  AS-T01 medium bellringer.gno:26 Package-level map `bells` is re-saved whole on every write; written by createBell (bellringer.gno:89), Ring (bellringer.gno:133), refundBell (bellring
+  AS-G02 medium bellringer.gno:242 Render walks all of `bellOrder`; gas grows with its size.
+  AS-G01 low bellringer.gno:213 DueBells walks all of `bellOrder`; gas grows with its size.
+  AS-G03 low bellringer.gno:248 `out += …` in a loop copies the whole string every iteration.
+== g1stjpk272rj9nfsca8q7yzeesp7nfv0ysz08mne/cov_token
+== g1uff0jjx9ce4rn5csckda3qqrzeuy4dafjryezc/agentpermit
+  AS-T02 medium permit.gno:115 Grant stores `recipients`, `scopes` into state with no length limit.
+  AS-G01 medium render.gno:36 renderHome walks all of `permits`; gas grows with its size.
+== g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl
+  AS-T01 medium tavernbrawl.gno:112 Package-level map `fighters` is re-saved whole on every write; written by Register (tavernbrawl.gno:139).
+  AS-T01 medium tavernbrawl.gno:113 Package-level map `takenNames` is re-saved whole on every write; written by Register (tavernbrawl.gno:140).
+  AS-G01 medium render.gno:315 ladder walks all of `fighters`; gas grows with its size.

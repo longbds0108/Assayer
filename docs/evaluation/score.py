@@ -24,7 +24,7 @@ def findings(path):
             yield (realm, f[0], f[2])
 
 # The sample each engine was frozen before reading (its held-out sample).
-HELD_OUT = {"4091a6e6e3b3": "C", "0c6637f4d889": "D"}
+HELD_OUT = {"4091a6e6e3b3": "C", "0c6637f4d889": "D", "6eba2e0d9474": "E"}
 rows = []
 by_rule = collections.defaultdict(lambda: [0, 0])
 for path in sorted(glob.glob(os.path.join(here, "*-engine-*.txt"))):

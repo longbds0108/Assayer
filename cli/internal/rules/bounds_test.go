@@ -374,3 +374,204 @@ func TestTrustedAndPinned(t *testing.T) {
 		}
 	}
 }
+
+// engine05Src pins engine 0.5: collections capped by refusing entries past a
+// constant, written only in init, or grown only by an admin; caller checks in
+// a helper that receives the caller's address; pagination; fixed arrays;
+// token deposits pulled with TransferFrom. Each sits next to an open twin
+// that must still be reported. A record owner (caller != p.owner) is not an
+// admin: anyone can create a record and own it.
+const engine05Src = `package z
+
+import (
+	"gno.land/p/demo/tokens/grc20"
+	"gno.land/p/nt/avl/v0"
+)
+
+const (
+	MaxInstruments = 10
+	pageSize       = 20
+)
+
+type post struct {
+	owner address
+	body  string
+}
+
+var (
+	admin       address
+	agent       address
+	teller      grc20.Teller
+	instruments []string
+	guests      []string // AS-T01
+	challenges  []string
+	markets     []string
+	orders      []string // AS-T01
+	comments    []string // AS-T01
+	slots       [8]string
+	screened    = map[string]string{}
+	credits     = map[string]int64{} // AS-T01
+	posts       = avl.NewTree()
+)
+
+func init() {
+	for _, c := range []string{"not", "and", "or"} {
+		challenges = append(challenges, c)
+	}
+}
+
+// AddInstrument refuses past a constant: the list is capped.
+func AddInstrument(cur realm, name string) {
+	if len(instruments) >= MaxInstruments {
+		panic("full")
+	}
+	if len(name) > 32 {
+		panic("name too long")
+	}
+	instruments = append(instruments, name)
+}
+
+// Join adds anyone: the list grows without bound.
+func Join(cur realm) {
+	guests = append(guests, cur.Previous().Address().String())
+}
+
+// ListMarket is admin-only: the list is assumed small.
+func ListMarket(cur realm, ticker string) {
+	if cur.Previous().Address() != admin {
+		panic("admin only")
+	}
+	markets = append(markets, ticker)
+}
+
+// Order is open.
+func Order(cur realm) {
+	orders = append(orders, cur.Previous().Address().String())
+}
+
+// Comment is gated by the post's owner, which anyone can be.
+func Comment(cur realm, id string) {
+	v := posts.Get(id)
+	if v == nil {
+		panic("no post")
+	}
+	p := v.(*post)
+	if cur.Previous().Address() != p.owner {
+		panic("owner only")
+	}
+	comments = append(comments, cur.Previous().Address().String())
+}
+
+// CheckAgent panics unless addr is the agent.
+func CheckAgent(addr address) {
+	if addr != agent {
+		panic("not the agent")
+	}
+}
+
+func assertAgent(cur realm) { CheckAgent(cur.Previous().Address()) }
+
+// Screen is agent-only, through a helper given the caller's address.
+func Screen(cur realm, wallet address, note string) {
+	assertAgent(cur)
+	screened[wallet.String()] = note
+}
+
+// DepositToken pulls the tokens it credits.
+func DepositToken(cur realm, amount int64) {
+	who := cur.Previous().Address()
+	if err := teller.TransferFrom(who, cur.Address(), amount); err != nil {
+		panic(err)
+	}
+	credits[who.String()] += amount
+}
+
+// DepositFree credits an amount nobody pays.
+func DepositFree(cur realm, amount int64) { // AS-S04
+	credits[cur.Previous().Address().String()] += amount
+}
+
+func CountInstruments() int {
+	n := 0
+	for range instruments {
+		n++
+	}
+	return n
+}
+
+func CountGuests() int {
+	n := 0
+	for range guests { // AS-G01
+		n++
+	}
+	return n
+}
+
+func CountChallenges() int {
+	n := 0
+	for range challenges {
+		n++
+	}
+	return n
+}
+
+func CountMarkets() int {
+	n := 0
+	for range markets {
+		n++
+	}
+	return n
+}
+
+func CountOrders() int {
+	n := 0
+	for range orders { // AS-G01
+		n++
+	}
+	return n
+}
+
+func CountSlots() int {
+	n := 0
+	for _, s := range slots {
+		if s != "" {
+			n++
+		}
+	}
+	return n
+}
+
+func Page(page int) int {
+	n := 0
+	posts.IterateByOffset(page*pageSize, pageSize, func(_ string, _ any) bool {
+		n++
+		return false
+	})
+	return n
+}
+
+func AllPosts() int {
+	n := 0
+	posts.Iterate("", "", func(_ string, _ any) bool { // AS-G01
+		n++
+		return false
+	})
+	return n
+}
+`
+
+func TestEngine05Patterns(t *testing.T) {
+	p := &source.Package{Files: []source.File{{Name: "z.gno", Body: engine05Src}}, HasReadme: true}
+	fs, err := Analyze(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := expected(p)
+	have := got(fs)
+	if strings.Join(want, "\n") != strings.Join(have, "\n") {
+		t.Errorf("findings mismatch\nwant:\n  %s\ngot:\n  %s", strings.Join(want, "\n  "), strings.Join(have, "\n  "))
+		for _, f := range fs {
+			t.Logf("%s %s %s: %s", f.Rule, f.Severity, f.Loc(), f.Message)
+		}
+	}
+}

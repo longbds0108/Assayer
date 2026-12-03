@@ -145,8 +145,8 @@ charterbook/fund	AS-G01	render.gno:193	false	at most 10 instruments
 charterbook/fund	AS-G01	render.gno:198	false	at most 10 providers
 charterbook/fund	AS-G01	render.gno:207	false	memorandum is a constant list
 charterbook/fund	AS-G01	render.gno:226	false	cur0.marks: at most 10
-charterbook/fund	AS-G01	render.gno:250	true	the desk page lists every subscription in escrow
-charterbook/fund	AS-G01	render.gno:260	true	the desk page lists every open redemption
+charterbook/fund	AS-G01	render.gno:250	false	activeSubs refuses past MaxOpenSubscriptions = 200 (dealing.gno:286). Corrected on 2026-12-03: first judged true
+charterbook/fund	AS-G01	render.gno:260	false	openReds refuses past MaxOpenRequests = 200 (dealing.gno:361). Corrected on 2026-12-03: first judged true
 charterbook/fund	AS-G01	render.gno:274	false	reverse walk stops at the first item of an earlier period
 charterbook/fund	AS-G01	render.gno:284	false	reverse walk stops at the first item of an earlier period
 charterbook/fund	AS-G01	render.gno:294	false	reverse walk stops at the first item of an earlier period

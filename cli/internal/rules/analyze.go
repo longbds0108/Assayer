@@ -52,7 +52,10 @@ type stateVar struct {
 	line   int
 	init   ast.Expr
 	fixed  bool // a fixed-size array: [8]Run
-	capped bool // trimmed to a constant length after each append
+	capped bool // trimmed to a constant length after each append, or refused past one
+	// trusted: every write happens in init or in a function only a trusted
+	// caller (admin, role, allowlist) can reach (engine 0.5).
+	trusted bool
 }
 
 type fileInfo struct {
@@ -76,14 +79,17 @@ type funcInfo struct {
 }
 
 type analyzer struct {
-	fset     *token.FileSet
-	files    []*fileInfo
-	state    map[string]*stateVar
-	funcs    []*funcInfo
-	byName   map[string]*funcInfo
-	consts   map[string]bool
-	findings []Finding
-	errors   []string
+	fset            *token.FileSet
+	files           []*fileInfo
+	state           map[string]*stateVar
+	funcs           []*funcInfo
+	byName          map[string]*funcInfo
+	consts          map[string]bool
+	restrictedCache map[*funcInfo]bool
+	adminCache      map[*funcInfo]bool
+	writersOf       map[*stateVar][]*funcInfo
+	findings        []Finding
+	errors          []string
 }
 
 // Analyze runs every static rule except AS-Q04 (see Lint) over pkg.

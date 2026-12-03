@@ -96,7 +96,7 @@ func (a *analyzer) stateRules() {
 	// AS-T01: one finding per collection, at its declaration.
 	for _, name := range sortedKeys(growth) {
 		v := a.state[name]
-		if v.capped || v.fixed {
+		if v.capped || v.fixed || v.trusted {
 			continue
 		}
 		sites := growth[name]
@@ -214,7 +214,7 @@ func (a *analyzer) stateLoops(f *funcInfo, n ast.Node) []stateLoop {
 	ast.Inspect(n, func(x ast.Node) bool {
 		switch s := x.(type) {
 		case *ast.RangeStmt:
-			if v := a.stateOf(f, s.X); v != nil && !v.fixed && !v.capped {
+			if v := a.stateOf(f, s.X); v != nil && !v.fixed && !v.capped && !v.trusted {
 				out = append(out, stateLoop{s, s.Body, s.For, v.name, hasEarlyExit(s.Body)})
 			}
 		case *ast.ForStmt:
@@ -228,7 +228,7 @@ func (a *analyzer) stateLoops(f *funcInfo, n ast.Node) []stateLoop {
 					return true
 				}
 				if callName(c) == "len" && len(c.Args) == 1 {
-					if v := a.stateOf(f, c.Args[0]); v != nil && !v.fixed && !v.capped {
+					if v := a.stateOf(f, c.Args[0]); v != nil && !v.fixed && !v.capped && !v.trusted {
 						hit = v
 					}
 				}
@@ -248,7 +248,7 @@ func (a *analyzer) stateLoops(f *funcInfo, n ast.Node) []stateLoop {
 				return true
 			}
 			v := a.stateOf(f, sel.X)
-			if v == nil || v.capped || !isEmptyString(s.Args[0]) || !isEmptyString(s.Args[1]) {
+			if v == nil || v.capped || v.trusted || v.fixed || !isEmptyString(s.Args[0]) || !isEmptyString(s.Args[1]) {
 				return true
 			}
 			l := stateLoop{node: s, body: s.Args[2], pos: s.Pos(), what: v.name}

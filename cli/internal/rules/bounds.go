@@ -266,6 +266,7 @@ func (a *analyzer) boundedExit(f *funcInfo, body ast.Node) bool {
 // findCaps marks state slices trimmed to a constant length after they grow:
 // if len(wall) > Max { wall = wall[len(wall)-Max:] }.
 func (a *analyzer) findCaps() {
+	defer a.findWriters() // engine 0.5: who may write each collection
 	// A slice given as a literal and never written afterwards is a constant
 	// list: var styles = []string{"a", "b", "c"}.
 	written := map[*stateVar]bool{}
@@ -673,8 +674,14 @@ func (a *analyzer) callerDerived(f *funcInfo, e ast.Node, locals map[string]bool
 	return hit
 }
 
-func (a *analyzer) callerLocals(f *funcInfo) map[string]bool {
+func (a *analyzer) callerLocals(f *funcInfo) map[string]bool { return a.callerLocalsFrom(f, nil) }
+
+// callerLocalsFrom is callerLocals starting from the names in seed.
+func (a *analyzer) callerLocalsFrom(f *funcInfo, seed map[string]bool) map[string]bool {
 	locals := map[string]bool{}
+	for k := range seed {
+		locals[k] = true
+	}
 	for changed := true; changed; {
 		changed = false
 		ast.Inspect(f.decl.Body, func(x ast.Node) bool {
@@ -706,14 +713,46 @@ func panics(body ast.Node) bool {
 // authorization helper (!isGovAuthorized(cur)), or is found in an allowlist
 // (raw := attestors.Get(caller); raw == nil). Followed into local helpers.
 func (a *analyzer) restricted(f *funcInfo) bool {
-	return a.restrictedSeen(f, map[string]bool{})
+	if a.restrictedCache == nil {
+		a.restrictedCache = map[*funcInfo]bool{}
+	}
+	if r, ok := a.restrictedCache[f]; ok {
+		return r
+	}
+	r := a.restrictedSeen(f, map[string]bool{}, nil, 0)
+	a.restrictedCache[f] = r
+	return r
 }
 
-func (a *analyzer) restrictedSeen(f *funcInfo, seen map[string]bool) bool {
-	if seen[f.name] {
+// adminOnly is restricted with the stricter test engine 0.5 uses to call a
+// collection trusted: the caller is compared with a package-level value (an
+// admin, an agent session) or looked up in a package-level allowlist, not with
+// a field of a record anyone can create (caller != p.Owner).
+func (a *analyzer) adminOnly(f *funcInfo) bool {
+	if a.adminCache == nil {
+		a.adminCache = map[*funcInfo]bool{}
+	}
+	if r, ok := a.adminCache[f]; ok {
+		return r
+	}
+	r := a.restrictedSeen(f, map[string]bool{}, nil, 1)
+	a.adminCache[f] = r
+	return r
+}
+
+// restrictedSeen is restricted for f, where the parameters in seed hold the
+// caller's address (engine 0.5: assertAgent(cur) calling CheckAgent(caller),
+// whose `if addr != agent { panic }` restricts the caller).
+// mode 0 is engine 0.4's test (restricted); 1 is adminOnly; 2 is adminOnly
+// without allowlist lookups, used to decide whether an allowlist is itself
+// written only by an admin.
+func (a *analyzer) restrictedSeen(f *funcInfo, seen map[string]bool, seed map[string]bool, mode int) bool {
+	strict := mode > 0
+	key := f.name + "|" + strings.Join(sortedKeys(seed), ",") + "|" + itoa(mode)
+	if seen[key] {
 		return false
 	}
-	seen[f.name] = true
+	seen[key] = true
 	// onlyOwner(), AssertOwnedBy, ownable…, but not the accessors that merely
 	// read the caller (Previous, OriginCaller, IsUserCall).
 	if containsCall(f.decl.Body, func(c *ast.CallExpr) bool {
@@ -734,10 +773,12 @@ func (a *analyzer) restrictedSeen(f *funcInfo, seen map[string]bool) bool {
 	}) != nil {
 		return true
 	}
-	locals := a.callerLocals(f)
+	locals := a.callerLocalsFrom(f, seed)
 	params := map[string]bool{}
 	for _, p := range paramNames(f) {
-		params[p] = true
+		if !seed[p] {
+			params[p] = true
+		}
 	}
 	var guard func(e ast.Expr) bool
 	guard = func(e ast.Expr) bool {
@@ -757,12 +798,28 @@ func (a *analyzer) restrictedSeen(f *funcInfo, seen map[string]bool) bool {
 						if _, lit := pair[1].(*ast.BasicLit); lit {
 							continue
 						}
+						if strict {
+							// a package-level value: admin, cfg.manager
+							root := rootIdent(pair[1])
+							sv := (*stateVar)(nil)
+							if root != nil && !f.locals[root.Name] {
+								sv = a.state[root.Name]
+							}
+							if sv == nil || (sv.kind != kValue && sv.kind != kOwnable) {
+								continue
+							}
+						}
 						return true
 					}
 				}
 			case token.EQL: // raw := allowlist.Get(caller); raw == nil
 				for _, pair := range [][2]ast.Expr{{v.X, v.Y}, {v.Y, v.X}} {
 					if id, ok := pair[1].(*ast.Ident); ok && id.Name == "nil" && a.callerDerived(f, pair[0], locals) {
+						// Strict: an open registry (anyone registers) is not an
+						// allowlist; the list must itself be admin-written.
+						if strict && (mode == 2 || !a.adminWritten(a.lookupVar(f, pair[0]))) {
+							continue
+						}
 						return true
 					}
 				}
@@ -773,6 +830,9 @@ func (a *analyzer) restrictedSeen(f *funcInfo, seen map[string]bool) bool {
 			if v.Op == token.NOT {
 				switch inner := v.X.(type) {
 				case *ast.CallExpr:
+					if strict && !authName(callName(inner)) {
+						return false // !isRegistered(caller) is not an authorization
+					}
 					for _, arg := range inner.Args {
 						if id, ok := arg.(*ast.Ident); ok && f.crossing && id.Name == paramNames(f)[0] {
 							return true
@@ -782,6 +842,9 @@ func (a *analyzer) restrictedSeen(f *funcInfo, seen map[string]bool) bool {
 						}
 					}
 				case *ast.IndexExpr:
+					if strict && (mode == 2 || !a.adminWritten(a.stateOf(f, inner.X))) {
+						return false
+					}
 					return a.stateOf(f, inner.X) != nil && a.callerDerived(f, inner.Index, locals)
 				}
 			}
@@ -801,12 +864,34 @@ func (a *analyzer) restrictedSeen(f *funcInfo, seen map[string]bool) bool {
 	if found {
 		return true
 	}
-	for name := range f.calls {
-		if g := a.byName[name]; g != nil && a.restrictedSeen(g, seen) {
+	// Follow local helpers, telling each which of its parameters receive the
+	// caller's address.
+	ast.Inspect(f.decl.Body, func(x ast.Node) bool {
+		c, ok := x.(*ast.CallExpr)
+		if !ok || found {
+			return !found
+		}
+		id, ok := c.Fun.(*ast.Ident)
+		if !ok {
 			return true
 		}
-	}
-	return false
+		g := a.byName[id.Name]
+		if g == nil || g == f {
+			return true
+		}
+		ps := paramNames(g)
+		next := map[string]bool{}
+		for i, arg := range c.Args {
+			if i < len(ps) && a.callerDerived(f, arg, locals) {
+				next[ps[i]] = true
+			}
+		}
+		if a.restrictedSeen(g, seen, next, mode) {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // pinned reports a parameter the function only accepts at constant values:
@@ -941,4 +1026,260 @@ func (a *analyzer) comparedInHelper(f *funcInfo, names []string, pos token.Pos) 
 		return !found
 	})
 	return found
+}
+
+// ---------------------------------------------------------------- engine 0.5: who writes a collection
+
+// callersOf maps each local function to the local functions that call it.
+func (a *analyzer) callersOf() map[string][]*funcInfo {
+	out := map[string][]*funcInfo{}
+	for _, f := range a.funcs {
+		for name := range f.calls {
+			out[name] = append(out[name], f)
+		}
+	}
+	return out
+}
+
+func isInit(f *funcInfo) bool { return f.name == "init" && !f.method }
+
+// onlyFrom reports that f runs only where ok holds: ok(f), or f is an
+// unexported function whose every caller runs only where ok holds.
+func onlyFrom(f *funcInfo, ok func(*funcInfo) bool, callers map[string][]*funcInfo, seen map[*funcInfo]bool) bool {
+	if ok(f) {
+		return true
+	}
+	if f.exported || f.method || seen[f] {
+		return false
+	}
+	seen[f] = true
+	cs := callers[f.name]
+	if len(cs) == 0 {
+		return false
+	}
+	for _, c := range cs {
+		if !onlyFrom(c, ok, callers, seen) {
+			return false
+		}
+	}
+	return true
+}
+
+// growsIn reports a write that adds to v: an append, an assignment to an
+// index, or Set/Append/Push/Insert/Put/Add.
+func (a *analyzer) growsIn(f *funcInfo, w write) bool {
+	switch s := w.node.(type) {
+	case *ast.AssignStmt:
+		for i, l := range s.Lhs {
+			if a.stateOf(f, l) != w.v {
+				continue
+			}
+			if _, ix := l.(*ast.IndexExpr); ix {
+				return true
+			}
+			if i < len(s.Rhs) {
+				if c, ok := s.Rhs[i].(*ast.CallExpr); ok && callName(c) == "append" {
+					return true
+				}
+			}
+		}
+	case *ast.CallExpr:
+		switch callName(s) {
+		case "Set", "Append", "Push", "Insert", "Put", "Add":
+			return true
+		}
+	}
+	return false
+}
+
+// refusesPast reports that f refuses to grow v past a constant before it
+// does: if len(v) >= Max { panic(…) } (or return), also v.Size() for a tree.
+func (a *analyzer) refusesPast(f *funcInfo, v *stateVar) bool {
+	found := false
+	ast.Inspect(f.decl.Body, func(x ast.Node) bool {
+		is, ok := x.(*ast.IfStmt)
+		if !ok || found {
+			return !found
+		}
+		be, ok := is.Cond.(*ast.BinaryExpr)
+		if !ok || (be.Op != token.GEQ && be.Op != token.GTR && be.Op != token.EQL) || !a.isStatic(f, be.Y) {
+			return true
+		}
+		if lit, ok := be.Y.(*ast.BasicLit); ok && lit.Value == "0" {
+			return true
+		}
+		c, ok := be.X.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		var target ast.Expr
+		if callName(c) == "len" && len(c.Args) == 1 {
+			target = c.Args[0]
+		} else if sel, ok := c.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Size" && len(c.Args) == 0 {
+			target = sel.X
+		}
+		if target == nil || a.stateOf(f, target) != v {
+			return true
+		}
+		stops := panics(is.Body)
+		for _, st := range is.Body.List {
+			if _, ret := st.(*ast.ReturnStmt); ret {
+				stops = true
+			}
+		}
+		found = stops
+		return !found
+	})
+	return found
+}
+
+// findWriters marks collections that cannot grow without bound by an
+// ordinary caller (engine 0.5):
+//   - fixed: written only during init (or by helpers only init calls);
+//   - trusted: written only during init or by functions only a trusted
+//     caller (admin, role, allowlist) gets through: assumed small;
+//   - capped: every function that grows it refuses past a constant first.
+func (a *analyzer) findWriters() {
+	callers := a.callersOf()
+	writers := map[*stateVar][]*funcInfo{}
+	growers := map[*stateVar][]*funcInfo{}
+	a.writersOf = writers
+	escaped := a.escapes()
+	for _, f := range a.funcs {
+		seenW, seenG := map[*stateVar]bool{}, map[*stateVar]bool{}
+		for _, w := range a.writes(f, f.decl.Body) {
+			if !seenW[w.v] {
+				seenW[w.v] = true
+				writers[w.v] = append(writers[w.v], f)
+			}
+			if !seenG[w.v] && a.growsIn(f, w) {
+				seenG[w.v] = true
+				growers[w.v] = append(growers[w.v], f)
+			}
+		}
+	}
+	trustedFn := func(f *funcInfo) bool { return isInit(f) || a.adminOnly(f) }
+	for v, ws := range writers {
+		if v.kind == kValue || v.kind == kOwnable || escaped[v] {
+			continue
+		}
+		initOnly, trusted := true, true
+		for _, f := range ws {
+			if !onlyFrom(f, isInit, callers, map[*funcInfo]bool{}) {
+				initOnly = false
+			}
+			if !onlyFrom(f, trustedFn, callers, map[*funcInfo]bool{}) {
+				trusted = false
+			}
+		}
+		if initOnly {
+			v.fixed = true
+		} else if trusted {
+			v.trusted = true
+		}
+	}
+	for v, gs := range growers {
+		if v.kind == kValue || v.kind == kOwnable || v.fixed || v.trusted || escaped[v] {
+			continue
+		}
+		capped := true
+		for _, f := range gs {
+			if !a.refusesPast(f, v) && !onlyFrom(f, trustedFn, callers, map[*funcInfo]bool{}) {
+				capped = false
+			}
+		}
+		if capped {
+			v.capped = true
+		}
+	}
+}
+
+// escapes lists maps and trees a function returns (func tree() *avl.Tree {
+// return t }): writes through the returned reference are invisible here, so
+// who writes them cannot be known. A returned slice cannot grow the variable.
+func (a *analyzer) escapes() map[*stateVar]bool {
+	out := map[*stateVar]bool{}
+	for _, f := range a.funcs {
+		ast.Inspect(f.decl.Body, func(x ast.Node) bool {
+			if r, ok := x.(*ast.ReturnStmt); ok {
+				for _, e := range r.Results {
+					if v := a.stateOf(f, e); v != nil && v.kind != kSlice {
+						if id, ok := e.(*ast.Ident); ok && id.Name == v.name {
+							out[v] = true
+						}
+					}
+				}
+			}
+			return true
+		})
+	}
+	return out
+}
+
+// lookupVar is the state collection a lookup reads: allowlist.Get(k),
+// allowlist[k], or a local assigned from one of those.
+func (a *analyzer) lookupVar(f *funcInfo, e ast.Expr) *stateVar {
+	from := func(x ast.Expr) *stateVar {
+		switch v := x.(type) {
+		case *ast.CallExpr:
+			if sel, ok := v.Fun.(*ast.SelectorExpr); ok && (sel.Sel.Name == "Get" || sel.Sel.Name == "Has") {
+				return a.stateOf(f, sel.X)
+			}
+		case *ast.IndexExpr:
+			return a.stateOf(f, v.X)
+		}
+		return nil
+	}
+	if sv := from(e); sv != nil {
+		return sv
+	}
+	id, ok := e.(*ast.Ident)
+	if !ok {
+		return nil
+	}
+	var found *stateVar
+	ast.Inspect(f.decl.Body, func(x ast.Node) bool {
+		as, ok := x.(*ast.AssignStmt)
+		if !ok || found != nil {
+			return found == nil
+		}
+		for i, l := range as.Lhs {
+			if lid, ok := l.(*ast.Ident); ok && lid.Name == id.Name && i < len(as.Rhs) {
+				found = from(as.Rhs[i])
+			} else if ok && lid.Name == id.Name && len(as.Rhs) == 1 {
+				found = from(as.Rhs[0]) // v, ok := list[k]
+			}
+		}
+		return found == nil
+	})
+	return found
+}
+
+// adminWritten reports a collection every writer of which runs only in init
+// or behind a caller check that is not itself an allowlist.
+func (a *analyzer) adminWritten(v *stateVar) bool {
+	if v == nil || a.writersOf == nil {
+		return false
+	}
+	callers := a.callersOf()
+	ok := func(f *funcInfo) bool {
+		return isInit(f) || a.restrictedSeen(f, map[string]bool{}, nil, 2)
+	}
+	for _, f := range a.writersOf[v] {
+		if !onlyFrom(f, ok, callers, map[*funcInfo]bool{}) {
+			return false
+		}
+	}
+	return true
+}
+
+// authName is a predicate name that reads like an authorization check.
+func authName(name string) bool {
+	l := strings.ToLower(name)
+	for _, w := range []string{"auth", "admin", "owner", "gov", "role", "operator", "agent", "attestor", "allow", "whitelist", "permit", "manager", "updater", "minter", "moderator"} {
+		if strings.Contains(l, w) {
+			return true
+		}
+	}
+	return false
 }
