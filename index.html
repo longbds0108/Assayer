@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assayer</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="alternate icon" type="image/png" sizes="128x128" href="favicon.png">
+<meta name="description" content="Test a Gno realm before you deploy it: logic bugs, state layout and measured gas cost, published to an on-chain board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<header class="sp-header sp-header--app sp-header--dark" id="appHeader">
+  <a class="sp-header__brand" href="#/" aria-label="Assayer home">
+    <picture class="sp-brand-image sp-brand-image--app"><source media="(max-width: 1180px)" srcset="favicon.svg"><img src="assayer-logo.png" alt=""></picture>
+  </a>
+  <nav class="sp-nav sp-nav--app" id="nav" aria-label="Main" style="--sp-nav-n:7">
+    <span class="sp-nav__pill is-hidden" aria-hidden="true"></span>
+    <a href="#/audit" data-route="audit">AUDIT</a>
+    <a href="#/report" data-route="report">REPORT</a>
+    <a href="#/board" data-route="board">BOARD</a>
+    <a href="#/diff" data-route="diff">COMPARE</a>
+    <a href="#/health" data-route="health">HEALTH</a>
+    <a href="#/rules" data-route="rules">RULES</a>
+    <a href="#/docs" data-route="docs">DOCS</a>
+  </nav>
+  <div class="sp-header__right">
+    <label class="sp-chip net-chip" title="Network"><i class="dot" id="netDot"></i><span class="sr">Network</span><select id="netSel"></select></label>
+    <button class="sp-action sp-action--compact" id="walletBtn" type="button"><span>CONNECT WALLET</span><span class="sp-action__icon" aria-hidden="true">↗</span></button>
+  </div>
+</header>
+<div class="sp-demo-banner hidden" id="demoBanner">LOCAL NETWORK · GNODEV · STATE RESETS WHEN GNODEV RESTARTS · SWITCH TO TESTNET FOR THE PUBLIC BOARD</div>
+<main id="view" class="wrap" tabindex="-1"></main>
+<footer class="sp-app-footer" id="appFooter">
+  <div class="sp-app-footer__grid">
+    <div><h4>WHAT A SCORE DOES NOT PROVE</h4><ul>
+      <li>A high score is not a security audit. Assayer finds known patterns; it does not prove a realm is safe.</li>
+      <li>Gas figures are measured offline; a real node adds transaction overhead. The curve shape is what carries over.</li>
+      <li>The AI review comments on findings. It never changes a score or a finding.</li></ul></div>
+    <div><h4>NAVIGATE</h4><ul>
+      <li><a href="#/">HOME</a></li><li><a href="#/audit">AUDIT</a></li><li><a href="#/report">REPORT</a></li>
+      <li><a href="#/board">BOARD</a></li><li><a href="#/diff">COMPARE</a></li><li><a href="#/health">REALM HEALTH</a></li><li><a href="#/rules">RULES</a></li>
+      <li><a href="#/docs">DOCS</a></li></ul></div>
+    <div><h4 id="chainHead">ON CHAIN</h4><ul class="chain-links" id="chainLinks"></ul><p class="foot-env" id="envInfo"></p></div>
+  </div>
+  <div class="sp-app-footer__wordmark" aria-hidden="true">assayer</div>
+  <div class="sp-app-footer__bottom"><span>© 2026 ASSAYER <span id="ver"></span></span><span>BUILT ON GNO.LAND</span><span>SCORES COME FROM DETERMINISTIC CHECKS</span></div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal" aria-labelledby="modalTitle"><div id="modalBody"></div></dialog>
+<script>window.ASSAYER_WEB = true</script><script src="wasm_exec.js"></script><script src="app.js" type="module"></script>
+</body>
+</html>
