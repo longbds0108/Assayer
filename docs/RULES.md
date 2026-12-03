@@ -27,3 +27,33 @@ How often the rules are right on realms they were not written for, with every ve
 
 `demo/r/slowboard` and `demo/r/leakyvault` tag every intended bug with `// AS-xxx`. The golden test (`cli/internal/rules`) reads those comments as the answer key and requires the analyzer to find **exactly** those rules on those lines, and nothing at all in `fastboard`, `board`, `pager` and `guard`.
 
+
+## Confidence
+
+Rule findings are **advisory**: the rules read the code, and a reading can be wrong. Measured gas (`assayer gas -config bench.json`, or `assayer audit -config bench.json`) is the authoritative output. It is a measurement: a re-run with the same gno version, engine and workload gives the same gas to the unit.
+
+Every rule finding carries its rule's confidence. It is graded by how often that rule's findings were right on the current engine's held-out sample of realms by other builders ([EVALUATION.md](EVALUATION.md)):
+
+| Level | Meaning |
+|---|---|
+| high | at least 80% right, with at least 5 findings judged |
+| medium | at least 50% right, with at least 3 judged |
+| low | under 50% right, with at least 3 judged |
+| not measured | fewer than 3 judged on the held-out sample (or an engine that was not evaluated) |
+| check of fact | quality rules (tests, README, doc comments, `gno lint`): true or false by inspection |
+
+For engine 0.5, from held-out sample E (`python3 docs/evaluation/confidence.py` writes these counts into `cli/internal/report/confidence_data.go`):
+
+| Rule | Right / judged | Level |
+|---|---|---|
+| AS-T01 | 11 / 12 | high |
+| AS-G01 | 31 / 36 | high |
+| AS-T02 | 4 / 4 | medium |
+| AS-G02 | 4 / 6 | medium |
+| AS-G03 | 4 / 4 | medium |
+| AS-S09 | 0 / 3 | low |
+| AS-T03 | 1 / 2 | not measured |
+| AS-S04 | 1 / 2 | not measured |
+| AS-G04 | 0 / 1 | not measured |
+
+Every other security and state rule had no finding on sample E and is "not measured". The levels are shown in the report (`report.md`, and `confidence` in `report.json`), next to each finding in the CLI (`[high]`, `[n/a]`, `[fact]`), and on each finding and rule in the web app. Confidence never changes a finding, a score or the result hash sent to the board.

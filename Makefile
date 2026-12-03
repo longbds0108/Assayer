@@ -3,12 +3,12 @@ export GNOROOT
 
 GNO_PKGS = gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board demo/r/fastboard
 
-.PHONY: build test test-go test-gno demo serve chain clean web web-demos vercel e2e
+.PHONY: build test test-go test-gno test-eval demo serve chain clean web web-demos vercel e2e
 
 build:
 	cd cli && go build -o ../bin/assayer ./cmd/assayer
 
-test: test-go test-gno
+test: test-go test-gno test-eval
 
 # Everything, end to end, on a private local chain: see scripts/e2e-local.sh.
 e2e:
@@ -16,6 +16,11 @@ e2e:
 
 test-go:
 	cd cli && go vet ./... && go test ./...
+
+# The evaluation scripts still run, and the confidence labels match verdicts.tsv.
+test-eval:
+	python3 docs/evaluation/score.py >/dev/null
+	python3 docs/evaluation/confidence.py -check
 
 test-gno:
 	@for d in $(GNO_PKGS); do gno test ./$$d || exit 1; gno lint ./$$d || exit 1; done

@@ -240,13 +240,14 @@ func (s *Server) devAddress() string {
 
 type ruleJSON struct {
 	ID, Category, Severity, Title, Risk, Attacker, Check, Fix, Example string
+	Confidence                                                         report.Confidence // advisory grade from the held-out evaluation
 }
 
 func (s *Server) handleRules(w http.ResponseWriter, _ *http.Request) {
 	var out []ruleJSON
 	for _, id := range rules.IDs() {
 		r := rules.Catalog[id]
-		out = append(out, ruleJSON{r.ID, r.Category, r.Severity, r.Title, r.Risk, r.Attacker, r.Check, r.Fix, r.Example})
+		out = append(out, ruleJSON{r.ID, r.Category, r.Severity, r.Title, r.Risk, r.Attacker, r.Check, r.Fix, r.Example, report.ConfidenceOf(r.ID)})
 	}
 	writeJSON(w, http.StatusOK, out)
 }

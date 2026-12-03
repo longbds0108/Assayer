@@ -2,7 +2,7 @@
 
 The golden tests (`cli/internal/rules/rules_test.go`, `bounds_test.go`) check the rules against code written for them. That proves the rules do what they were written to do; it says nothing about precision on other people's code. This page does, for the security, state and cost rules (AS-S, AS-T, AS-G).
 
-These rules are **advisory**. Measured gas (`assayer bench`, the Gas tab) is Assayer's authoritative output: it is a measurement, not a judgement. The rule findings are a static reading of the code, and this page is how far to trust them.
+These rules are **advisory**. Measured gas (`assayer gas`, the Gas tab of a report) is Assayer's authoritative output: it is a measurement, not a judgement. The rule findings are a static reading of the code, and this page is how far to trust them.
 
 ## Result
 
@@ -35,6 +35,10 @@ Held-out sample E, per rule, true/false:
 Held-out sample D, per rule, engine 0.4 (true/false): T01 10/5, G01 10/21, G02 0/1, G03 1/1, T02 1/2, S03 0/4, S04 0/1, S08 0/1, S09 0/1.
 
 Held-out sample C, per rule, engine 0.3 (true/false): T01 4/0, G01 4/2, G02 1/0, G03 1/0, T02 1/2, S09 1/1, S03 0/1, S04 0/2, T04 0/1.
+
+## How confident to be in each finding
+
+The report, the CLI and the web app label every rule finding as advisory, with a confidence taken from the held-out results above (sample E for engine 0.5). [`evaluation/confidence.py`](evaluation/confidence.py) computes the counts from `verdicts.tsv`; the levels and the table are in [RULES.md](RULES.md#confidence). `make test` fails if the labels no longer match the verdicts.
 
 ## Method
 

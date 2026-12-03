@@ -45,9 +45,11 @@ type Report struct {
 	Scores     score.Scores      `json:"scores"`
 	Deductions []score.Deduction `json:"deductions"`
 	Findings   []rules.Finding   `json:"findings"`
-	Funcs      []gas.Result      `json:"funcs,omitempty"`
-	Gas        *GasInfo          `json:"gas,omitempty"`
-	Notes      []string          `json:"notes,omitempty"`
+	// Confidence grades the rule of every finding (advisory; see confidence.go).
+	Confidence map[string]Confidence `json:"confidence,omitempty"`
+	Funcs      []gas.Result          `json:"funcs,omitempty"`
+	Gas        *GasInfo              `json:"gas,omitempty"`
+	Notes      []string              `json:"notes,omitempty"`
 	// Env pins the tool, engine and gno version; Workload is the bench
 	// config the gas was measured with (machine-specific fields removed).
 	// Both are published with the report so anyone can re-run it.
@@ -167,7 +169,12 @@ func (r *Report) Markdown() string {
 	b.WriteString(r.costMarkdown())
 
 	if len(r.Findings) > 0 {
-		b.WriteString("## Findings\n\n")
+		b.WriteString("## Advisory findings\n\n")
+		b.WriteString("Static rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)).")
+		if len(r.Funcs) > 0 {
+			b.WriteString(" The measured gas above is the authoritative result.")
+		}
+		b.WriteString("\n\n")
 		cur := ""
 		for _, f := range r.Findings {
 			if f.Category != cur {
@@ -179,6 +186,7 @@ func (r *Report) Markdown() string {
 			if f.Verdict != "" {
 				fmt.Fprintf(&b, " · _%s_", f.Verdict)
 			}
+			fmt.Fprintf(&b, " · %s", r.confidence(f.Rule).Label())
 			b.WriteString("\n")
 			fmt.Fprintf(&b, "  %s", f.Message)
 			if f.Note != "" {
@@ -205,6 +213,15 @@ func (r *Report) Markdown() string {
 		fmt.Fprintf(&b, "\n> %s\n", n)
 	}
 	return b.String()
+}
+
+// confidence is the recorded grade of a rule, or the current one for reports
+// written before confidence existed.
+func (r *Report) confidence(rule string) Confidence {
+	if c, ok := r.Confidence[rule]; ok {
+		return c
+	}
+	return ConfidenceOf(rule)
 }
 
 func mdEscape(s string) string { return strings.ReplaceAll(s, "|", "\\|") }
@@ -259,7 +276,8 @@ func (r *Report) SubmitArgs() (scores, funcs, findings, warn string) {
 func (r *Report) costMarkdown() string {
 	var b strings.Builder
 	if len(r.Funcs) > 0 {
-		b.WriteString("## Measured cost\n\n")
+		b.WriteString("## Measured gas (authoritative)\n\n")
+		b.WriteString("Each function was run at growing state sizes with `gno test`. The same gno version, engine and workload give the same gas to the unit.\n\n")
 		if r.Gas != nil {
 			fmt.Fprintf(&b, "Mode **%s**, sizes %v, forecast to n = %s, gas limit %s.\n\n",
 				r.Gas.Mode, r.Gas.Sizes, gas.Group(int64(r.Gas.ProjectTo)), gas.Human(r.Gas.MaxTxGas))

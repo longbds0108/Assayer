@@ -192,11 +192,10 @@ func printReport(r *report.Report, quiet bool) {
 		return
 	}
 	s := r.Scores
-	fmt.Printf("  security %s %d · state %s %d · cost %s %d · quality %s %d\n\n",
+	fmt.Printf("  security %s %d · state %s %d · cost %s %d · quality %s %d\n",
 		score.Mark(s.Security), s.Security, score.Mark(s.State), s.State, score.Mark(s.Cost), s.Cost, score.Mark(s.Quality), s.Quality)
-	printFindings(r.Findings)
 	if len(r.Funcs) > 0 {
-		fmt.Println("\nMeasured cost")
+		fmt.Println("\nMeasured gas (authoritative: run with gno test, identical to the unit on a re-run)")
 		fmt.Printf("  %-14s %-6s %-11s %-14s %-12s %s\n", "function", "kind", "complexity", "gas @ n", "per item", "forecast")
 		for _, f := range r.Funcs {
 			if f.Err != "" {
@@ -219,6 +218,8 @@ func printReport(r *report.Report, quiet bool) {
 			}
 		}
 	}
+	fmt.Println("\nAdvisory findings (static rules; they read the code and can be wrong)")
+	printFindings(r.Findings)
 	for _, n := range r.Notes {
 		fmt.Printf("\n  note: %s\n", n)
 	}
@@ -231,7 +232,7 @@ func printFindings(fs []rules.Finding) {
 	}
 	icon := map[string]string{rules.Critical: "🔴", rules.High: "🟠", rules.Medium: "🟡", rules.Low: "🔵", rules.Info: "⚪"}
 	for _, f := range fs {
-		fmt.Printf("  %s %-7s %-8s %-18s %s\n", icon[f.Severity], f.Rule, f.Severity, f.Loc(), f.Message)
+		fmt.Printf("  %s %-7s %-8s %-8s %-18s %s\n", icon[f.Severity], f.Rule, f.Severity, "["+report.ConfidenceOf(f.Rule).Short()+"]", f.Loc(), f.Message)
 		if f.Code != "" {
 			fmt.Printf("      │ %s\n", f.Code)
 		}
@@ -241,6 +242,7 @@ func printFindings(fs []rules.Finding) {
 			fmt.Printf("      └ %s\n", f.Note)
 		}
 	}
+	fmt.Println("  [high|medium|low|n/a]: confidence, how often the rule was right on a held-out sample of other builders' realms (docs/EVALUATION.md); [fact]: a check of fact")
 }
 
 // ---------------------------------------------------------------- lint

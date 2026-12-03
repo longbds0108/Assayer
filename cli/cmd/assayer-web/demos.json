@@ -12,8 +12,8 @@
   ],
   "readme": false,
   "report": {
-   "tool": "assayer/0.4.0 engine:0c6637f4d889",
-   "generated": "2026-11-30T16:47:56Z",
+   "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+   "generated": "2026-12-03T04:06:48Z",
    "target": "gno.land/r/demo/leakyvault",
    "pkgpath": "gno.land/r/demo/leakyvault",
    "sourceHash": "8242873053d6f715d81a910e0b9a02cfa7f1687a012a18cc1571c9f46e0163a5",
@@ -176,10 +176,61 @@
      "message": "No README.md next to the package."
     }
    ],
+   "confidence": {
+    "AS-Q01": {
+     "level": "fact"
+    },
+    "AS-Q03": {
+     "level": "fact"
+    },
+    "AS-S01": {
+     "level": "unmeasured",
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-S03": {
+     "level": "unmeasured",
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-S04": {
+     "level": "unmeasured",
+     "right": 1,
+     "judged": 2,
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-S05": {
+     "level": "unmeasured",
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-S06": {
+     "level": "unmeasured",
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-S07": {
+     "level": "unmeasured",
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-S08": {
+     "level": "unmeasured",
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-S09": {
+     "level": "low",
+     "judged": 3,
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    }
+   },
    "env": {
-    "assayer": "0.4.0",
-    "engine": "0c6637f4d889",
-    "commit": "eb7befef06b4-dirty"
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "commit": "d28c0e9caf97-dirty"
    }
   }
  },
@@ -196,8 +247,8 @@
   ],
   "readme": false,
   "report": {
-   "tool": "assayer/0.4.0 engine:0c6637f4d889 gno:1.8.0",
-   "generated": "2026-11-30T16:47:56Z",
+   "tool": "assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0",
+   "generated": "2026-12-03T04:06:48Z",
    "target": "gno.land/r/demo/slowboard",
    "pkgpath": "gno.land/r/demo/slowboard",
    "sourceHash": "9d389aa016c37b59a1ca0133cc0dda743d3afc95cd684eb8f3411a8c5cf5d652",
@@ -396,6 +447,60 @@
      "message": "No README.md next to the package."
     }
    ],
+   "confidence": {
+    "AS-G02": {
+     "level": "medium",
+     "right": 4,
+     "judged": 6,
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-G03": {
+     "level": "medium",
+     "right": 4,
+     "judged": 4,
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-G04": {
+     "level": "unmeasured",
+     "judged": 1,
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-Q01": {
+     "level": "fact"
+    },
+    "AS-Q03": {
+     "level": "fact"
+    },
+    "AS-S06": {
+     "level": "unmeasured",
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-T01": {
+     "level": "high",
+     "right": 11,
+     "judged": 12,
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-T02": {
+     "level": "medium",
+     "right": 4,
+     "judged": 4,
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    },
+    "AS-T03": {
+     "level": "unmeasured",
+     "right": 1,
+     "judged": 2,
+     "sample": "E",
+     "engine": "6eba2e0d9474"
+    }
+   },
    "funcs": [
     {
      "name": "AddPost",
@@ -605,10 +710,10 @@
     "storagePrice": 100
    },
    "env": {
-    "assayer": "0.4.0",
-    "engine": "0c6637f4d889",
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
     "gno": "1.8.0",
-    "commit": "eb7befef06b4-dirty"
+    "commit": "d28c0e9caf97-dirty"
    },
    "workload": {
     "sizes": [
@@ -667,8 +772,8 @@
   ],
   "readme": true,
   "report": {
-   "tool": "assayer/0.4.0 engine:0c6637f4d889 gno:1.8.0",
-   "generated": "2026-11-30T16:48:00Z",
+   "tool": "assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0",
+   "generated": "2026-12-03T04:06:52Z",
    "target": "gno.land/r/demo/fastboard",
    "pkgpath": "gno.land/r/demo/fastboard",
    "sourceHash": "c94136895568a89c38c6fbde09ff0b67ba4f5ed2b489b46cfbf573f7ee0b1f8e",
@@ -890,10 +995,10 @@
     "storagePrice": 100
    },
    "env": {
-    "assayer": "0.4.0",
-    "engine": "0c6637f4d889",
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
     "gno": "1.8.0",
-    "commit": "eb7befef06b4-dirty"
+    "commit": "d28c0e9caf97-dirty"
    },
    "workload": {
     "sizes": [

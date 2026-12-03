@@ -92,6 +92,7 @@ func Run(o Options) (*report.Report, error) {
 	rules.Sort(findings)
 	r.Findings = findings
 	r.Scores, r.Deductions = score.Compute(findings, r.Funcs)
+	r.SetConfidence()
 	env := report.CurrentEnv(r.Gas != nil && r.Gas.Mode == "offline")
 	r.Env = &env
 	r.Tool = env.Tool()

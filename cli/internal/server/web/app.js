@@ -304,6 +304,21 @@ const countsText = (c) => SEV.filter((s) => c[s]).map((s) => `${c[s]} ${s}`).joi
 
 // ---------------------------------------------------------------- findings
 
+// Rule findings are advisory; their confidence comes from the held-out
+// evaluation (docs/EVALUATION.md). Measured gas needs no grade.
+function confOf(id) { return (S.rules[id] || {}).Confidence || { level: "unmeasured" }; }
+function confText(c) {
+  if (c.level === "fact") return "Check of fact";
+  if (c.level === "unmeasured") return "Advisory · confidence not measured";
+  return `Advisory · ${c.level} confidence`;
+}
+function confTitle(c) {
+  if (c.level === "fact") return "A quality check: true or false by inspection, not a judgement.";
+  const seen = c.judged ? `${c.right} of ${c.judged} findings of this rule were right on held-out sample ${c.sample}` : "This rule had no findings on the held-out sample";
+  return `${seen}. Static rules read the code and can be wrong; measured gas is the authoritative result.`;
+}
+function confChip(id) { const c = confOf(id); return `<span class="conf ${esc(c.level)}" title="${esc(confTitle(c))}">${confText(c)}</span>`; }
+
 function explainHTML(id) {
   const r = S.rules[id];
   if (!r) return "";
@@ -330,7 +345,7 @@ function entry(f, files, withSource) {
   const proof = f.verdict ? `<div class="proof ${f.verdict.startsWith("confirmed") ? "ok" : "fp"}">${f.verdict.startsWith("confirmed")
     ? "Confirmed by measurement:" : "Measurement disagrees:"} ${esc(f.verdict.replace(/^(confirmed|possible false positive):\s*(measured\s*)?/, ""))}</div>` : "";
   return `<li class="entry" data-sev="${esc(f.severity)}" data-cat="${esc(f.category)}">${sevMark(f.severity)}<div>
-    <div class="top-line"><span class="title">${esc(r.Title || f.rule)}</span><span class="rid">${esc(f.rule)}</span>
+    <div class="top-line"><span class="title">${esc(r.Title || f.rule)}</span><span class="rid">${esc(f.rule)}</span>${confChip(f.rule)}
       ${pkgLevel ? "" : `<span class="loc">${esc(f.file)}:${f.line}</span>`}</div>
     ${f.message ? `<p class="what">${esc(f.message)}${f.note ? ` (${esc(f.note)})` : ""}</p>` : ""}
     ${!pkgLevel && f.code ? `<div class="line1"><b>${f.line}</b>${esc(f.code)}</div>` : ""}
@@ -696,7 +711,7 @@ function reportHeader(r, { facts, actions, animate, sub, deployed, kicker }) {
     ${actions ? `<div class="actions">${actions}</div>` : ""}</div></div>`;
 }
 
-function renderReport(tab = "findings") {
+function renderReport(tab) {
   const cur = S.current;
   if (!cur) {
     view.innerHTML = `<div class="page">${pageHero("REPORT", "No report<br>yet", "Run an audit and its stamped result shows up here: scores, findings on their lines, and the measured gas.")}
@@ -704,6 +719,7 @@ function renderReport(tab = "findings") {
     return;
   }
   const r = cur.report;
+  tab ||= (r.funcs || []).some((f) => !f.error) ? "gas" : "findings"; // measured gas is the primary result
   const gasFailed = (r.notes || []).find((n) => n.startsWith("gas measurement failed"));
   const forecasts = (r.funcs || []).filter((f) => !f.error && f.breaksAtN > 0).sort((a, b) => a.breaksAtN - b.breaksAtN);
   const facts = [
@@ -727,7 +743,7 @@ function renderReport(tab = "findings") {
         It is ${esc(cls(f.class))}: ${human(f.gasPerItem)} more gas for each item, against a limit of ${human(f.maxTxGas)}.
         ${f.breaksAtN <= f.projectTo ? `<b>That is within the ${group(f.projectTo)} items you plan for.</b>` : `<span class="small">Beyond the ${group(f.projectTo)} items you plan for.</span>`}</div></div>`).join("")}</div></div></div>` : ""}
     <div class="tabs" role="tablist" aria-label="Report sections">
-      ${[["findings", "Findings", r.findings?.length ?? 0], ["gas", "Gas", (r.funcs || []).length || ""], ["source", "Source", ""], ["score", "How it is scored", ""], ["repro", "Reproduce", ""], ["review", "AI review", ""]]
+      ${[["gas", "Measured gas", (r.funcs || []).length || ""], ["findings", "Advisory findings", r.findings?.length ?? 0], ["source", "Source", ""], ["score", "How it is scored", ""], ["repro", "Reproduce", ""], ["review", "AI review", ""]]
         .map(([k, l, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${l}${n !== "" ? `<span class="c">${n}</span>` : ""}</button>`).join("")}
     </div><div class="panel" id="tabBody" role="tabpanel"></div></div>`;
   (renderReport.seen ||= new Set()).add(cur.id);
@@ -745,7 +761,10 @@ function tabFindings(body, cur, filter = "") {
   const all = sortFindings(cur.report.findings ?? []);
   const c = counts(all);
   const fs = all.filter((f) => !filter || f.severity === filter || f.category === filter);
-  body.innerHTML = `<div class="filters" role="group" aria-label="Filter findings">
+  const measured = (cur.report.funcs || []).some((f) => !f.error);
+  body.innerHTML = `<p class="advisory-note">These findings are <b>advisory</b>. Static rules read the code and can be wrong, so each one shows how often its rule was right on held-out realms by other builders (<a href="#/docs/accuracy">how accurate it is</a>).
+      ${measured ? "The measured gas is the authoritative result." : "Measure gas for the authoritative result."}</p>
+    <div class="filters" role="group" aria-label="Filter findings">
       <button aria-pressed="${!filter}" data-f="">All ${all.length}</button>
       ${SEV.filter((s) => c[s]).map((s) => `<button aria-pressed="${filter === s}" data-f="${s}">${s[0].toUpperCase() + s.slice(1)} ${c[s]}</button>`).join("")}
       ${CATS.filter((k) => all.some((f) => f.category === k)).map((k) => `<button aria-pressed="${filter === k}" data-f="${k}">${CAT[k][0]}</button>`).join("")}</div>
@@ -764,7 +783,9 @@ function tabGas(body, cur) {
     return;
   }
   const g = cur.report.gas || {};
-  body.innerHTML = `<div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Kind</th><th>Grows as</th>
+  body.innerHTML = `<div class="sheet"><div class="sheet-in"><div class="card-head flat"><h3>Measured gas</h3><span class="sp-label accent">AUTHORITATIVE · MEASURED, NOT INFERRED</span></div>
+    <p class="small" style="margin:6px 0 0">Each function ran at growing state sizes with <code>gno test</code>. A re-run with the same gno version, engine and workload gives the same gas to the unit.</p></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Kind</th><th>Grows as</th>
     <th class="num">Gas at ${Math.max(...(g.sizes || [0]))} items</th><th class="num">Per extra item</th><th class="num">Storage per call</th><th class="num">Fee</th><th class="num">Stops fitting after</th></tr></thead><tbody>
     ${fns.map((f) => f.error ? `<tr><td class="code-font">${esc(f.name)}</td><td>${f.crossing ? "transaction" : "query"}</td><td colspan="6" class="small">Not measured: ${esc(f.error)}</td></tr>`
       : `<tr><td class="code-font">${esc(f.name)}</td><td>${f.crossing ? "transaction" : "query"}</td><td><span class="cls ${clsTone(f.class)}">${esc(cls(f.class))}</span></td>
@@ -1017,11 +1038,11 @@ async function renderBoardReport(id) {
     ${reportHeader(rep, { facts, deployed: files.length > 0, animate: true, kicker: `BOARD REPORT ${b.id} · ${esc(shortName(b.pkgpath)).toUpperCase()} · VERSION ${b.version}`, sub: `<a href="#/board">Board</a> / report ${b.id}`,
       actions: `<a class="btn line" href="#/board/pkg/${esc(b.pkgpath)}">All versions</a><button class="btn quiet" id="toDiff">Compare</button>
         ${S.net.gnoweb ? `<a class="btn quiet" href="${esc(gnowebLink(`:report/${b.id}`))}" target="_blank" rel="noopener">View on gnoweb</a>` : ""}` })}
-    ${b.funcs.length ? `${sectionHead("Measured cost", "GAS AT THE LARGEST SIZE")}<div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Grows as</th>
+    ${b.funcs.length ? `${sectionHead("Measured gas", "AUTHORITATIVE · GAS AT THE LARGEST SIZE")}<div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Grows as</th>
       <th class="num">Gas at n</th><th class="num">Per extra item</th><th class="num">Storage per call</th></tr></thead><tbody>
       ${b.funcs.map((f) => `<tr><td class="code-font">${esc(f.name)}</td><td><span class="cls ${clsTone(f.class)}">${esc(cls(f.class))}</span></td>
       <td class="num">${human(f.gasAtMaxN)} at ${f.maxN}</td><td class="num">${human(f.gasPerItem)}</td><td class="num">${group(f.storageBytes)} B</td></tr>`).join("")}</tbody></table></div></div>` : ""}
-    ${sectionHead("Findings", `${rep.findings.length} ON THE BOARD`)}
+    ${sectionHead("Advisory findings", `${rep.findings.length} ON THE BOARD`, "Static rules read the code and can be wrong; each finding shows its rule's confidence from the held-out evaluation.")}
     ${rep.findings.length ? `<div class="sheet"><ul class="ledger">${sortFindings(rep.findings).map((f) => entry(f, files, false)).join("")}</ul></div>` : `<div class="sheet empty"><p>No findings.</p></div>`}
     ${sectionHead("Reproduce", "RE-RUN IT YOURSELF", "Same source, same engine, same workload: the result must match byte for byte.")}
     <div class="sheet"><div class="sheet-in">
@@ -1206,6 +1227,7 @@ function renderRules(sel) {
       if (!rs.length) return "";
       return `${sectionHead(CAT[cat][0], `${rs.length} RULE${rs.length === 1 ? "" : "S"}`)}<div class="sheet"><ul class="rule-list">${rs.map((r) => `<li><details ${sel === r.ID ? "open" : ""} id="rule-${r.ID}">
         <summary>${sevMark(r.Severity)}<span class="rid">${r.ID}</span><span class="t">${esc(r.Title)}</span><span class="small sevname">${esc(r.Severity)}</span></summary>
+        <p class="conf-line">${confChip(r.ID)} <span class="small">${esc(confTitle(confOf(r.ID)))}</span></p>
         <div class="body">${explainHTML(r.ID)}</div></details></li>`).join("")}</ul></div>`;
     }).join("") || `<div class="sheet empty" style="margin-top:20px"><p>No rule matches “${esc(q)}”.</p></div>`;
   };
