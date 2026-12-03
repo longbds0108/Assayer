@@ -1,224 +1,306 @@
 # realm	rule	location	verdict	reason
 # Sample A: development set for engine 0.3 (the 2026-11-28 evaluation)
-whisper	AS-T01	whisper.gno:84	true	identityOrder grows by one per user; measured RegisterIdentity O(n)
-whisper	AS-T01	whisper.gno:86	true	messages grows by one per message; measured SendMessage O(n)
-whisper	AS-T01	whisper.gno:87	true	escrows: same pattern as messages
-whisper	AS-T02	whisper.gno:171	false	pw.ValidateKeyHex fixes the keys at 64 chars
-whisper	AS-T02	whisper.gno:360	false	fields validated to fixed sizes; the recipient is resolved to a stored identity
-whisper	AS-T02	whisper.gno:453	false	same validators; ciphertext capped at 16 KiB
-whisper	AS-G01	render.gno:61	true	measured: 151M gas at 400 identities
-gnometavern	AS-T01	gnometavern.gno:34	true	joinOrder grows by one address per player
-gnometavern	AS-T01	gnometavern.gno:35	false	wall is trimmed to MaxWallNotes = 30
-gnometavern	AS-T01	gnometavern.gno:33	true	gnomes map: one entry per player, re-saved whole
-gnometavern	AS-T02	gnometavern.gno:83	false	validName allows 3 to 16 chars
-gnometavern	AS-G01	gnometavern.gno:91	true	the name-uniqueness check reads every gnome
-gnometavern	AS-G01	render.gno:49	true	the leaderboard walks every player
-gnometavern	AS-G01	render.gno:186	false	at most 30 notes
-gnometavern	AS-G01	render.gno:203	true	walks every player to find one rank
-questboard	AS-S03	questboard.gno:256	false	amount is the stored quest reward added to escrowed when posted
-questboard	AS-S01	questboard.gno:295	false	permissionless expiry by design; refunds go to stored contributors
-questboard	AS-G01	render.gno:55	false	stops after maxHomeRows
-questboard	AS-G03	render.gno:80	false	line is a new local each iteration
-questboard	AS-G03	render.gno:152	false	state is a new local each iteration
-lamplighter/registry/v1	AS-G01	registry.gno:93	false	fixed-size array, runs once in init
-lamplighter/registry/v1	AS-G01	registry.gno:258	true	walks every job
-lamplighter/registry/v1	AS-G03	registry.gno:262	true	DueJobs builds its answer with += over every job
-lamplighter/registry/v1	AS-G01	render.gno:44	true	lists every job on the home page
-lamplighter/registry/v1	AS-G03	render.gno:149	false	four fixed units
-cutpurse/v5	AS-S01	resolve.gno:235	false	permissionless settlement guarded by phase; pays the seats stored in the job
-cutpurse/v5	AS-T02	actions.gno:9	false	cleanName truncates to MaxNameRunes
-cutpurse/v5	AS-T01	state.gno:101	true	up to ~540 entries re-saved on every write
-cutpurse/v5	AS-T01	state.gno:104	true	one entry per seated player, re-saved whole
-cutpurse/v5	AS-G01	util.gno:226	true	nested: up to 500 passes over the map per settle
-cutpurse/v5	AS-G03	render_job.gno:250	false	fresh local per seat
-cutpurse/v5	AS-G03	ui.gno:161	false	a handful of card bodies, fixed at every call site
-cutpurse/v5	AS-G03	ui.gno:269	false	segment count is a constant at every call site
+g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper	AS-T01	whisper.gno:84	true	identityOrder grows by one per user; measured RegisterIdentity O(n)
+g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper	AS-T01	whisper.gno:86	true	messages grows by one per message; measured SendMessage O(n)
+g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper	AS-T01	whisper.gno:87	true	escrows: same pattern as messages
+g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper	AS-T02	whisper.gno:171	false	pw.ValidateKeyHex fixes the keys at 64 chars
+g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper	AS-T02	whisper.gno:360	false	fields validated to fixed sizes; the recipient is resolved to a stored identity
+g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper	AS-T02	whisper.gno:453	false	same validators; ciphertext capped at 16 KiB
+g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper	AS-G01	render.gno:61	true	measured: 151M gas at 400 identities
+g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern	AS-T01	gnometavern.gno:34	true	joinOrder grows by one address per player
+g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern	AS-T01	gnometavern.gno:35	false	wall is trimmed to MaxWallNotes = 30
+g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern	AS-T01	gnometavern.gno:33	true	gnomes map: one entry per player, re-saved whole
+g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern	AS-T02	gnometavern.gno:83	false	validName allows 3 to 16 chars
+g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern	AS-G01	gnometavern.gno:91	true	the name-uniqueness check reads every gnome
+g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern	AS-G01	render.gno:49	true	the leaderboard walks every player
+g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern	AS-G01	render.gno:186	false	at most 30 notes
+g17dvvky49vjqj6a4cjhwcvzctteqjm9stee000h/gnometavern	AS-G01	render.gno:203	true	walks every player to find one rank
+g1rwxskhs8tm98yxcj5tuehwplwnqzacuqsqgrtq/questboard	AS-S03	questboard.gno:256	false	amount is the stored quest reward added to escrowed when posted
+g1rwxskhs8tm98yxcj5tuehwplwnqzacuqsqgrtq/questboard	AS-S01	questboard.gno:295	false	permissionless expiry by design; refunds go to stored contributors
+g1rwxskhs8tm98yxcj5tuehwplwnqzacuqsqgrtq/questboard	AS-G01	render.gno:55	false	stops after maxHomeRows
+g1rwxskhs8tm98yxcj5tuehwplwnqzacuqsqgrtq/questboard	AS-G03	render.gno:80	false	line is a new local each iteration
+g1rwxskhs8tm98yxcj5tuehwplwnqzacuqsqgrtq/questboard	AS-G03	render.gno:152	false	state is a new local each iteration
+g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v1	AS-G01	registry.gno:93	false	fixed-size array, runs once in init
+g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v1	AS-G01	registry.gno:258	true	walks every job
+g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v1	AS-G03	registry.gno:262	true	DueJobs builds its answer with += over every job
+g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v1	AS-G01	render.gno:44	true	lists every job on the home page
+g1zjumaghw5cgzhyj46eygvd452p6the6n56dppx/lamplighter/registry/v1	AS-G03	render.gno:149	false	four fixed units
+g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5	AS-S01	resolve.gno:235	false	permissionless settlement guarded by phase; pays the seats stored in the job
+g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5	AS-T02	actions.gno:9	false	cleanName truncates to MaxNameRunes
+g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5	AS-T01	state.gno:101	true	up to ~540 entries re-saved on every write
+g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5	AS-T01	state.gno:104	true	one entry per seated player, re-saved whole
+g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5	AS-G01	util.gno:226	true	nested: up to 500 passes over the map per settle
+g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5	AS-G03	render_job.gno:250	false	fresh local per seat
+g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5	AS-G03	ui.gno:161	false	a handful of card bodies, fixed at every call site
+g1e4jarvm80rz800tmw8nvx43j2fq2z9atkya5na/cutpurse/v5	AS-G03	ui.gno:269	false	segment count is a constant at every call site
 # Sample B: second development set (read after the first changes, used for more)
-arena3	AS-S08	battle.gno:507	false	nil check just before the assertion
-arena3	AS-S08	pvp.gno:416	false	nil check just before the assertion
-arena3	AS-T03	queue.gno:63	false	the queue never holds more than one player (a join matches anyone waiting)
-arena3	AS-G01	arena.gno:360	true	GetCards walks every card instance to filter one owner
-arena3	AS-G01	arena.gno:373	true	walks every player, then insertion-sorts them
-arena3	AS-G02	arena.gno:437	true	Render("cards") walks every card instance
-arena3	AS-G02	arena.gno:452	true	Render("deck") walks every player
-arena3	AS-G02	arena.gno:470	true	Render("battle") walks every battle
-arena3	AS-G02	arena.gno:484	true	Render("lock") walks every player
-arena3	AS-G01	pvp.gno:112	true	createChallenge walks every challenge ever made, in a transaction
-arena3	AS-G01	pvp.gno:391	true	walks every challenge to filter one address
-arena3	AS-G01	queue.gno:36	false	queue holds at most one player
-arena3	AS-G01	queue.gno:87	true	hasActivePvPBattle walks every battle, in a transaction
-arena3	AS-G01	queue.gno:100	false	queue holds at most one player
-arena3	AS-G01	queue.gno:123	false	queue holds at most one player
-arena3	AS-G01	queue.gno:61	false	queue holds at most one player
-arena3	AS-G01	queue.gno:108	false	queue holds at most one player
-arena3	AS-G03	arena.gno:404	true	out += over a user's cards (and the shop/leaderboard loops, which are bounded)
-arena3	AS-G03	arena.gno:411	true	out += in Iterate callbacks over every instance, player and battle
-arena3	AS-G03	pvp.gno:446	true	out += over every challenge of a user
-arena3	AS-G03	queue.gno:124	false	queue holds at most one player
-v2/vault	AS-S08	vault.gno:133	false	nil check before the assertion
-v2/vault	AS-S08	vault.gno:156	false	nil check before the assertion
-v2/vault	AS-S08	vault.gno:188	false	nil check before the assertion
-v2/vault	AS-S08	vault.gno:209	false	nil check before the assertion
-v2/vault	AS-S08	vault.gno:227	false	nil check before the assertion
-v2/vault	AS-S08	vault.gno:294	false	the same condition checks nil first
-v2/vault	AS-S08	vault.gno:300	false	nil check before the assertion
-v2/vault	AS-S08	vault.gno:302	false	Iterate callback value, never missing
-v2/vault	AS-S08	vault.gno:317	false	the same condition checks nil first
-v2/vault	AS-S08	vault.gno:321	false	nil check before the assertion
-v2/vault	AS-S08	vault.gno:323	false	Iterate callback value, never missing
-v2/vault	AS-S08	vault.gno:344	false	inside if records.Has(hash)
-v2/vault	AS-T02	vault.gno:84	true	docName and recipient are stored with no length check
-ironcrypt	AS-T02	game.gno:58	false	name is length-checked; className must be one of the known classes
-ironcrypt	AS-G01	render.gno:196	false	catalogItemIDs is a [8]string literal
-ironcrypt	AS-G01	render.gno:218	false	catalogRelicIDs is a [2]string literal
-ironcrypt	AS-G03	combat.gno:32	false	loop breaks at a maximum length
-ironcrypt	AS-G03	inventory.gno:268	false	four slots and a small backpack
-ironcrypt	AS-G03	render.gno:13	false	escapes short names and ids
-ironcrypt	AS-G03	render.gno:120	false	MaxLevels iterations
-ironcrypt	AS-G03	render.gno:131	false	LastEvents is trimmed to MaxEvents = 10
-ironcrypt	AS-G03	render.gno:202	false	fixed-size catalogs
-ironcrypt	AS-G03	render.gno:291	false	four slots, MaxLevels, at most 10 events
-latent/signal	AS-T01	signal.gno:58	true	groups map, one entry per group, re-saved whole
-latent/signal	AS-T01	signal.gno:59	true	groupOrder grows by one per group
-latent/signal	AS-T01	signal.gno:60	true	polls map, one entry per poll
-latent/signal	AS-T01	signal.gno:61	true	pollOrder grows by one per poll
-latent/signal	AS-T02	signal.gno:79	true	group name only checked for emptiness
-latent/signal	AS-T02	signal.gno:144	true	poll title only checked for emptiness
-latent/signal	AS-G02	signal.gno:301	true	Render walks every group
-latent/signal	AS-G02	signal.gno:318	true	Render walks every poll and its options
-sandiwara/v2	AS-S08	exp.gno:114	false	nil check before the assertion
-sandiwara/v2	AS-T01	sandiwara.gno:361	true	games only grows
-sandiwara/v2	AS-T02	sandiwara.gno:378	true	title stored with no length check
-sandiwara/v2	AS-G01	exp.gno:147	true	walks the whole EXP ledger to rank and count
-sandiwara/v2	AS-G01	render_pages.gno:36	true	lobby lists every game
-sandiwara/v2	AS-G01	render_pages.gno:44	true	lobby lists every game again
-sandiwara/v2	AS-G01	perks.gno:111	false	three fixed card-back styles
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-S08	battle.gno:507	false	nil check just before the assertion
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-S08	pvp.gno:416	false	nil check just before the assertion
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-T03	queue.gno:63	false	the queue never holds more than one player (a join matches anyone waiting)
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G01	arena.gno:360	true	GetCards walks every card instance to filter one owner
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G01	arena.gno:373	true	walks every player, then insertion-sorts them
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G02	arena.gno:437	true	Render("cards") walks every card instance
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G02	arena.gno:452	true	Render("deck") walks every player
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G02	arena.gno:470	true	Render("battle") walks every battle
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G02	arena.gno:484	true	Render("lock") walks every player
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G01	pvp.gno:112	true	createChallenge walks every challenge ever made, in a transaction
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G01	pvp.gno:391	true	walks every challenge to filter one address
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G01	queue.gno:36	false	queue holds at most one player
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G01	queue.gno:87	true	hasActivePvPBattle walks every battle, in a transaction
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G01	queue.gno:100	false	queue holds at most one player
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G01	queue.gno:123	false	queue holds at most one player
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G01	queue.gno:61	false	queue holds at most one player
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G01	queue.gno:108	false	queue holds at most one player
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G03	arena.gno:404	true	out += over a user's cards (and the shop/leaderboard loops, which are bounded)
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G03	arena.gno:411	true	out += in Iterate callbacks over every instance, player and battle
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G03	pvp.gno:446	true	out += over every challenge of a user
+g16hucg22xp3nvd95sr7qawwfs5hujwpelcx033j/arena3	AS-G03	queue.gno:124	false	queue holds at most one player
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:133	false	nil check before the assertion
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:156	false	nil check before the assertion
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:188	false	nil check before the assertion
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:209	false	nil check before the assertion
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:227	false	nil check before the assertion
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:294	false	the same condition checks nil first
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:300	false	nil check before the assertion
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:302	false	Iterate callback value, never missing
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:317	false	the same condition checks nil first
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:321	false	nil check before the assertion
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:323	false	Iterate callback value, never missing
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-S08	vault.gno:344	false	inside if records.Has(hash)
+g12uesl2nr27jh8q63x06lrpwarrndwsngm2u3d6/v2/vault	AS-T02	vault.gno:84	true	docName and recipient are stored with no length check
+g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	AS-T02	game.gno:58	false	name is length-checked; className must be one of the known classes
+g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	AS-G01	render.gno:196	false	catalogItemIDs is a [8]string literal
+g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	AS-G01	render.gno:218	false	catalogRelicIDs is a [2]string literal
+g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	AS-G03	combat.gno:32	false	loop breaks at a maximum length
+g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	AS-G03	inventory.gno:268	false	four slots and a small backpack
+g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	AS-G03	render.gno:13	false	escapes short names and ids
+g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	AS-G03	render.gno:120	false	MaxLevels iterations
+g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	AS-G03	render.gno:131	false	LastEvents is trimmed to MaxEvents = 10
+g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	AS-G03	render.gno:202	false	fixed-size catalogs
+g1sc97z6ha2wspe9zmlag4thcxjvatnxe5c57x2w/ironcrypt	AS-G03	render.gno:291	false	four slots, MaxLevels, at most 10 events
+g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal	AS-T01	signal.gno:58	true	groups map, one entry per group, re-saved whole
+g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal	AS-T01	signal.gno:59	true	groupOrder grows by one per group
+g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal	AS-T01	signal.gno:60	true	polls map, one entry per poll
+g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal	AS-T01	signal.gno:61	true	pollOrder grows by one per poll
+g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal	AS-T02	signal.gno:79	true	group name only checked for emptiness
+g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal	AS-T02	signal.gno:144	true	poll title only checked for emptiness
+g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal	AS-G02	signal.gno:301	true	Render walks every group
+g1m70cfdara82m4thk20n5gwmdf7rea6j0902ehg/latent/signal	AS-G02	signal.gno:318	true	Render walks every poll and its options
+g1xf93j69vmuav53rlshfd249yyehq9jedrkwteq/sandiwara/v2	AS-S08	exp.gno:114	false	nil check before the assertion
+g1xf93j69vmuav53rlshfd249yyehq9jedrkwteq/sandiwara/v2	AS-T01	sandiwara.gno:361	true	games only grows
+g1xf93j69vmuav53rlshfd249yyehq9jedrkwteq/sandiwara/v2	AS-T02	sandiwara.gno:378	true	title stored with no length check
+g1xf93j69vmuav53rlshfd249yyehq9jedrkwteq/sandiwara/v2	AS-G01	exp.gno:147	true	walks the whole EXP ledger to rank and count
+g1xf93j69vmuav53rlshfd249yyehq9jedrkwteq/sandiwara/v2	AS-G01	render_pages.gno:36	true	lobby lists every game
+g1xf93j69vmuav53rlshfd249yyehq9jedrkwteq/sandiwara/v2	AS-G01	render_pages.gno:44	true	lobby lists every game again
+g1xf93j69vmuav53rlshfd249yyehq9jedrkwteq/sandiwara/v2	AS-G01	perks.gno:111	false	three fixed card-back styles
 # Sample C: held out; engine 0.3 frozen at commit 32c3edf before these were read
-hungryminds/v5	AS-S03	jobs.gno:177	false	toOwner is computed from the stored job price
-hungryminds/v5	AS-S01	jobs.gno:194	false	refund after the deadline, to the buyer stored in the job
-hungryminds/v5	AS-S08	life.gno:150	false	nil check in the same condition
-hungryminds/v5	AS-S08	life.gno:154	false	nil check above
-hungryminds/v5	AS-S08	life.gno:159	false	inside if v != nil
-hungryminds/v5	AS-S09	jobs.gno:231	true	admin-only, but a malformed responder address would strand its credits
-hungryminds/v5	AS-G01	jobs.gno:320	true	stops after 50 open jobs but walks every closed one to find them
-hungryminds/v5	AS-G01	render.gno:59	false	stops after perPage gnomes (return n >= perPage)
-bellringer	AS-T01	bellringer.gno:26	true	bells map grows by one per bell
-bellringer	AS-T01	bellringer.gno:27	true	bellOrder grows by one per bell
-bellringer	AS-T02	bellringer.gno:119	false	bellID must already be a key of bells
-bellringer	AS-G02	bellringer.gno:242	true	Render lists every bell ever scheduled
-bellringer	AS-G01	bellringer.gno:213	true	stops after limit due bells but walks every other bell
-bellringer	AS-G03	bellringer.gno:248	true	out += for every bell in Render
-cov_token	AS-S04	cov_token.gno:110	false	an airdrop claim checked by a Merkle proof, not a deposit
-cov_token	AS-S08	cov_token.gno:176	false	nil check in the same condition
-cov_token	AS-S09	cov_token.gno:73	false	GovDAO-only; an invalid attestor entry is inert
-cov_token	AS-T02	cov_token.gno:170	false	only approved attestors can call; the hash is checked for reuse
-cov_token	AS-T04	cov_token.gno:110	false	each element is checked to 32 bytes and nothing is stored; the caller pays
-agentpermit	AS-S04	permit.gno:183	false	Spend debits a stored balance; nothing is deposited
-agentpermit	AS-S03	permit.gno:204	false	checkSpend compares amount with the balance first
-agentpermit	AS-T02	permit.gno:115	true	recipients and scopes lists are stored with no length limit
-agentpermit	AS-T02	permit.gno:183	false	id must name an existing permit
-agentpermit	AS-G01	render.gno:36	true	counts active permits by walking all of them
-agentpermit	AS-G01	render.gno:46	false	stops after 20 permits
-tavernbrawl	AS-T01	tavernbrawl.gno:112	true	fighters map, one entry per player
-tavernbrawl	AS-T01	tavernbrawl.gno:113	true	takenNames map, one entry per player
-tavernbrawl	AS-T02	tavernbrawl.gno:122	false	cleanName bounds the name
-tavernbrawl	AS-G01	render.gno:55	false	bosses is a constant list
-tavernbrawl	AS-G01	render.gno:123	false	logs is trimmed to MaxLogs = 30
-tavernbrawl	AS-G01	render.gno:167	false	bosses is a constant list
-tavernbrawl	AS-G01	render.gno:251	false	logs is trimmed to MaxLogs = 30
-tavernbrawl	AS-G01	render.gno:315	true	ladder walks and insertion-sorts every fighter
+g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5	AS-S03	jobs.gno:177	false	toOwner is computed from the stored job price
+g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5	AS-S01	jobs.gno:194	false	refund after the deadline, to the buyer stored in the job
+g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5	AS-S08	life.gno:150	false	nil check in the same condition
+g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5	AS-S08	life.gno:154	false	nil check above
+g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5	AS-S08	life.gno:159	false	inside if v != nil
+g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5	AS-S09	jobs.gno:231	true	admin-only, but a malformed responder address would strand its credits
+g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5	AS-G01	jobs.gno:320	true	stops after 50 open jobs but walks every closed one to find them
+g1zk3x6hfrdcscf2nzkgymjvcqna0vq5k4m48tj2/hungryminds/v5	AS-G01	render.gno:59	false	stops after perPage gnomes (return n >= perPage)
+g1lvrf0372249rx0tp6wcx4pcekhe2pqxsry8g7e/bellringer	AS-T01	bellringer.gno:26	true	bells map grows by one per bell
+g1lvrf0372249rx0tp6wcx4pcekhe2pqxsry8g7e/bellringer	AS-T01	bellringer.gno:27	true	bellOrder grows by one per bell
+g1lvrf0372249rx0tp6wcx4pcekhe2pqxsry8g7e/bellringer	AS-T02	bellringer.gno:119	false	bellID must already be a key of bells
+g1lvrf0372249rx0tp6wcx4pcekhe2pqxsry8g7e/bellringer	AS-G02	bellringer.gno:242	true	Render lists every bell ever scheduled
+g1lvrf0372249rx0tp6wcx4pcekhe2pqxsry8g7e/bellringer	AS-G01	bellringer.gno:213	true	stops after limit due bells but walks every other bell
+g1lvrf0372249rx0tp6wcx4pcekhe2pqxsry8g7e/bellringer	AS-G03	bellringer.gno:248	true	out += for every bell in Render
+g1stjpk272rj9nfsca8q7yzeesp7nfv0ysz08mne/cov_token	AS-S04	cov_token.gno:110	false	an airdrop claim checked by a Merkle proof, not a deposit
+g1stjpk272rj9nfsca8q7yzeesp7nfv0ysz08mne/cov_token	AS-S08	cov_token.gno:176	false	nil check in the same condition
+g1stjpk272rj9nfsca8q7yzeesp7nfv0ysz08mne/cov_token	AS-S09	cov_token.gno:73	false	GovDAO-only; an invalid attestor entry is inert
+g1stjpk272rj9nfsca8q7yzeesp7nfv0ysz08mne/cov_token	AS-T02	cov_token.gno:170	false	only approved attestors can call; the hash is checked for reuse
+g1stjpk272rj9nfsca8q7yzeesp7nfv0ysz08mne/cov_token	AS-T04	cov_token.gno:110	false	each element is checked to 32 bytes and nothing is stored; the caller pays
+g1uff0jjx9ce4rn5csckda3qqrzeuy4dafjryezc/agentpermit	AS-S04	permit.gno:183	false	Spend debits a stored balance; nothing is deposited
+g1uff0jjx9ce4rn5csckda3qqrzeuy4dafjryezc/agentpermit	AS-S03	permit.gno:204	false	checkSpend compares amount with the balance first
+g1uff0jjx9ce4rn5csckda3qqrzeuy4dafjryezc/agentpermit	AS-T02	permit.gno:115	true	recipients and scopes lists are stored with no length limit
+g1uff0jjx9ce4rn5csckda3qqrzeuy4dafjryezc/agentpermit	AS-T02	permit.gno:183	false	id must name an existing permit
+g1uff0jjx9ce4rn5csckda3qqrzeuy4dafjryezc/agentpermit	AS-G01	render.gno:36	true	counts active permits by walking all of them
+g1uff0jjx9ce4rn5csckda3qqrzeuy4dafjryezc/agentpermit	AS-G01	render.gno:46	false	stops after 20 permits
+g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl	AS-T01	tavernbrawl.gno:112	true	fighters map, one entry per player
+g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl	AS-T01	tavernbrawl.gno:113	true	takenNames map, one entry per player
+g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl	AS-T02	tavernbrawl.gno:122	false	cleanName bounds the name
+g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl	AS-G01	render.gno:55	false	bosses is a constant list
+g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl	AS-G01	render.gno:123	false	logs is trimmed to MaxLogs = 30
+g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl	AS-G01	render.gno:167	false	bosses is a constant list
+g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl	AS-G01	render.gno:251	false	logs is trimmed to MaxLogs = 30
+g1wa3thxvqs78rpvpz9q22gr5u75zuagzacv3yev/tavernbrawl	AS-G01	render.gno:315	true	ladder walks and insertion-sorts every fighter
 # Sample D: held out; engine 0.4 frozen at commit eb7befe before it was chosen and read
-ale_lend	AS-S03	ale_lend.gno:386	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
-ale_lend	AS-S03	ale_lend.gno:387	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
-ale_lend	AS-S03	ale_lend.gno:388	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
-ale_lend	AS-S03	ale_lend.gno:389	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
-ale_lend	AS-S04	ale_lend.gno:275	false	the collateral is pulled with the GRC20 TransferFrom
-ale_lend	AS-S04	ale_lend.gno:315	false	Borrow pays out; nothing is deposited
-ale_lend	AS-T01	ale_lend.gno:91	true	one entry per user, re-saved whole on every write
-ale_lend	AS-T01	ale_lend.gno:92	true	one entry per user, re-saved whole on every write
-ale_lend	AS-T01	ale_lend.gno:93	true	one entry per user, re-saved whole on every write
-charterbook/fund	AS-G01	lists.gno:16	false	listCodes is a constant list
-charterbook/fund	AS-G01	nav.gno:145	false	cur0.marks: one mark per instrument, at most 10
-charterbook/fund	AS-G01	notes.gno:277	false	reverse walk stops at the first record before the date: one year of periods
-charterbook/fund	AS-G01	render.gno:118	false	at most 10 instruments
-charterbook/fund	AS-G01	render.gno:193	false	at most 10 instruments
-charterbook/fund	AS-G01	render.gno:198	false	at most 10 providers
-charterbook/fund	AS-G01	render.gno:207	false	memorandum is a constant list
-charterbook/fund	AS-G01	render.gno:226	false	cur0.marks: at most 10
-charterbook/fund	AS-G01	render.gno:250	false	activeSubs refuses past MaxOpenSubscriptions = 200 (dealing.gno:286). Corrected on 2026-12-03: first judged true
-charterbook/fund	AS-G01	render.gno:260	false	openReds refuses past MaxOpenRequests = 200 (dealing.gno:361). Corrected on 2026-12-03: first judged true
-charterbook/fund	AS-G01	render.gno:274	false	reverse walk stops at the first item of an earlier period
-charterbook/fund	AS-G01	render.gno:284	false	reverse walk stops at the first item of an earlier period
-charterbook/fund	AS-G01	render.gno:294	false	reverse walk stops at the first item of an earlier period
-charterbook/fund	AS-G01	render.gno:357	false	listCodes is a constant list
-charterbook/fund	AS-G01	settle.gno:1015	false	owed is keyed by payees: the manager and the service providers
-charterbook/fund	AS-G01	setup.gno:157	false	at most 10 instruments
-charterbook/fund	AS-G01	setup.gno:174	false	at most 10 providers
-charterbook/fund	AS-G01	state.gno:504	false	at most 10 instruments
-charterbook/fund	AS-G01	stray.gno:143	false	reverse walk stops at the first item of an earlier period
-charterbook/fund	AS-G01	terms.gno:81	false	memorandum is a constant list
-charterbook/fund	AS-G03	render.gno:70	false	a handful of link parameters
-charterbook/fund	AS-S06	settle.gno:52	false	Settle is not a setter; settlement is permissionless by design
-charterbook/fund	AS-S08	board.gno:172	false	nil check before the assertion
-charterbook/fund	AS-S08	board.gno:202	false	nil check before the assertion
-charterbook/fund	AS-S08	lists.gno:34	false	nil check in the same condition
-charterbook/fund	AS-S09	board.gno:148	false	role-only (onlyRole); the address is a key of a holder record
-charterbook/fund	AS-S09	board.gno:165	false	role-only (onlyRole); the address is a key of a holder record
-charterbook/fund	AS-S09	board.gno:184	false	role-only (onlyRole); the address is a key of a holder record
-charterbook/fund	AS-S09	board.gno:195	false	role-only (onlyRole); the address is a key of a holder record
-charterbook/fund	AS-S09	compliance.gno:104	false	role-only (onlyRole); the address is a key of a holder record
-charterbook/fund	AS-S09	compliance.gno:9	false	agent-only (assertAgent); the wallet is a key of a screening record
-charterbook/fund	AS-S09	setup.gno:22	false	deployer-only setup (onlyDeployerInSetup)
-charterbook/fund	AS-T01	state.gno:53	false	instrOrder: AddInstrument panics at MaxInstruments = 10
-charterbook/fund	AS-T01	state.gno:55	false	providerOrd: AddProvider panics at MaxInstruments = 10
-charterbook/fund	AS-T02	audit.gno:12	false	role-only; sha is checked as a commitment
-charterbook/fund	AS-T02	dealing.gno:180	false	nominee-only (requireNominee)
-charterbook/fund	AS-T02	dealing.gno:199	false	nominee-only (requireNominee)
-charterbook/fund	AS-T02	lists.gno:27	false	agent-only; list must be a known list code
-charterbook/fund	AS-T02	outflow.gno:12	false	role-only (onlyRole)
-charterbook/fund	AS-T02	outflow.gno:174	false	role-only (onlyRole)
-charterbook/fund	AS-T02	outflow.gno:96	false	role-only (onlyRole)
-nandloom/v2	AS-G01	realm.gno:295	false	challengeOrder: the 8 fixed challenges, written once in init
-nandloom/v2	AS-G01	realm.gno:320	false	stops after MaxSnapshotChips
-nandloom/v2	AS-G01	realm.gno:417	true	sortedBuilders walks and sorts every builder
-nandloom/v2	AS-G01	render.gno:123	false	challengeOrder: the 8 fixed challenges, written once in init
-nandloom/v2	AS-G01	render.gno:409	false	challengeOrder: the 8 fixed challenges, written once in init
-nandloom/v2	AS-G01	render.gno:432	true	the chips page walks and sorts every chip
-nandloom/v2	AS-G01	render.gno:484	false	challengeOrder: the 8 fixed challenges, written once in init
-nandloom/v2	AS-G01	render.gno:515	false	challengeOrder: the 8 fixed challenges, written once in init
-nandloom/v2	AS-S08	realm.gno:241	false	nil check before the assertion
-nandloom/v2	AS-S08	realm.gno:256	false	nil check before the assertion
-nandloom/v2	AS-S08	realm.gno:283	false	nil check before the assertion
-nandloom/v2	AS-S08	realm.gno:299	false	keys come from challengeOrder, all registered in init
-palimpsest/v1	AS-G01	palimpsest.gno:148	true	RegisterFork walks every fork of the work to find duplicates, in a transaction
-palimpsest/v1	AS-G01	palimpsest.gno:250	true	walks every fork of the work
-palimpsest/v1	AS-G01	palimpsest.gno:348	true	walks every fork of the work
-palimpsest/v1	AS-G03	palimpsest.gno:235	true	CatalogJSON builds the answer with += over every work
-palimpsest/v1	AS-G03	palimpsest.gno:252	true	+= over every fork of the work
-palimpsest/v1	AS-G03	palimpsest.gno:307	false	rows capped at 12
-palimpsest/v1	AS-G03	palimpsest.gno:331	true	the catalog page builds with += over every work
-palimpsest/v1	AS-G03	palimpsest.gno:363	true	+= over every fork of the work
-palimpsest/v1	AS-T01	palimpsest.gno:43	true	map grows with every registration and is re-saved whole
-palimpsest/v1	AS-T01	palimpsest.gno:44	true	map grows with every registration and is re-saved whole
-palimpsest/v1	AS-T01	palimpsest.gno:45	true	map grows with every registration and is re-saved whole
-palimpsest/v1	AS-T01	palimpsest.gno:46	true	map grows with every registration and is re-saved whole
-palimpsest/v1	AS-T01	palimpsest.gno:47	true	map grows with every registration and is re-saved whole
-palimpsest/v1	AS-T02	palimpsest.gno:127	false	parentPath must name a registered work
-palimpsest/v1	AS-T02	palimpsest.gno:70	false	workPath is validated by lineage.ValidRealmPath; only the namespace owner registers
-questboard	AS-G01	questboard.gno:116	true	linear scan over every quest
-questboard	AS-G01	questboard.gno:126	true	linear scan over every quest
-questboard	AS-G01	questboard.gno:153	true	linear scan over every quest
-questboard	AS-G01	questboard.gno:164	true	linear scan over every quest
-questboard	AS-G01	render.gno:116	true	linear scan over every quest
-questboard	AS-T01	questboard.gno:45	true	quests only grows
-questboard	AS-T02	questboard.gno:50	true	details and reward are stored with no length check
-vita	AS-G01	stocks.gno:27	false	defaultMarkets is a constant list, used once in init
-vita	AS-G02	desk.gno:108	false	a handful of markets
-vita	AS-G03	desk.gno:113	false	a handful of markets
-vita	AS-G03	perp.gno:166	true	PerpsOf builds its answer with += over every position ever opened
-vita	AS-T01	desk.gno:76	false	prices: one entry per listed market
-vita	AS-T01	perp.gno:33	true	perps: one entry per opened position, re-saved whole
-vita	AS-T01	stocks.gno:14	false	stocks: admin-listed markets, a handful
-vita	AS-T01	stocks.gno:15	false	tickers: admin-listed markets, a handful
-vita	AS-T02	desk.gno:79	false	updater-only (assertUpdater)
-vita	AS-T02	perp.gno:76	false	the ticker must be a listed market (mustStock)
+g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend	AS-S03	ale_lend.gno:386	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
+g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend	AS-S03	ale_lend.gno:387	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
+g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend	AS-S03	ale_lend.gno:388	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
+g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend	AS-S03	ale_lend.gno:389	false	partial repayment: amount < debt was checked, so the burned shares and debt stay below the balance
+g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend	AS-S04	ale_lend.gno:275	false	the collateral is pulled with the GRC20 TransferFrom
+g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend	AS-S04	ale_lend.gno:315	false	Borrow pays out; nothing is deposited
+g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend	AS-T01	ale_lend.gno:91	true	one entry per user, re-saved whole on every write
+g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend	AS-T01	ale_lend.gno:92	true	one entry per user, re-saved whole on every write
+g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/ale_lend	AS-T01	ale_lend.gno:93	true	one entry per user, re-saved whole on every write
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	lists.gno:16	false	listCodes is a constant list
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	nav.gno:145	false	cur0.marks: one mark per instrument, at most 10
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	notes.gno:277	false	reverse walk stops at the first record before the date: one year of periods
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:118	false	at most 10 instruments
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:193	false	at most 10 instruments
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:198	false	at most 10 providers
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:207	false	memorandum is a constant list
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:226	false	cur0.marks: at most 10
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:250	false	activeSubs refuses past MaxOpenSubscriptions = 200 (dealing.gno:286). Corrected on 2026-12-03: first judged true
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:260	false	openReds refuses past MaxOpenRequests = 200 (dealing.gno:361). Corrected on 2026-12-03: first judged true
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:274	false	reverse walk stops at the first item of an earlier period
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:284	false	reverse walk stops at the first item of an earlier period
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:294	false	reverse walk stops at the first item of an earlier period
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	render.gno:357	false	listCodes is a constant list
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	settle.gno:1015	false	owed is keyed by payees: the manager and the service providers
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	setup.gno:157	false	at most 10 instruments
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	setup.gno:174	false	at most 10 providers
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	state.gno:504	false	at most 10 instruments
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	stray.gno:143	false	reverse walk stops at the first item of an earlier period
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G01	terms.gno:81	false	memorandum is a constant list
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-G03	render.gno:70	false	a handful of link parameters
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S06	settle.gno:52	false	Settle is not a setter; settlement is permissionless by design
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S08	board.gno:172	false	nil check before the assertion
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S08	board.gno:202	false	nil check before the assertion
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S08	lists.gno:34	false	nil check in the same condition
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S09	board.gno:148	false	role-only (onlyRole); the address is a key of a holder record
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S09	board.gno:165	false	role-only (onlyRole); the address is a key of a holder record
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S09	board.gno:184	false	role-only (onlyRole); the address is a key of a holder record
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S09	board.gno:195	false	role-only (onlyRole); the address is a key of a holder record
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S09	compliance.gno:104	false	role-only (onlyRole); the address is a key of a holder record
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S09	compliance.gno:9	false	agent-only (assertAgent); the wallet is a key of a screening record
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-S09	setup.gno:22	false	deployer-only setup (onlyDeployerInSetup)
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-T01	state.gno:53	false	instrOrder: AddInstrument panics at MaxInstruments = 10
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-T01	state.gno:55	false	providerOrd: AddProvider panics at MaxInstruments = 10
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-T02	audit.gno:12	false	role-only; sha is checked as a commitment
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-T02	dealing.gno:180	false	nominee-only (requireNominee)
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-T02	dealing.gno:199	false	nominee-only (requireNominee)
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-T02	lists.gno:27	false	agent-only; list must be a known list code
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-T02	outflow.gno:12	false	role-only (onlyRole)
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-T02	outflow.gno:174	false	role-only (onlyRole)
+g1thug63es793ckaw63l2704qzp3a92y58kekda0/charterbook/fund	AS-T02	outflow.gno:96	false	role-only (onlyRole)
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-G01	realm.gno:295	false	challengeOrder: the 8 fixed challenges, written once in init
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-G01	realm.gno:320	false	stops after MaxSnapshotChips
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-G01	realm.gno:417	true	sortedBuilders walks and sorts every builder
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-G01	render.gno:123	false	challengeOrder: the 8 fixed challenges, written once in init
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-G01	render.gno:409	false	challengeOrder: the 8 fixed challenges, written once in init
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-G01	render.gno:432	true	the chips page walks and sorts every chip
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-G01	render.gno:484	false	challengeOrder: the 8 fixed challenges, written once in init
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-G01	render.gno:515	false	challengeOrder: the 8 fixed challenges, written once in init
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-S08	realm.gno:241	false	nil check before the assertion
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-S08	realm.gno:256	false	nil check before the assertion
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-S08	realm.gno:283	false	nil check before the assertion
+g1jxrrf695x7r3h0wqvmkq2vyyqy39wjraxyph3j/nandloom/v2	AS-S08	realm.gno:299	false	keys come from challengeOrder, all registered in init
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-G01	palimpsest.gno:148	true	RegisterFork walks every fork of the work to find duplicates, in a transaction
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-G01	palimpsest.gno:250	true	walks every fork of the work
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-G01	palimpsest.gno:348	true	walks every fork of the work
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-G03	palimpsest.gno:235	true	CatalogJSON builds the answer with += over every work
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-G03	palimpsest.gno:252	true	+= over every fork of the work
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-G03	palimpsest.gno:307	false	rows capped at 12
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-G03	palimpsest.gno:331	true	the catalog page builds with += over every work
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-G03	palimpsest.gno:363	true	+= over every fork of the work
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-T01	palimpsest.gno:43	true	map grows with every registration and is re-saved whole
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-T01	palimpsest.gno:44	true	map grows with every registration and is re-saved whole
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-T01	palimpsest.gno:45	true	map grows with every registration and is re-saved whole
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-T01	palimpsest.gno:46	true	map grows with every registration and is re-saved whole
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-T01	palimpsest.gno:47	true	map grows with every registration and is re-saved whole
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-T02	palimpsest.gno:127	false	parentPath must name a registered work
+g1gmh3z93ctrrvvmx5p33y6laaqd0fk9mz5ypyt8/palimpsest/v1	AS-T02	palimpsest.gno:70	false	workPath is validated by lineage.ValidRealmPath; only the namespace owner registers
+g10dggqy0zjwsjr7dpppf0zewyftgq5z6znll63d/questboard	AS-G01	questboard.gno:116	true	linear scan over every quest
+g10dggqy0zjwsjr7dpppf0zewyftgq5z6znll63d/questboard	AS-G01	questboard.gno:126	true	linear scan over every quest
+g10dggqy0zjwsjr7dpppf0zewyftgq5z6znll63d/questboard	AS-G01	questboard.gno:153	true	linear scan over every quest
+g10dggqy0zjwsjr7dpppf0zewyftgq5z6znll63d/questboard	AS-G01	questboard.gno:164	true	linear scan over every quest
+g10dggqy0zjwsjr7dpppf0zewyftgq5z6znll63d/questboard	AS-G01	render.gno:116	true	linear scan over every quest
+g10dggqy0zjwsjr7dpppf0zewyftgq5z6znll63d/questboard	AS-T01	questboard.gno:45	true	quests only grows
+g10dggqy0zjwsjr7dpppf0zewyftgq5z6znll63d/questboard	AS-T02	questboard.gno:50	true	details and reward are stored with no length check
+g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	AS-G01	stocks.gno:27	false	defaultMarkets is a constant list, used once in init
+g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	AS-G02	desk.gno:108	false	a handful of markets
+g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	AS-G03	desk.gno:113	false	a handful of markets
+g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	AS-G03	perp.gno:166	true	PerpsOf builds its answer with += over every position ever opened
+g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	AS-T01	desk.gno:76	false	prices: one entry per listed market
+g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	AS-T01	perp.gno:33	true	perps: one entry per opened position, re-saved whole
+g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	AS-T01	stocks.gno:14	false	stocks: admin-listed markets, a handful
+g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	AS-T01	stocks.gno:15	false	tickers: admin-listed markets, a handful
+g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	AS-T02	desk.gno:79	false	updater-only (assertUpdater)
+g1dhf7qvq8v8nx7vcr2huvgs2ppeujvc8caqcd2n/vita	AS-T02	perp.gno:76	false	the ticker must be a listed market (mustStock)
+# Sample E: held out; engine 0.5 frozen at commit 736f90a before it was chosen and read
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-T01	tavernquests.gno:159	false	quests is written only by CreateQuest, which panics unless the caller is the stored owner (assertOwner)
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-T01	tavernquests.gno:160	true	claims grows by one per (quest, caller): any non-owner can Register on an active quest
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-T01	tavernquests.gno:161	true	seals grows by one per SealCall, open to any non-owner caller
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-T01	tavernquests.gno:163	false	blocked is written only by the owner (BlockAddress/UnblockAddress call assertOwner)
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:190	false	quests is owner-written (see :159)
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:199	true	findClaim walks every claim; claims grows with users and Register/Complete call it
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:208	true	findSeal walks every seal; any caller adds seals
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:217	false	blocked is owner-written (see :163)
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:257	true	positionUsedByOther walks every claim on each RegisterPosition
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:269	true	hasIncompleteClaims walks every claim; users grow it, so the owner's ReclaimPot grows with them
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-T02	tavernquests.gno:523	false	CreateQuest is owner-only (assertOwner)
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-S09	tavernquests.gno:586	false	owner-only; an invalid address in the block list is inert
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:596	false	blocked is owner-written (see :163)
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-T03	tavernquests.gno:598	false	blocked is owner-written; only the owner pays for the shift
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-T02	tavernquests.gno:774	true	symbol is stored with no length check by any caller (direction is fixed to long/short)
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-T02	tavernquests.gno:872	true	evidenceURL is stored with no length check by any caller
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:982	false	quests is owner-written (see :159)
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G03	tavernquests.gno:983	false	the loop runs over quests, which only the owner adds to
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:1009	false	quests is owner-written (see :159)
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:1018	false	quests is owner-written (see :159)
+g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests	AS-G01	tavernquests.gno:1027	true	GetStats walks every claim
+g1n558f577t9x2ylx4zwffwwr4zrluqqygck5dez/continuum	AS-T01	continuum.gno:83	true	markets map: anyone can CreateMarket, one entry each, re-saved whole
+g1n558f577t9x2ylx4zwffwwr4zrluqqygck5dez/continuum	AS-T01	continuum.gno:84	true	marketOrder grows by one per CreateMarket, open to anyone
+g1n558f577t9x2ylx4zwffwwr4zrluqqygck5dez/continuum	AS-T01	continuum.gno:85	true	vaults map: capped per market, but markets are unbounded
+g1n558f577t9x2ylx4zwffwwr4zrluqqygck5dez/continuum	AS-T02	continuum.gno:95	true	symbol is stored with only an empty check, by any caller
+g1n558f577t9x2ylx4zwffwwr4zrluqqygck5dez/continuum	AS-S09	continuum.gno:285	false	only the vault owner withdraws their own funds; a bad `to` can only hurt the caller
+g1n558f577t9x2ylx4zwffwwr4zrluqqygck5dez/continuum	AS-G01	render.gno:66	true	renderHome walks every market and previews each one
+g1n558f577t9x2ylx4zwffwwr4zrluqqygck5dez/continuum	AS-T01	session_guard.gno:25	true	sessionPolicies: any caller adds a policy per session key
+g1t2mur5wq232ynst7tn2dfvq3qvppp3s0rkk6xm/nftmarketplace	AS-T01	posts.gno:21	true	nfts grows by one per paid MintNFT, open to anyone
+g1t2mur5wq232ynst7tn2dfvq3qvppp3s0rkk6xm/nftmarketplace	AS-G01	posts.gno:139	true	GetNFTsJSON walks every NFT
+g1t2mur5wq232ynst7tn2dfvq3qvppp3s0rkk6xm/nftmarketplace	AS-G03	posts.gno:141	true	GetNFTsJSON builds its answer with += over every NFT
+g1t2mur5wq232ynst7tn2dfvq3qvppp3s0rkk6xm/nftmarketplace	AS-G01	posts.gno:181	true	findNFT walks every NFT on each transfer, listing and purchase
+g1t2mur5wq232ynst7tn2dfvq3qvppp3s0rkk6xm/nftmarketplace	AS-G02	render.gno:11	true	Render walks every NFT
+g1t2mur5wq232ynst7tn2dfvq3qvppp3s0rkk6xm/nftmarketplace	AS-G03	render.gno:12	true	Render builds the page with += over every NFT
+g18utprklrkcj0ayw4f7jhnrpq6a5j5fncf9ld2t/pulseloop/ring/v0	AS-T01	ring.gno:24	true	members grows by one per realm that joins; anyone can deploy a realm and join
+g18utprklrkcj0ayw4f7jhnrpq6a5j5fncf9ld2t/pulseloop/ring/v0	AS-T03	ring.gno:48	true	Leave shifts the members slice and re-saves it
+g18utprklrkcj0ayw4f7jhnrpq6a5j5fncf9ld2t/pulseloop/ring/v0	AS-G02	ring.gno:76	true	Render walks every member
+g18utprklrkcj0ayw4f7jhnrpq6a5j5fncf9ld2t/pulseloop/ring/v0	AS-G03	ring.gno:77	true	Render builds the page with += over every member
+g18utprklrkcj0ayw4f7jhnrpq6a5j5fncf9ld2t/pulseloop/ring/v0	AS-G01	ring.gno:83	true	indexOf walks every member on each Join, Leave and Footer
+g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub	AS-G01	pixelpub.gno:314	true	painterOrder gains one entry per new painter (getPainter); startSeason walks all of it
+g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub	AS-G01	pixelpub.gno:398	true	walks every painter (see :314)
+g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub	AS-G01	pixelpub.gno:408	true	walks every painter (see :314)
+g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub	AS-G01	pixelpub.gno:430	true	topPainters keeps only n, but still walks every painter
+g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub	AS-G01	pixelpub.gno:470	true	rankOf walks every painter
+g1mmauvurr863nsghrpzq2nhsmgejd3cmpg7ry7a/shiftcover	AS-T01	shiftcover.gno:29	false	posts is capped: append only while len(posts) < maxPosts (500), then a slot is recycled or the call panics
+g1mmauvurr863nsghrpzq2nhsmgejd3cmpg7ry7a/shiftcover	AS-G01	shiftcover.gno:48	false	posts is capped at 500 (see :29)
+g1mmauvurr863nsghrpzq2nhsmgejd3cmpg7ry7a/shiftcover	AS-G04	shiftcover.gno:63	false	the inner shift runs once and returns, and posts is capped at 500
+g1mmauvurr863nsghrpzq2nhsmgejd3cmpg7ry7a/shiftcover	AS-G01	shiftcover.gno:108	false	posts is capped at 500 (see :29)
+g1mmauvurr863nsghrpzq2nhsmgejd3cmpg7ry7a/shiftcover	AS-G01	shiftcover.gno:118	false	posts is capped at 500 (see :29)
+g1ndysz3hlqqdjmfd4hjjtsazet54rsmfvdeq8m5/tavernboard	AS-T01	tavernboard.gno:46	true	tasks grows by one per PostTask, open to anyone who escrows the minimum reward
+g1ndysz3hlqqdjmfd4hjjtsazet54rsmfvdeq8m5/tavernboard	AS-T02	tavernboard.gno:51	true	title and description are stored with no length check
+g1ndysz3hlqqdjmfd4hjjtsazet54rsmfvdeq8m5/tavernboard	AS-G01	tavernboard.gno:193	true	ListTasks walks every task
+g1ndysz3hlqqdjmfd4hjjtsazet54rsmfvdeq8m5/tavernboard	AS-G01	tavernboard.gno:214	true	EscrowBalance walks every task
+g1ndysz3hlqqdjmfd4hjjtsazet54rsmfvdeq8m5/tavernboard	AS-G02	tavernboard.gno:279	true	Render walks every task
+g12anqc5cfe65ekt6mxne4fae27j6g9j89at7kzd/tavernpay2	AS-S09	tavernpay2.gno:393	false	judge and appealJudge (two findings, one line): a malformed one only means nobody rules; ResolveExpiredDispute settles after disputeRuleTimeout, and the payer sees the judge before paying
+g12anqc5cfe65ekt6mxne4fae27j6g9j89at7kzd/tavernpay2	AS-S09	tavernpay2.gno:656	false	the address keys the caller's own agent record; a malformed one can never spend and the owner can still withdraw
+g12anqc5cfe65ekt6mxne4fae27j6g9j89at7kzd/tavernpay2	AS-S04	tavernpay2.gno:686	false	the deposit is checked in requireExactSend, which reads unsafe.OriginSend()
+g13hu9mm49cs0l33gpe7czx02l2s49azydyyfupz/liberties	AS-G01	render.gno:54	true	renderHome walks every game (Iterate never stops early); anyone can open a challenge
+g13hu9mm49cs0l33gpe7czx02l2s49azydyyfupz/liberties	AS-G01	render.gno:73	true	second full walk of games (see :54)
+g13hu9mm49cs0l33gpe7czx02l2s49azydyyfupz/liberties	AS-G01	render.gno:92	true	third full walk of games (see :54)
+g13hu9mm49cs0l33gpe7czx02l2s49azydyyfupz/liberties	AS-G01	render.gno:187	true	renderLeaderboard walks every rated player
+g13whh0u44ff065ny2j7t2903m2a8gxq7c3ck3n7/colophon	AS-G01	colophon.gno:574	true	charters: anyone can CreateCharter; the sum walks all of them
+g13whh0u44ff065ny2j7t2903m2a8gxq7c3ck3n7/colophon	AS-G01	query.gno:43	true	GetOverviewJSON walks every charter
+g13whh0u44ff065ny2j7t2903m2a8gxq7c3ck3n7/colophon	AS-G01	query.gno:54	true	walks every spec; anyone can PublishSpec
+g13whh0u44ff065ny2j7t2903m2a8gxq7c3ck3n7/colophon	AS-G01	query.gno:65	true	walks every patch PR; anyone can SubmitPatchPR
+g1743gr8sgcameqdccyp58zdcmmvepcp5rz94yc0/colophon	AS-G01	colophon.gno:583	true	same code as the other colophon (a near-copy by a second author): anyone can CreateCharter
+g1743gr8sgcameqdccyp58zdcmmvepcp5rz94yc0/colophon	AS-G01	query.gno:43	true	GetOverviewJSON walks every charter
+g1743gr8sgcameqdccyp58zdcmmvepcp5rz94yc0/colophon	AS-G01	query.gno:54	true	walks every spec; anyone can PublishSpec
+g1743gr8sgcameqdccyp58zdcmmvepcp5rz94yc0/colophon	AS-G01	query.gno:65	true	walks every patch PR; anyone can SubmitPatchPR
+g1k2wudgz52w4j5admxsqtsj6ke73h9sz3f6rt7m/relay_worlds/directory/v1	AS-G01	directory.gno:149	false	worlds is written only by RegisterWorld, which panics unless the caller is the operator (address derived from the package path)
+g1k2wudgz52w4j5admxsqtsj6ke73h9sz3f6rt7m/relay_worlds/directory/v1	AS-G01	directory.gno:190	false	campaigns is written only by the operator (RegisterCampaign)
+g1k2wudgz52w4j5admxsqtsj6ke73h9sz3f6rt7m/relay_worlds/directory/v1	AS-G02	directory.gno:219	false	worlds is operator-written (see :149)
+g1k2wudgz52w4j5admxsqtsj6ke73h9sz3f6rt7m/relay_worlds/directory/v1	AS-G02	directory.gno:238	false	campaigns is operator-written (see :190)
+g1uunvrrx6j3mt2k5n7ahyhyrztul4z658dswk6m/gnotipjar	AS-T01	realm.gno:10	true	donors grows by one per Tip from any caller, and Tip costs nothing
+g1uunvrrx6j3mt2k5n7ahyhyrztul4z658dswk6m/gnotipjar	AS-S04	realm.gno:19	true	Tip adds the amount argument to total without taking any coins: anyone can inflate it
+g1uunvrrx6j3mt2k5n7ahyhyrztul4z658dswk6m/gnotipjar	AS-G02	realm.gno:48	true	Render walks every donor entry
+g1uunvrrx6j3mt2k5n7ahyhyrztul4z658dswk6m/gnotipjar	AS-G03	realm.gno:49	true	Render builds the table with += over every donor
+g1zpzrewk0rkc2te7uun50ck0lnqef5wau9rp0gw/tipboard	AS-T01	tipboard.gno:24	true	posts grows by one per Post, open to anyone
+g1zpzrewk0rkc2te7uun50ck0lnqef5wau9rp0gw/tipboard	AS-G01	tipboard.gno:68	true	Tip scans every post to find the id
+g1zpzrewk0rkc2te7uun50ck0lnqef5wau9rp0gw/tipboard	AS-G01	tipboard.gno:86	true	GetPost scans every post
+g1zpzrewk0rkc2te7uun50ck0lnqef5wau9rp0gw/tipboard	AS-G01	tipboard.gno:141	true	topAuthors walks every post

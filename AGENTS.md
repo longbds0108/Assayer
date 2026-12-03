@@ -68,15 +68,16 @@ CI (`.github/workflows`):
 
 1. **The engine hash.** `report.EngineHash()` is the sha256 of the embedded non-test sources of `rules`, `score` and `gas`; each package's `source.go` lists them in a `//go:embed` line. **Any change to those files changes the engine hash.** Changes to tests, comments in other packages, the server or the UI do not.
    - Published board reports name their engine. Reports #1–#5 use engine `1ebef02f21a1`, re-runnable from commit `4728d93`.
-   - The current engine is 0.4 `0c6637f4d889`, frozen at commit `eb7befe` (0.3 `4091a6e6e3b3` at `32c3edf`).
+   - The current engine is 0.5 `6eba2e0d9474`, frozen at commit `736f90a` (0.4 `0c6637f4d889` at `eb7befe`, 0.3 `4091a6e6e3b3` at `32c3edf`).
    - If you change the rules, say so in the commit, update `docs/EVALUATION.md`, and keep the old reports verifiable at their commit.
    - When you add a rule source file, add it to that `//go:embed` line.
    - When the engine hash changes, add a line to `docs/engines.tsv` (engine → the first commit that builds it). `scripts/reproduce.sh` uses it to rebuild the engine a board report names.
 2. **Evaluation honesty.**
-   - `docs/EVALUATION.md` reports precision on four samples. A and B were used to design engine 0.3, and C (its held-out sample) to design 0.4. D is engine 0.4's held-out sample: 41%.
-   - **Do not tune rules on sample D and then quote D**: once you change rules after reading it, it is a development sample. The next engine needs a new sample E.
+   - `docs/EVALUATION.md` reports precision on five samples. A and B were used to design engine 0.3, C (its held-out sample) to design 0.4, and D (0.4's held-out sample, 37%) to design 0.5. E is engine 0.5's held-out sample: 80%, against 71% for 0.4 and 68% for 0.3 on the same realms.
+   - **Do not tune rules on sample E and then quote E**: once you change rules after reading it, it is a development sample. The next engine needs a new sample F.
+   - `docs/evaluation/run.sh <binary> <sample>` re-runs an engine on a sample from `realms.tsv`; `score.py` scores it; `rootcause.py <sample>` groups the false findings.
    - To improve rules further, follow this order:
-     1. Pick a NEW sample with the stated selection rule (`assayer watch -max 60`; per author, the realm with the most S/T/G findings; next five unused authors).
+     1. Pick a NEW sample with the stated selection rule (one `assayer watch` run over deployments not seen before; per author, the realm with the most S/T/G findings; the top ten unused authors, keeping ties at the last place). Add it to `realms.tsv`.
      2. Commit the engine.
      3. Only then read and judge the findings.
      4. Add the verdicts to `verdicts.tsv`.
@@ -143,14 +144,14 @@ Open, in priority order:
 1. **Demo video**, 2–3 minutes. The owner records it. A script is in `docs/USAGE.md` ("Demo").
 2. **DoraHacks BUIDL description.** It is short: what it does, the live link, the board link, the evidence.
 3. **GitHub repo "About"**: website `https://longbds0108.github.io/Assayer/` and topics. The owner sets these; the CLI is not authenticated.
-4. **Security-rule precision.** On held-out sample C, these rules were wrong:
-   - AS-S04 fired on a Merkle-proof airdrop and on a debit function;
-   - AS-S03 missed a balance check inside a helper (`checkSpend`);
-   - T02, T04 and S09 do not know trusted-only callers;
-   - T02 flags a key that must already exist;
-   - G01 misses `return n >= limit` in an Iterate callback.
+4. **Rule precision.** On held-out sample E, engine 0.5 still reports 14 false findings (docs/EVALUATION.md, "Still wrong"):
+   - a list appended only while below a constant, then recycled (`if len(x) < Max { append }`);
+   - an operator check against a function result (`caller != operatorAddr()`);
+   - T03 on a list only the owner writes;
+   - S09 where a malformed address harms nobody;
+   - S04 with the payment check in a helper reading `unsafe.OriginSend()`.
 
-   Fix them only with a new held-out sample (rule 2 above). It means a new engine version; optionally publish new reports with it.
+   Fix them only with a new held-out sample F (rule 2 above). It means a new engine version.
 5. Optional: post `casestudy/whisper/ISSUE.md` to the whisper authors. The owner does it from their account, never an agent.
 
 Never push, deploy to chain, or post to external services without the owner's go-ahead. The owner writes in Vietnamese; answer in Vietnamese and keep code, comments, commit messages and UI text in English.

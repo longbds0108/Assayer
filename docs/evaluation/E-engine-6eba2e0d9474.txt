@@ -1,0 +1,84 @@
+== g16c9aypj4qk9wynxx4fuwz42xk8a7gvgcnln7qk/tavernquests
+  AS-T01 high tavernquests.gno:160 Package-level slice `claims` is re-saved whole on every write; written by Register (tavernquests.gno:643), RegisterPosition (tavernquests.gno:695), Su
+  AS-T01 high tavernquests.gno:161 Package-level slice `seals` is re-saved whole on every write; written by SealCall (tavernquests.gno:787).
+  AS-T03 medium tavernquests.gno:598 Removing from state slice `blocked` by shifting is O(n) and re-saves the whole slice.
+  AS-T02 medium tavernquests.gno:774 SealCall stores `direction`, `symbol` into state with no length limit.
+  AS-T02 medium tavernquests.gno:872 SubmitEvidence stores `evidenceURL` into state with no length limit.
+  AS-G01 medium tavernquests.gno:1027 GetStats walks all of `claims`; gas grows with its size.
+  AS-G01 low tavernquests.gno:199 findClaim walks all of `claims`; gas grows with its size.
+  AS-G01 low tavernquests.gno:208 findSeal walks all of `seals`; gas grows with its size.
+  AS-G01 low tavernquests.gno:257 positionUsedByOther walks all of `claims`; gas grows with its size.
+  AS-G01 low tavernquests.gno:269 hasIncompleteClaims walks all of `claims`; gas grows with its size.
+== g1n558f577t9x2ylx4zwffwwr4zrluqqygck5dez/continuum
+  AS-T01 high continuum.gno:84 Package-level slice `marketOrder` is re-saved whole on every write; written by CreateMarket (continuum.gno:110).
+  AS-T01 medium continuum.gno:83 Package-level map `markets` is re-saved whole on every write; written by CreateMarket (continuum.gno:109).
+  AS-T01 medium continuum.gno:85 Package-level map `vaults` is re-saved whole on every write; written by CreateVault (continuum.gno:151).
+  AS-T02 medium continuum.gno:95 CreateMarket stores `symbol` into state with no length limit.
+  AS-T01 medium session_guard.gno:25 Package-level map `sessionPolicies` is re-saved whole on every write; written by ConfigureSessionPolicy (session_guard.gno:45).
+  AS-G01 medium render.gno:66 renderHome walks all of `marketOrder`; gas grows with its size.
+== g1t2mur5wq232ynst7tn2dfvq3qvppp3s0rkk6xm/nftmarketplace
+  AS-T01 high posts.gno:21 Package-level slice `nfts` is re-saved whole on every write; written by MintNFT (posts.gno:46).
+  AS-G01 medium posts.gno:139 GetNFTsJSON walks all of `nfts`; gas grows with its size.
+  AS-G02 medium render.gno:11 Render walks all of `nfts`; gas grows with its size.
+  AS-G03 low posts.gno:141 2 string concatenations in loops in GetNFTsJSON (also lines 143); each copies the whole string.
+  AS-G01 low posts.gno:181 findNFT walks all of `nfts`; gas grows with its size.
+  AS-G03 low render.gno:12 9 string concatenations in loops in Render (also lines 13, 14, 15, 16, 17, 19, 21, 23); each copies the whole string.
+== g18utprklrkcj0ayw4f7jhnrpq6a5j5fncf9ld2t/pulseloop/ring/v0
+  AS-T01 high ring.gno:24 Package-level slice `members` is re-saved whole on every write; written by Join (ring.gno:39), Leave (ring.gno:48).
+  AS-T03 medium ring.gno:48 Removing from state slice `members` by shifting is O(n) and re-saves the whole slice.
+  AS-G02 medium ring.gno:76 Render walks all of `members`; gas grows with its size.
+  AS-G03 low ring.gno:77 `out += …` in a loop copies the whole string every iteration.
+  AS-G01 low ring.gno:83 indexOf walks all of `members`; gas grows with its size.
+== g1cyfg3df96qdu6rhqm9gxwy830aggqvqhkn5pev/pixelpub
+  AS-G01 medium pixelpub.gno:314 startSeason walks all of `painterOrder`; gas grows with its size.
+  AS-G01 medium pixelpub.gno:398 activeSeasonPainters walks all of `painterOrder`; gas grows with its size.
+  AS-G01 medium pixelpub.gno:408 countPainters walks all of `painterOrder`; gas grows with its size.
+  AS-G01 medium pixelpub.gno:430 topPainters walks all of `painterOrder`; gas grows with its size.
+  AS-G01 medium pixelpub.gno:470 rankOf walks all of `painterOrder`; gas grows with its size.
+== g1mmauvurr863nsghrpzq2nhsmgejd3cmpg7ry7a/shiftcover
+  AS-T01 high shiftcover.gno:29 Package-level slice `posts` is re-saved whole on every write; written by PostShift (shiftcover.gno:58).
+  AS-G01 high shiftcover.gno:48 PostShift walks all of `posts`; gas grows with its size.
+  AS-G04 high shiftcover.gno:63 PostShift nests a loop over `posts` inside a loop over `posts`: O(n²).
+  AS-G01 low shiftcover.gno:108 findIndex walks all of `posts`; gas grows with its size.
+  AS-G01 low shiftcover.gno:118 GetPost walks all of `posts`; gas grows with its size.
+== g1ndysz3hlqqdjmfd4hjjtsazet54rsmfvdeq8m5/tavernboard
+  AS-T01 high tavernboard.gno:46 Package-level slice `tasks` is re-saved whole on every write; written by PostTask (tavernboard.gno:80).
+  AS-T02 medium tavernboard.gno:51 PostTask stores `description`, `title` into state with no length limit.
+  AS-G01 medium tavernboard.gno:193 ListTasks walks all of `tasks`; gas grows with its size.
+  AS-G01 medium tavernboard.gno:214 EscrowBalance walks all of `tasks`; gas grows with its size.
+  AS-G02 medium tavernboard.gno:279 Render walks all of `tasks`; gas grows with its size.
+== g12anqc5cfe65ekt6mxne4fae27j6g9j89at7kzd/tavernpay2
+  AS-S04 high tavernpay2.gno:686 FundAgent credits state with the `amount` argument but never reads banker.OriginSend().
+  AS-S09 medium tavernpay2.gno:393 Address argument `judge` of CreateInvoice is used without `judge.IsValid()`.
+  AS-S09 medium tavernpay2.gno:393 Address argument `appealJudge` of CreateInvoice is used without `appealJudge.IsValid()`.
+  AS-S09 medium tavernpay2.gno:656 Address argument `agent` of RegisterAgent is used without `agent.IsValid()`.
+== g13hu9mm49cs0l33gpe7czx02l2s49azydyyfupz/liberties
+  AS-G01 medium render.gno:54 renderHome walks all of `games`; gas grows with its size.
+  AS-G01 medium render.gno:73 renderHome walks all of `games`; gas grows with its size.
+  AS-G01 medium render.gno:92 renderHome walks all of `games`; gas grows with its size.
+  AS-G01 medium render.gno:187 renderLeaderboard walks all of `ratings`; gas grows with its size.
+== g13whh0u44ff065ny2j7t2903m2a8gxq7c3ck3n7/colophon
+  AS-G01 medium colophon.gno:574 TotalGovernanceTreasuryUgnot walks all of `charters`; gas grows with its size.
+  AS-G01 medium query.gno:43 GetOverviewJSON walks all of `charters`; gas grows with its size.
+  AS-G01 medium query.gno:54 GetOverviewJSON walks all of `specs`; gas grows with its size.
+  AS-G01 medium query.gno:65 GetOverviewJSON walks all of `prs`; gas grows with its size.
+== g1743gr8sgcameqdccyp58zdcmmvepcp5rz94yc0/colophon
+  AS-G01 medium colophon.gno:583 TotalGovernanceTreasuryUgnot walks all of `charters`; gas grows with its size.
+  AS-G01 medium query.gno:43 GetOverviewJSON walks all of `charters`; gas grows with its size.
+  AS-G01 medium query.gno:54 GetOverviewJSON walks all of `specs`; gas grows with its size.
+  AS-G01 medium query.gno:65 GetOverviewJSON walks all of `prs`; gas grows with its size.
+== g1k2wudgz52w4j5admxsqtsj6ke73h9sz3f6rt7m/relay_worlds/directory/v1
+  AS-G01 medium directory.gno:149 Worlds walks all of `worlds`; gas grows with its size.
+  AS-G01 medium directory.gno:190 Campaigns walks all of `campaigns`; gas grows with its size.
+  AS-G02 medium directory.gno:219 Render walks all of `worlds`; gas grows with its size.
+  AS-G02 medium directory.gno:238 Render walks all of `campaigns`; gas grows with its size.
+== g1uunvrrx6j3mt2k5n7ahyhyrztul4z658dswk6m/gnotipjar
+  AS-S04 high realm.gno:19 Tip credits state with the `amount` argument but never reads banker.OriginSend().
+  AS-T01 high realm.gno:10 Package-level slice `donors` is re-saved whole on every write; written by Tip (realm.gno:25).
+  AS-G02 medium realm.gno:48 Render walks all of `donors`; gas grows with its size.
+  AS-G03 low realm.gno:49 `out += …` in a loop copies the whole string every iteration.
+== g1zpzrewk0rkc2te7uun50ck0lnqef5wau9rp0gw/tipboard
+  AS-T01 high tipboard.gno:24 Package-level slice `posts` is re-saved whole on every write; written by Post (tipboard.gno:41).
+  AS-G01 medium tipboard.gno:68 Tip walks all of `posts`; gas grows with its size.
+  AS-G01 medium tipboard.gno:141 topAuthors walks all of `posts`; gas grows with its size.
+  AS-G01 low tipboard.gno:86 GetPost walks all of `posts`; gas grows with its size.

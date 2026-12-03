@@ -5,6 +5,7 @@ docs/EVALUATION.md, "Why the false findings were false".
 
     python3 docs/evaluation/rootcause.py        # samples A, B, C
     python3 docs/evaluation/rootcause.py D      # sample D
+    python3 docs/evaluation/rootcause.py E      # sample E
 """
 import collections, os, re, sys
 
@@ -13,7 +14,10 @@ SAMPLES = sys.argv[1:] or ["A", "B", "C"]
 CAUSES = [  # (cause, regex on the verdict's reason), first match wins
     ("list capped by refusing entries past a constant", r"panics at Max|at most 10 (instruments|providers)|cur0\.marks"),
     ("written only in init (or a constant list)", r"written once in init|keys come from challengeOrder|used once in init|constant list"),
-    ("grown only by an admin or a trusted role", r"admin-listed|per listed market|handful of markets|role-only|agent-only|deployer-only|nominee-only|updater-only"),
+    ("grown only by an admin or a trusted role", r"admin-listed|per listed market|handful of markets|role-only|agent-only|deployer-only|nominee-only|updater-only|owner-written|owner-only|stored owner|only by the owner|only the owner adds|operator"),
+    ("list appended only while below a constant, then recycled", r"append only while|capped at 500"),
+    ("deposit checked in a helper", r"requireExactSend"),
+    ("a malformed address harms nobody (timeout, own record, own funds)", r"nobody rules|own agent record|only hurt the caller"),
     ("reverse walk that stops at an earlier period", r"reverse walk stops"),
     ("map keyed by a fixed set of payees", r"keyed by payees"),
     ("deposit pulled with a token transfer", r"TransferFrom"),
@@ -36,7 +40,7 @@ def keys(path):
     realm = None
     for line in open(path, encoding="utf-8"):
         if line.startswith("== "):
-            realm = re.sub(r"^g1[a-z0-9]+/", "", line[3:].strip())
+            realm = line[3:].strip()  # author/name: two authors may use one name
         elif "AS-" in line:
             f = line.split()
             yield (realm, f[0], f[2])
@@ -55,7 +59,7 @@ for line in open(os.path.join(here, "verdicts.tsv"), encoding="utf-8"):
         false.append((sample, (realm, rule, loc), cause))
 
 reported = {}
-for e in ["1ebef02f21a1", "4091a6e6e3b3", "0c6637f4d889"]:
+for e in ["1ebef02f21a1", "4091a6e6e3b3", "0c6637f4d889", "6eba2e0d9474"]:
     reported[e] = set()
     for s in SAMPLES:
         p = os.path.join(here, f"{s}-engine-{e}.txt")
@@ -65,10 +69,10 @@ for e in ["1ebef02f21a1", "4091a6e6e3b3", "0c6637f4d889"]:
 groups = collections.defaultdict(list)
 for s, k, c in false:
     groups[c].append(k)
-print(f"{len(false)} false findings in samples {', '.join(SAMPLES)} (union of engines 0.2-0.4)\n")
-print("| Root cause | False | Rules | Still reported by engine 0.4 |")
-print("|---|---:|---|---:|")
+print(f"{len(false)} false findings in samples {', '.join(SAMPLES)} (union of all engines run on them)\n")
+print("| Root cause | False | Rules | Still reported by 0.4 | by 0.5 |")
+print("|---|---:|---|---:|---:|")
 for c, ks in sorted(groups.items(), key=lambda x: -len(x[1])):
     rules = ", ".join(sorted({k[1].replace("AS-", "") for k in ks}))
-    left = sum(1 for k in ks if k in reported["0c6637f4d889"])
-    print(f"| {c} | {len(ks)} | {rules} | {left} |")
+    left = [sum(1 for k in ks if k in reported[e]) for e in ("0c6637f4d889", "6eba2e0d9474")]
+    print(f"| {c} | {len(ks)} | {rules} | {left[0]} | {left[1]} |")

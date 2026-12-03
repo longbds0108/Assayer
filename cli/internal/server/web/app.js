@@ -1283,7 +1283,8 @@ const DOCS = [
     </ul>
     <p>Each board report shows whether the deployed code still hashes to the reported source.</p>`],
   ["accuracy", "How accurate it is", () => `
-    <p>Fifteen realms deployed by other builders were audited and every security, state and cost finding was read against the code. On the held-out sample, read only after the engine was frozen, the current engine is right on 12 of 21 findings (57%), up from 12 of 33. The state and cost rules are right 10 times out of 12; the remaining false findings come from the security rules.</p>
+    <p>Thirty-five realms deployed by other builders were audited and every security, state and cost finding was read against the code. On the newest held-out sample (14 realms, read only after the engine was frozen), the current engine is right on 56 of 70 findings (80%). On the same realms the two previous engines were right on 71% and 68%. On the previous held-out sample, engine 0.4 was right on 37%: precision depends on the code being read.</p>
+    <p>That is why rule findings are labelled <b>advisory</b>. Measured gas is a measurement, and it is the authoritative result.</p>
     <p>A high score is not a security audit. Assayer finds known patterns; it does not prove a realm is safe.</p>`],
   ["cli", "Command line", () => `
     <p>The same engine runs as a command-line tool, with gas measurement on your own code, re-runs of board reports and a local chain:</p>
