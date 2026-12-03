@@ -21,6 +21,6 @@
 
 - In the browser, your own code gets the rules only; the examples carry gas measured when the site was built. Measuring your code needs the CLI or `make serve`.
 - A forecast extrapolates the fitted sizes. For whisper it said about 5,471 identities; the measured break is between 2,000 and 2,200. Read a forecast as a lower bound on the risk and check it with `assayer gas -check`.
-- No report has been confirmed by an independent wallet yet.
+- No report has been confirmed by an independent wallet yet. [How to confirm one from your wallet](https://github.com/longbds0108/Assayer/blob/main/docs/CONFIRM.md).
 
 Solo builder: [longbds0108](https://github.com/longbds0108). Independent project, not made or endorsed by the Gno.land team.

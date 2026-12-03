@@ -95,7 +95,7 @@ scripts/reproduce.sh 4               # prints REPRODUCED, or what differs
 scripts/reproduce.sh 4 <gnokey-key>  # and records the re-run on chain (board.Confirm)
 ```
 
-The board counts a confirmation only from a wallet other than the publisher's, and only when the result hashes to the same bytes. No report has been confirmed by an independent wallet yet. If you run one, it shows up on the board as *Reproduced by 1 other wallet*.
+The board counts a confirmation only from a wallet other than the publisher's, and only when the result hashes to the same bytes. No report has been confirmed by an independent wallet yet. If you run one, it shows up on the board as *Reproduced by 1 other wallet*. [docs/CONFIRM.md](docs/CONFIRM.md) walks through it, from a new key and the faucet to the confirmation on Onyx.
 
 ## Documentation
 
@@ -105,6 +105,7 @@ The board counts a confirmation only from a wallet other than the publisher's, a
 | [docs/RULES.md](docs/RULES.md) | the 21 rules and how they decide |
 | [docs/GAS.md](docs/GAS.md) | bench configs, offline and chain measurement, the fit, forecasts, scoring |
 | [docs/BOARD.md](docs/BOARD.md) | the on-chain board: trust model, API, reports on Onyx, deploying your own |
+| [docs/CONFIRM.md](docs/CONFIRM.md) | re-run a board report and confirm it from your own wallet, step by step |
 | [docs/EVALUATION.md](docs/EVALUATION.md) | precision on 35 realms by other builders in five samples, with every verdict |
 | [casestudy/whisper](casestudy/whisper/README.md) | before and after on another team's realm |
 

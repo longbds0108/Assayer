@@ -4,6 +4,9 @@
 #
 #   scripts/reproduce.sh <report-id>              # re-run and compare
 #   scripts/reproduce.sh <report-id> <gnokey-key> # and confirm on Onyx if identical
+#   scripts/reproduce.sh <report-id> [<gnokey-key>] -dir <source>
+#                                                 # for a report on code that is not
+#                                                 # deployed (report 5: the whisper fix)
 #
 # Needs: git, Go 1.22+, and this repository cloned with its history. If gno
 # v1.8.0 (the version Onyx runs) is not installed, it is fetched and built into
@@ -14,11 +17,14 @@
 set -euo pipefail
 
 ID="${1:-}"
-KEY="${2:-}"
 if [[ -z "$ID" ]]; then
-  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 fi
+shift
+KEY=""
+if [[ $# -gt 0 && "$1" != -* ]]; then KEY="$1"; shift; fi
+EXTRA=("$@")   # passed on to verify, e.g. -dir <source>
 
 BOARD="${ASSAYER_BOARD:-gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -61,7 +67,7 @@ if [[ ! -x "$BIN" ]]; then
 fi
 
 # Re-run; with a key, confirm on chain when the result is identical.
-ARGS=(verify "$ID" -board "$BOARD")
+ARGS=(verify "$ID" -board "$BOARD" ${EXTRA[@]+"${EXTRA[@]}"})
 if [[ -n "$KEY" ]]; then
   ARGS+=(-confirm -exec -key "$KEY")
 fi
