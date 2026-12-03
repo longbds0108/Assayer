@@ -1,0 +1,97 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+  "generated": "2026-12-03T04:37:02Z",
+  "target": "r/sys/names",
+  "pkgpath": "gno.land/r/sys/names",
+  "sourceHash": "8f9168b632ff8153de0708b9fd19bd0d7e5659b3e8f60103b6efd74bff629b3f",
+  "files": [
+    "render.gno",
+    "verifier.gno"
+  ],
+  "scores": {
+    "overall": 98,
+    "security": 97,
+    "state": 100,
+    "cost": 100,
+    "quality": 91
+  },
+  "deductions": [
+    {
+      "category": "security",
+      "points": 3,
+      "reason": "AS-S07 low at verifier.gno:59"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at render.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at render.gno:3"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at verifier.gno:123"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-S07",
+      "severity": "low",
+      "category": "security",
+      "file": "verifier.gno",
+      "line": 59,
+      "code": "admin   = address(\"g1skl80cuz8zq3lul9pgz5pc35l2pfzgxgfpsqkx\")",
+      "message": "`admin` is set once and no function can change it."
+    },
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "render.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "render.gno",
+      "line": 3,
+      "code": "func Render(_ string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "verifier.gno",
+      "line": 123,
+      "code": "func IsEnabled() bool {",
+      "func": "IsEnabled",
+      "message": "Exported IsEnabled has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    },
+    "AS-S07": {
+      "level": "unmeasured",
+      "sample": "E",
+      "engine": "6eba2e0d9474"
+    }
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "commit": "a689f81988e4-dirty"
+  }
+}

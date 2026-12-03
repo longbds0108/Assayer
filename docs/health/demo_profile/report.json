@@ -1,0 +1,596 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0",
+  "generated": "2026-12-03T04:37:14Z",
+  "target": "r/demo/profile",
+  "pkgpath": "gno.land/r/demo/profile",
+  "sourceHash": "dd1773e09ca894db736099fddf0a56f09456a8563c2a595b8f19b0066c23577c",
+  "files": [
+    "profile.gno",
+    "render.gno"
+  ],
+  "scores": {
+    "overall": 65,
+    "security": 100,
+    "state": 76,
+    "cost": 0,
+    "quality": 76
+  },
+  "deductions": [
+    {
+      "category": "state",
+      "points": 8,
+      "reason": "AS-T02 medium at profile.gno:72"
+    },
+    {
+      "category": "state",
+      "points": 8,
+      "reason": "AS-T02 medium at profile.gno:87"
+    },
+    {
+      "category": "state",
+      "points": 8,
+      "reason": "AS-T02 medium at profile.gno:102"
+    },
+    {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:24"
+    },
+    {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:29"
+    },
+    {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:34"
+    },
+    {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:52"
+    },
+    {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:58"
+    },
+    {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:64"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at profile.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:72"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:87"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:102"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:119"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:128"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:137"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at render.gno:100"
+    },
+    {
+      "category": "cost",
+      "points": 15,
+      "reason": "SetStringField measured O(n) (tx)"
+    },
+    {
+      "category": "cost",
+      "points": 35,
+      "reason": "SetStringField measured O(n^2) (tx)"
+    },
+    {
+      "category": "cost",
+      "points": 20,
+      "reason": "SetStringField exceeds 3B gas after ~98,458 items (≤ projectTo 1,000,000)"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-T02",
+      "severity": "medium",
+      "category": "state",
+      "file": "profile.gno",
+      "line": 72,
+      "code": "func SetStringField(cur realm, field, value string) bool {",
+      "func": "SetStringField",
+      "message": "SetStringField stores `field`, `value` into state with no length limit."
+    },
+    {
+      "rule": "AS-T02",
+      "severity": "medium",
+      "category": "state",
+      "file": "profile.gno",
+      "line": 87,
+      "code": "func SetIntField(cur realm, field string, value int) bool {",
+      "func": "SetIntField",
+      "message": "SetIntField stores `field` into state with no length limit."
+    },
+    {
+      "rule": "AS-T02",
+      "severity": "medium",
+      "category": "state",
+      "file": "profile.gno",
+      "line": 102,
+      "code": "func SetBoolField(cur realm, field string, value bool) bool {",
+      "func": "SetBoolField",
+      "message": "SetBoolField stores `field` into state with no length limit."
+    },
+    {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 24,
+      "code": "for field := range stringFields {",
+      "func": "homeHandler",
+      "message": "homeHandler walks all of `stringFields`; gas grows with its size.",
+      "related": [
+        "homeHandler"
+      ]
+    },
+    {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 29,
+      "code": "for field := range intFields {",
+      "func": "homeHandler",
+      "message": "homeHandler walks all of `intFields`; gas grows with its size.",
+      "related": [
+        "homeHandler"
+      ]
+    },
+    {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 34,
+      "code": "for field := range boolFields {",
+      "func": "homeHandler",
+      "message": "homeHandler walks all of `boolFields`; gas grows with its size.",
+      "related": [
+        "homeHandler"
+      ]
+    },
+    {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 52,
+      "code": "for field := range stringFields {",
+      "func": "profileHandler",
+      "message": "profileHandler walks all of `stringFields`; gas grows with its size.",
+      "related": [
+        "profileHandler"
+      ]
+    },
+    {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 58,
+      "code": "for field := range intFields {",
+      "func": "profileHandler",
+      "message": "profileHandler walks all of `intFields`; gas grows with its size.",
+      "related": [
+        "profileHandler"
+      ]
+    },
+    {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 64,
+      "code": "for field := range boolFields {",
+      "func": "profileHandler",
+      "message": "profileHandler walks all of `boolFields`; gas grows with its size.",
+      "related": [
+        "profileHandler"
+      ]
+    },
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 72,
+      "code": "func SetStringField(cur realm, field, value string) bool {",
+      "func": "SetStringField",
+      "message": "Exported SetStringField has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 87,
+      "code": "func SetIntField(cur realm, field string, value int) bool {",
+      "func": "SetIntField",
+      "message": "Exported SetIntField has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 102,
+      "code": "func SetBoolField(cur realm, field string, value bool) bool {",
+      "func": "SetBoolField",
+      "message": "Exported SetBoolField has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 119,
+      "code": "func GetStringField(addr address, field, def string) string {",
+      "func": "GetStringField",
+      "message": "Exported GetStringField has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 128,
+      "code": "func GetBoolField(addr address, field string, def bool) bool {",
+      "func": "GetBoolField",
+      "message": "Exported GetBoolField has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 137,
+      "code": "func GetIntField(addr address, field string, def int) int {",
+      "func": "GetIntField",
+      "message": "Exported GetIntField has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "render.gno",
+      "line": 100,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-G01": {
+      "level": "high",
+      "right": 31,
+      "judged": 36,
+      "sample": "E",
+      "engine": "6eba2e0d9474"
+    },
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    },
+    "AS-T02": {
+      "level": "medium",
+      "right": 4,
+      "judged": 4,
+      "sample": "E",
+      "engine": "6eba2e0d9474"
+    }
+  },
+  "funcs": [
+    {
+      "name": "SetStringField",
+      "crossing": true,
+      "points": [
+        {
+          "n": 10,
+          "gas": 382372,
+          "storage": 2117
+        },
+        {
+          "n": 50,
+          "gas": 366652,
+          "storage": 2098
+        },
+        {
+          "n": 100,
+          "gas": 447151,
+          "storage": 2116
+        },
+        {
+          "n": 200,
+          "gas": 487378,
+          "storage": 2122
+        },
+        {
+          "n": 400,
+          "gas": 528080,
+          "storage": 2116
+        }
+      ],
+      "fit": {
+        "class": "O(n)",
+        "a": 380620.3555830243,
+        "b": 405.9621343222085,
+        "r2": 0.8543095467891082
+      },
+      "class": "O(n)",
+      "maxN": 400,
+      "gasAtMaxN": 528080,
+      "gasPerItem": 406,
+      "storageBytes": 2116,
+      "storageClass": "O(1)",
+      "feeUgnot": 212129,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 406342755,
+      "maxTxGas": 3000000000,
+      "breaksAtN": 7388915
+    },
+    {
+      "name": "SetStringField",
+      "crossing": true,
+      "points": [
+        {
+          "n": 10,
+          "gas": 422819,
+          "storage": 2095
+        },
+        {
+          "n": 50,
+          "gas": 366348,
+          "storage": 2095
+        },
+        {
+          "n": 100,
+          "gas": 406726,
+          "storage": 2101
+        },
+        {
+          "n": 200,
+          "gas": 406726,
+          "storage": 2101
+        },
+        {
+          "n": 400,
+          "gas": 446894,
+          "storage": 2101
+        }
+      ],
+      "fit": {
+        "class": "O(n^2)",
+        "a": 396745.65136850456,
+        "b": 0.30942964796555533,
+        "r2": 0.5065946009780253
+      },
+      "class": "O(n^2)",
+      "maxN": 400,
+      "gasAtMaxN": 446894,
+      "gasPerItem": 247,
+      "storageBytes": 2101,
+      "storageClass": "O(1)",
+      "feeUgnot": 210547,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 309430044711,
+      "maxTxGas": 3000000000,
+      "breaksAtN": 98458
+    },
+    {
+      "name": "GetStringField",
+      "crossing": false,
+      "points": [
+        {
+          "n": 10,
+          "gas": 143189,
+          "storage": 0
+        },
+        {
+          "n": 50,
+          "gas": 163624,
+          "storage": 0
+        },
+        {
+          "n": 100,
+          "gas": 165049,
+          "storage": 0
+        },
+        {
+          "n": 200,
+          "gas": 177547,
+          "storage": 0
+        },
+        {
+          "n": 400,
+          "gas": 177547,
+          "storage": 0
+        }
+      ],
+      "fit": {
+        "class": "O(log n)",
+        "a": 122574.39450558212,
+        "b": 6711.6549906847495,
+        "r2": 0.9493812151248403
+      },
+      "class": "O(log n)",
+      "maxN": 400,
+      "gasAtMaxN": 177547,
+      "gasPerItem": 24,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 178,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 256348,
+      "maxTxGas": 3000000000
+    },
+    {
+      "name": "Render:",
+      "crossing": false,
+      "render": true,
+      "points": [
+        {
+          "n": 10,
+          "gas": 8065519,
+          "storage": 0
+        },
+        {
+          "n": 50,
+          "gas": 8065519,
+          "storage": 0
+        },
+        {
+          "n": 100,
+          "gas": 8065519,
+          "storage": 0
+        },
+        {
+          "n": 200,
+          "gas": 8065519,
+          "storage": 0
+        },
+        {
+          "n": 400,
+          "gas": 8065519,
+          "storage": 0
+        }
+      ],
+      "fit": {
+        "class": "O(1)",
+        "a": 8065519,
+        "b": 0,
+        "r2": 1
+      },
+      "class": "O(1)",
+      "maxN": 400,
+      "gasAtMaxN": 8065519,
+      "gasPerItem": 0,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 8066,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 8065519,
+      "maxTxGas": 3000000000
+    }
+  ],
+  "gas": {
+    "mode": "offline",
+    "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+    ],
+    "projectTo": 1000000,
+    "maxTxGas": 3000000000,
+    "ugnotPerGas": 0.001,
+    "storagePrice": 100
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "gno": "1.8.0",
+    "commit": "a689f81988e4-dirty"
+  },
+  "workload": {
+    "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+    ],
+    "projectTo": 1000000,
+    "maxTxGas": 3000000000,
+    "setup": {
+      "steps": [
+        {
+          "func": "SetStringField",
+          "args": [
+            "DisplayName",
+            "user {i}"
+          ]
+        }
+      ],
+      "callers": "distinct"
+    },
+    "calls": [
+      {
+        "func": "SetStringField",
+        "args": [
+          "DisplayName",
+          "newcomer"
+        ],
+        "caller": "fresh"
+      },
+      {
+        "func": "SetStringField",
+        "args": [
+          "Bio",
+          "an update"
+        ],
+        "caller": "first"
+      },
+      {
+        "func": "GetStringField",
+        "args": [
+          "{caller}",
+          "DisplayName",
+          ""
+        ],
+        "query": true
+      },
+      {
+        "render": ""
+      }
+    ]
+  }
+}

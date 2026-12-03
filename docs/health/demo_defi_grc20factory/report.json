@@ -1,0 +1,533 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0",
+  "generated": "2026-12-03T04:37:17Z",
+  "target": "r/demo/defi/grc20factory",
+  "pkgpath": "gno.land/r/demo/defi/grc20factory",
+  "sourceHash": "f3ea3d4322311d53e92c441db4e161c0b070367ce401975c577fc71caf9be305",
+  "files": [
+    "grc20factory.gno"
+  ],
+  "scores": {
+    "overall": 89,
+    "security": 100,
+    "state": 85,
+    "cost": 100,
+    "quality": 52
+  },
+  "deductions": [
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at grc20factory.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:29"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:34"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:56"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:61"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:66"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:71"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:76"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:81"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:88"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:95"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:114"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:120"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:132"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:137"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:148"
+    },
+    {
+      "category": "state",
+      "points": 15,
+      "reason": "Faucet storage per call grows O(n^2)"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 29,
+      "code": "func New(cur realm, name, symbol string, decimals int, initialMint, faucet int64) {",
+      "func": "New",
+      "message": "Exported New has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 34,
+      "code": "func NewWithAdmin(cur realm, name, symbol string, decimals int, initialMint, faucet int64, admin address) {",
+      "func": "NewWithAdmin",
+      "message": "Exported NewWithAdmin has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 56,
+      "code": "func Bank(symbol string) *grc20.Token {",
+      "func": "Bank",
+      "message": "Exported Bank has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 61,
+      "code": "func TotalSupply(symbol string) int64 {",
+      "func": "TotalSupply",
+      "message": "Exported TotalSupply has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 66,
+      "code": "func HasAddr(symbol string, owner address) bool {",
+      "func": "HasAddr",
+      "message": "Exported HasAddr has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 71,
+      "code": "func BalanceOf(symbol string, owner address) int64 {",
+      "func": "BalanceOf",
+      "message": "Exported BalanceOf has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 76,
+      "code": "func Allowance(symbol string, owner, spender address) int64 {",
+      "func": "Allowance",
+      "message": "Exported Allowance has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 81,
+      "code": "func Transfer(cur realm, symbol string, to address, amount int64) {",
+      "func": "Transfer",
+      "message": "Exported Transfer has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 88,
+      "code": "func Approve(cur realm, symbol string, spender address, amount int64) {",
+      "func": "Approve",
+      "message": "Exported Approve has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 95,
+      "code": "func TransferFrom(cur realm, symbol string, from, to address, amount int64) {",
+      "func": "TransferFrom",
+      "message": "Exported TransferFrom has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 114,
+      "code": "func Mint(cur realm, symbol string, to address, amount int64) {",
+      "func": "Mint",
+      "message": "Exported Mint has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 120,
+      "code": "func Burn(cur realm, symbol string, from address, amount int64) {",
+      "func": "Burn",
+      "message": "Exported Burn has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 132,
+      "code": "func TransferInstanceOwnership(cur realm, symbol string, newOwner address) {",
+      "func": "TransferInstanceOwnership",
+      "message": "Exported TransferInstanceOwnership has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 137,
+      "code": "func ListTokens(pageNumber, pageSize int) []*grc20.Token {",
+      "func": "ListTokens",
+      "message": "Exported ListTokens has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 148,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    }
+  },
+  "funcs": [
+    {
+      "name": "New",
+      "crossing": true,
+      "points": [
+        {
+          "n": 10,
+          "gas": 936764,
+          "storage": 7858
+        },
+        {
+          "n": 50,
+          "gas": 1319893,
+          "storage": 7910
+        },
+        {
+          "n": 100,
+          "gas": 1413676,
+          "storage": 7904
+        },
+        {
+          "n": 200,
+          "gas": 1311808,
+          "storage": 7904
+        },
+        {
+          "n": 400,
+          "gas": 1405722,
+          "storage": 7988
+        }
+      ],
+      "fit": {
+        "class": "O(log n)",
+        "a": 749819.3081023523,
+        "b": 82726.81659721074,
+        "r2": 0.7412204623791385
+      },
+      "class": "O(log n)",
+      "maxN": 400,
+      "gasAtMaxN": 1405722,
+      "gasPerItem": 299,
+      "storageBytes": 7988,
+      "storageClass": "O(1)",
+      "feeUgnot": 800206,
+      "projectTo": 100000,
+      "gasAtProjectTo": 2123882,
+      "maxTxGas": 3000000000
+    },
+    {
+      "name": "Faucet",
+      "crossing": true,
+      "points": [
+        {
+          "n": 10,
+          "gas": 239642,
+          "storage": 18
+        },
+        {
+          "n": 50,
+          "gas": 253502,
+          "storage": 23
+        },
+        {
+          "n": 100,
+          "gas": 261506,
+          "storage": 18
+        },
+        {
+          "n": 200,
+          "gas": 263475,
+          "storage": 18
+        },
+        {
+          "n": 400,
+          "gas": 269428,
+          "storage": 23
+        }
+      ],
+      "fit": {
+        "class": "O(log n)",
+        "a": 221890.30740249887,
+        "b": 5583.581302272482,
+        "r2": 0.9835182385286695
+      },
+      "class": "O(log n)",
+      "maxN": 400,
+      "gasAtMaxN": 269428,
+      "gasPerItem": 20,
+      "storageBytes": 23,
+      "storageClass": "O(n^2)",
+      "feeUgnot": 2570,
+      "projectTo": 100000,
+      "gasAtProjectTo": 314632,
+      "maxTxGas": 3000000000
+    },
+    {
+      "name": "BalanceOf",
+      "crossing": false,
+      "points": [
+        {
+          "n": 10,
+          "gas": 158409,
+          "storage": 0
+        },
+        {
+          "n": 50,
+          "gas": 172240,
+          "storage": 0
+        },
+        {
+          "n": 100,
+          "gas": 180214,
+          "storage": 0
+        },
+        {
+          "n": 200,
+          "gas": 182169,
+          "storage": 0
+        },
+        {
+          "n": 400,
+          "gas": 188107,
+          "storage": 0
+        }
+      ],
+      "fit": {
+        "class": "O(log n)",
+        "a": 140716.78996994768,
+        "b": 5566.450951683667,
+        "r2": 0.9834467431724445
+      },
+      "class": "O(log n)",
+      "maxN": 400,
+      "gasAtMaxN": 188107,
+      "gasPerItem": 20,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 189,
+      "projectTo": 100000,
+      "gasAtProjectTo": 233174,
+      "maxTxGas": 3000000000
+    },
+    {
+      "name": "Render:",
+      "crossing": false,
+      "render": true,
+      "points": [
+        {
+          "n": 10,
+          "gas": 10328232,
+          "storage": 0
+        },
+        {
+          "n": 50,
+          "gas": 20879102,
+          "storage": 0
+        },
+        {
+          "n": 100,
+          "gas": 21178098,
+          "storage": 0
+        },
+        {
+          "n": 200,
+          "gas": 21648597,
+          "storage": 0
+        },
+        {
+          "n": 400,
+          "gas": 21661400,
+          "storage": 0
+        }
+      ],
+      "fit": {
+        "class": "O(log n)",
+        "a": 5725696.004641881,
+        "b": 2102586.671809323,
+        "r2": 0.7567533502696577
+      },
+      "class": "O(log n)",
+      "maxN": 400,
+      "gasAtMaxN": 21661400,
+      "gasPerItem": 7593,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 21662,
+      "projectTo": 100000,
+      "gasAtProjectTo": 40648905,
+      "maxTxGas": 3000000000
+    }
+  ],
+  "gas": {
+    "mode": "offline",
+    "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+    ],
+    "projectTo": 100000,
+    "maxTxGas": 3000000000,
+    "ugnotPerGas": 0.001,
+    "storagePrice": 100
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "gno": "1.8.0",
+    "commit": "a689f81988e4-dirty"
+  },
+  "workload": {
+    "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+    ],
+    "projectTo": 100000,
+    "maxTxGas": 3000000000,
+    "setup": {
+      "func": "New",
+      "args": [
+        "Token {i}",
+        "TK{i}",
+        "6",
+        "1000000",
+        "100"
+      ]
+    },
+    "calls": [
+      {
+        "func": "New",
+        "args": [
+          "Bench token",
+          "BENCH",
+          "6",
+          "1000000",
+          "100"
+        ]
+      },
+      {
+        "func": "Faucet",
+        "args": [
+          "TK{mid}"
+        ]
+      },
+      {
+        "func": "BalanceOf",
+        "args": [
+          "TK{mid}",
+          "{caller}"
+        ],
+        "query": true
+      },
+      {
+        "render": ""
+      }
+    ]
+  }
+}

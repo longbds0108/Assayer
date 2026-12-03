@@ -631,6 +631,23 @@ pre.cmd { margin: 16px 0 0; padding: 14px 16px; border: 1px solid rgba(255, 255,
   .docs-sec { scroll-margin-top: 140px; }
 }
 @media (max-width: 760px) { #appHeader .sp-nav a { font-size: 10.5px; } }
-@media (max-width: 360px) {
-  #appHeader .sp-nav a { font-size: 9.5px; letter-spacing: 0; padding: 0 1px; }
+@media (max-width: 430px) {
+  #appHeader .sp-nav a { font-size: 9px; letter-spacing: -0.01em; padding: 0; }
+}
+@media (max-width: 360px) { #appHeader .sp-nav a { font-size: 8.5px; } }
+
+/* realm health */
+.health-tbl td.why { white-space: normal; min-width: 260px; max-width: 520px; color: var(--steel); }
+.health-tbl td.why b { color: var(--ink); font-weight: 600; }
+.noisy { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(232, 181, 76, 0.4); color: var(--med); white-space: nowrap; cursor: help; }
+.noisy-line { margin-top: 4px; }
+@media (max-width: 760px) {
+  .health-tbl thead { display: none; }
+  .health-tbl, .health-tbl tbody { display: block; }
+  .health-tbl tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 14px 16px; border-bottom: 1px solid var(--rule); }
+  .health-tbl tbody tr:last-child { border-bottom: 0; }
+  .health-tbl td { display: block; padding: 0; border: 0; white-space: normal; }
+  .health-tbl td.why { min-width: 0; max-width: none; }
+  .health-tbl td[data-label] { grid-column: 1 / -1; }
+  .health-tbl td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--steel-2); letter-spacing: .05em; text-transform: uppercase; margin-bottom: 1px; }
 }

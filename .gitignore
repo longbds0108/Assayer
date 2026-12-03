@@ -3,6 +3,9 @@ report.json
 report.md
 review.json
 review.md
+# The Realm health reports are data the app shows; keep them.
+!/docs/health/*/report.json
+!/docs/health/*/report.md
 /assayer-watch/
 .assayer-watch.json
 .DS_Store

@@ -1,0 +1,3065 @@
+{
+ "remote": "https://rpc.onyx.testnets.gno.land:443",
+ "tool": "0.5.0",
+ "engine": "6eba2e0d9474",
+ "gno": "1.8.0",
+ "realms": [
+  {
+   "path": "gno.land/r/sys/users",
+   "bench": "",
+   "measured": false,
+   "why": "users are registered by whitelisted controller realms or GovDAO proposals",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+    "generated": "2026-12-03T04:37:00Z",
+    "target": "r/sys/users",
+    "pkgpath": "gno.land/r/sys/users",
+    "sourceHash": "c92ed9aa4394be2d7eb3e0434922b83a4109bcef1cd2a4a2c31f7331cf5ea923",
+    "files": [
+     "admin.gno",
+     "api.gno",
+     "canonical.gno",
+     "errors.gno",
+     "render.gno",
+     "store.gno",
+     "users.gno"
+    ],
+    "scores": {
+     "overall": 98,
+     "security": 100,
+     "state": 100,
+     "cost": 100,
+     "quality": 85
+    },
+    "deductions": [
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at admin.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at errors.gno:52"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at render.gno:5"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at store.gno:44"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at store.gno:48"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "errors.gno",
+      "line": 52,
+      "code": "func (e ErrNotWhitelisted) Error() string {",
+      "func": "Error",
+      "message": "Exported Error has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "render.gno",
+      "line": 5,
+      "code": "func Render(_ string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "store.gno",
+      "line": 44,
+      "code": "func (u UserData) Name() string {",
+      "func": "Name",
+      "message": "Exported Name has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "store.gno",
+      "line": 48,
+      "code": "func (u UserData) Addr() address {",
+      "func": "Addr",
+      "message": "Exported Addr has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     }
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "commit": "a689f81988e4-dirty"
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/sys/users`\n\n**\ud83d\udfe2 98/100 \u00b7 5 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe2 **98** | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe2 85 |\n\nSource sha256 `c92ed9aa4394be2d7eb3e0434922b83a4109bcef1cd2a4a2c31f7331cf5ea923` \u00b7 admin.gno, api.gno, canonical.gno, errors.gno, render.gno, store.gno, users.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)).\n\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `admin.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `errors.gno:52` \u00b7 check of fact\n  Exported Error has no doc comment.\n  ```go\n  52: func (e ErrNotWhitelisted) Error() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `render.gno:5` \u00b7 check of fact\n  Exported Render has no doc comment.\n  ```go\n  5: func Render(_ string) string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `store.gno:44` \u00b7 check of fact\n  Exported Name has no doc comment.\n  ```go\n  44: func (u UserData) Name() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `store.gno:48` \u00b7 check of fact\n  Exported Addr has no doc comment.\n  ```go\n  48: func (u UserData) Addr() address {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| quality | \u22123 | AS-Q03 low at admin.gno:1 |\n| quality | \u22123 | AS-Q02 low at errors.gno:52 |\n| quality | \u22123 | AS-Q02 low at render.gno:5 |\n| quality | \u22123 | AS-Q02 low at store.gno:44 |\n| quality | \u22123 | AS-Q02 low at store.gno:48 |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  },
+  {
+   "path": "gno.land/r/gov/dao",
+   "bench": "",
+   "measured": false,
+   "why": "it forwards every proposal and vote to a DAO implementation that governance installs (none in a fresh deployment)",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+    "generated": "2026-12-03T04:37:01Z",
+    "target": "r/gov/dao",
+    "pkgpath": "gno.land/r/gov/dao",
+    "sourceHash": "1c225edf0f04ff0eaf4f1105c07070e7f7eeb79f8d1a9c59118e317ee1854071",
+    "files": [
+     "proxy.gno",
+     "types.gno"
+    ],
+    "scores": {
+     "overall": 87,
+     "security": 100,
+     "state": 100,
+     "cost": 100,
+     "quality": 16
+    },
+    "deductions": [
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at proxy.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at proxy.gno:93"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at proxy.gno:117"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at proxy.gno:225"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at proxy.gno:231"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:13"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:34"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:41"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:49"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:57"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:75"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:79"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:83"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:97"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:101"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:105"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:109"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:117"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:125"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:134"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:138"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:148"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:235"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:239"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:243"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:255"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:279"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:283"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "proxy.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "proxy.gno",
+      "line": 93,
+      "code": "func MustVoteOnProposal(cur realm, r VoteRequest) {",
+      "func": "MustVoteOnProposal",
+      "message": "Exported MustVoteOnProposal has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "proxy.gno",
+      "line": 117,
+      "code": "func MustGetProposal(pid ProposalID) *Proposal {",
+      "func": "MustGetProposal",
+      "message": "Exported MustGetProposal has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "proxy.gno",
+      "line": 225,
+      "code": "func AllowedDAOs() []string {",
+      "func": "AllowedDAOs",
+      "message": "Exported AllowedDAOs has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "proxy.gno",
+      "line": 231,
+      "code": "func InAllowedDAOs(pkg string) bool {",
+      "func": "InAllowedDAOs",
+      "message": "Exported InAllowedDAOs has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 13,
+      "code": "func (pid ProposalID) String() string {",
+      "func": "String",
+      "message": "Exported String has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 34,
+      "code": "func NewVoteRequest(option VoteOption, proposalID ProposalID) VoteRequest {",
+      "func": "NewVoteRequest",
+      "message": "Exported NewVoteRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 41,
+      "code": "func NewVoteRequestWithMetadata(option VoteOption, proposalID ProposalID, metadata interface{}) VoteRequest {",
+      "func": "NewVoteRequestWithMetadata",
+      "message": "Exported NewVoteRequestWithMetadata has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 49,
+      "code": "func NewProposalRequest(title string, description string, executor Executor) ProposalRequest {",
+      "func": "NewProposalRequest",
+      "message": "Exported NewProposalRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 57,
+      "code": "func NewProposalRequestWithFilter(title string, description string, executor Executor, filter Filter) ProposalRequest {",
+      "func": "NewProposalRequestWithFilter",
+      "message": "Exported NewProposalRequestWithFilter has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 75,
+      "code": "func (p *ProposalRequest) Title() string {",
+      "func": "Title",
+      "message": "Exported Title has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 79,
+      "code": "func (p *ProposalRequest) Description() string {",
+      "func": "Description",
+      "message": "Exported Description has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 83,
+      "code": "func (p *ProposalRequest) Filter() Filter {",
+      "func": "Filter",
+      "message": "Exported Filter has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 97,
+      "code": "func (p *Proposal) Author() address {",
+      "func": "Author",
+      "message": "Exported Author has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 101,
+      "code": "func (p *Proposal) Title() string {",
+      "func": "Title",
+      "message": "Exported Title has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 105,
+      "code": "func (p *Proposal) Description() string {",
+      "func": "Description",
+      "message": "Exported Description has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 109,
+      "code": "func (p *Proposal) ExecutorString() string {",
+      "func": "ExecutorString",
+      "message": "Exported ExecutorString has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 117,
+      "code": "func (p *Proposal) ExecutorCreationRealm() string {",
+      "func": "ExecutorCreationRealm",
+      "message": "Exported ExecutorCreationRealm has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 125,
+      "code": "func (p *Proposal) AllowedDAOs() []string {",
+      "func": "AllowedDAOs",
+      "message": "Exported AllowedDAOs has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 134,
+      "code": "func NewProposals() *Proposals {",
+      "func": "NewProposals",
+      "message": "Exported NewProposals has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 138,
+      "code": "func (ps *Proposals) SetProposal(p *Proposal) ProposalID {",
+      "func": "SetProposal",
+      "message": "Exported SetProposal has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 148,
+      "code": "func (ps *Proposals) GetProposal(pid ProposalID) *Proposal {",
+      "func": "GetProposal",
+      "message": "Exported GetProposal has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 235,
+      "code": "func (e *SimpleExecutor) String() string {",
+      "func": "String",
+      "message": "Exported String has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 239,
+      "code": "func (e *SimpleExecutor) CreationRealm() string {",
+      "func": "CreationRealm",
+      "message": "Exported CreationRealm has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 243,
+      "code": "func NewSafeExecutor(e Executor) *SafeExecutor {",
+      "func": "NewSafeExecutor",
+      "message": "Exported NewSafeExecutor has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 255,
+      "code": "func (e *SafeExecutor) Execute(cur realm) error {",
+      "func": "Execute",
+      "message": "Exported Execute has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 279,
+      "code": "func (e *SafeExecutor) String() string {",
+      "func": "String",
+      "message": "Exported String has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 283,
+      "code": "func (e *SafeExecutor) CreationRealm() string {",
+      "func": "CreationRealm",
+      "message": "Exported CreationRealm has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     }
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "commit": "a689f81988e4-dirty"
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/gov/dao`\n\n**\ud83d\udfe2 87/100 \u00b7 28 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe2 **87** | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udd34 16 |\n\nSource sha256 `1c225edf0f04ff0eaf4f1105c07070e7f7eeb79f8d1a9c59118e317ee1854071` \u00b7 proxy.gno, types.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)).\n\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `proxy.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `proxy.gno:93` \u00b7 check of fact\n  Exported MustVoteOnProposal has no doc comment.\n  ```go\n  93: func MustVoteOnProposal(cur realm, r VoteRequest) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `proxy.gno:117` \u00b7 check of fact\n  Exported MustGetProposal has no doc comment.\n  ```go\n  117: func MustGetProposal(pid ProposalID) *Proposal {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `proxy.gno:225` \u00b7 check of fact\n  Exported AllowedDAOs has no doc comment.\n  ```go\n  225: func AllowedDAOs() []string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `proxy.gno:231` \u00b7 check of fact\n  Exported InAllowedDAOs has no doc comment.\n  ```go\n  231: func InAllowedDAOs(pkg string) bool {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:13` \u00b7 check of fact\n  Exported String has no doc comment.\n  ```go\n  13: func (pid ProposalID) String() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:34` \u00b7 check of fact\n  Exported NewVoteRequest has no doc comment.\n  ```go\n  34: func NewVoteRequest(option VoteOption, proposalID ProposalID) VoteRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:41` \u00b7 check of fact\n  Exported NewVoteRequestWithMetadata has no doc comment.\n  ```go\n  41: func NewVoteRequestWithMetadata(option VoteOption, proposalID ProposalID, metadata interface{}) VoteRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:49` \u00b7 check of fact\n  Exported NewProposalRequest has no doc comment.\n  ```go\n  49: func NewProposalRequest(title string, description string, executor Executor) ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:57` \u00b7 check of fact\n  Exported NewProposalRequestWithFilter has no doc comment.\n  ```go\n  57: func NewProposalRequestWithFilter(title string, description string, executor Executor, filter Filter) ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:75` \u00b7 check of fact\n  Exported Title has no doc comment.\n  ```go\n  75: func (p *ProposalRequest) Title() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:79` \u00b7 check of fact\n  Exported Description has no doc comment.\n  ```go\n  79: func (p *ProposalRequest) Description() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:83` \u00b7 check of fact\n  Exported Filter has no doc comment.\n  ```go\n  83: func (p *ProposalRequest) Filter() Filter {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:97` \u00b7 check of fact\n  Exported Author has no doc comment.\n  ```go\n  97: func (p *Proposal) Author() address {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:101` \u00b7 check of fact\n  Exported Title has no doc comment.\n  ```go\n  101: func (p *Proposal) Title() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:105` \u00b7 check of fact\n  Exported Description has no doc comment.\n  ```go\n  105: func (p *Proposal) Description() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:109` \u00b7 check of fact\n  Exported ExecutorString has no doc comment.\n  ```go\n  109: func (p *Proposal) ExecutorString() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:117` \u00b7 check of fact\n  Exported ExecutorCreationRealm has no doc comment.\n  ```go\n  117: func (p *Proposal) ExecutorCreationRealm() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:125` \u00b7 check of fact\n  Exported AllowedDAOs has no doc comment.\n  ```go\n  125: func (p *Proposal) AllowedDAOs() []string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:134` \u00b7 check of fact\n  Exported NewProposals has no doc comment.\n  ```go\n  134: func NewProposals() *Proposals {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:138` \u00b7 check of fact\n  Exported SetProposal has no doc comment.\n  ```go\n  138: func (ps *Proposals) SetProposal(p *Proposal) ProposalID {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:148` \u00b7 check of fact\n  Exported GetProposal has no doc comment.\n  ```go\n  148: func (ps *Proposals) GetProposal(pid ProposalID) *Proposal {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:235` \u00b7 check of fact\n  Exported String has no doc comment.\n  ```go\n  235: func (e *SimpleExecutor) String() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:239` \u00b7 check of fact\n  Exported CreationRealm has no doc comment.\n  ```go\n  239: func (e *SimpleExecutor) CreationRealm() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:243` \u00b7 check of fact\n  Exported NewSafeExecutor has no doc comment.\n  ```go\n  243: func NewSafeExecutor(e Executor) *SafeExecutor {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:255` \u00b7 check of fact\n  Exported Execute has no doc comment.\n  ```go\n  255: func (e *SafeExecutor) Execute(cur realm) error {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:279` \u00b7 check of fact\n  Exported String has no doc comment.\n  ```go\n  279: func (e *SafeExecutor) String() string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `types.gno:283` \u00b7 check of fact\n  Exported CreationRealm has no doc comment.\n  ```go\n  283: func (e *SafeExecutor) CreationRealm() string {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| quality | \u22123 | AS-Q03 low at proxy.gno:1 |\n| quality | \u22123 | AS-Q02 low at proxy.gno:93 |\n| quality | \u22123 | AS-Q02 low at proxy.gno:117 |\n| quality | \u22123 | AS-Q02 low at proxy.gno:225 |\n| quality | \u22123 | AS-Q02 low at proxy.gno:231 |\n| quality | \u22123 | AS-Q02 low at types.gno:13 |\n| quality | \u22123 | AS-Q02 low at types.gno:34 |\n| quality | \u22123 | AS-Q02 low at types.gno:41 |\n| quality | \u22123 | AS-Q02 low at types.gno:49 |\n| quality | \u22123 | AS-Q02 low at types.gno:57 |\n| quality | \u22123 | AS-Q02 low at types.gno:75 |\n| quality | \u22123 | AS-Q02 low at types.gno:79 |\n| quality | \u22123 | AS-Q02 low at types.gno:83 |\n| quality | \u22123 | AS-Q02 low at types.gno:97 |\n| quality | \u22123 | AS-Q02 low at types.gno:101 |\n| quality | \u22123 | AS-Q02 low at types.gno:105 |\n| quality | \u22123 | AS-Q02 low at types.gno:109 |\n| quality | \u22123 | AS-Q02 low at types.gno:117 |\n| quality | \u22123 | AS-Q02 low at types.gno:125 |\n| quality | \u22123 | AS-Q02 low at types.gno:134 |\n| quality | \u22123 | AS-Q02 low at types.gno:138 |\n| quality | \u22123 | AS-Q02 low at types.gno:148 |\n| quality | \u22123 | AS-Q02 low at types.gno:235 |\n| quality | \u22123 | AS-Q02 low at types.gno:239 |\n| quality | \u22123 | AS-Q02 low at types.gno:243 |\n| quality | \u22123 | AS-Q02 low at types.gno:255 |\n| quality | \u22123 | AS-Q02 low at types.gno:279 |\n| quality | \u22123 | AS-Q02 low at types.gno:283 |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  },
+  {
+   "path": "gno.land/r/sys/names",
+   "bench": "",
+   "measured": false,
+   "why": "writes are admin-only (Enable) or GovDAO proposals",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+    "generated": "2026-12-03T04:37:02Z",
+    "target": "r/sys/names",
+    "pkgpath": "gno.land/r/sys/names",
+    "sourceHash": "8f9168b632ff8153de0708b9fd19bd0d7e5659b3e8f60103b6efd74bff629b3f",
+    "files": [
+     "render.gno",
+     "verifier.gno"
+    ],
+    "scores": {
+     "overall": 98,
+     "security": 97,
+     "state": 100,
+     "cost": 100,
+     "quality": 91
+    },
+    "deductions": [
+     {
+      "category": "security",
+      "points": 3,
+      "reason": "AS-S07 low at verifier.gno:59"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at render.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at render.gno:3"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at verifier.gno:123"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-S07",
+      "severity": "low",
+      "category": "security",
+      "file": "verifier.gno",
+      "line": 59,
+      "code": "admin   = address(\"g1skl80cuz8zq3lul9pgz5pc35l2pfzgxgfpsqkx\")",
+      "message": "`admin` is set once and no function can change it."
+     },
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "render.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "render.gno",
+      "line": 3,
+      "code": "func Render(_ string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "verifier.gno",
+      "line": 123,
+      "code": "func IsEnabled() bool {",
+      "func": "IsEnabled",
+      "message": "Exported IsEnabled has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     },
+     "AS-S07": {
+      "level": "unmeasured",
+      "sample": "E",
+      "engine": "6eba2e0d9474"
+     }
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "commit": "a689f81988e4-dirty"
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/sys/names`\n\n**\ud83d\udfe2 98/100 \u00b7 4 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe2 **98** | \ud83d\udfe2 97 | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe2 91 |\n\nSource sha256 `8f9168b632ff8153de0708b9fd19bd0d7e5659b3e8f60103b6efd74bff629b3f` \u00b7 render.gno, verifier.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)).\n\n### Security\n\n- **AS-S07** `low` Hard-coded admin that can never change \u00b7 `verifier.gno:59` \u00b7 advisory, confidence not measured (no findings on the held-out sample)\n  `admin` is set once and no function can change it.\n  ```go\n  59: admin   = address(\"g1skl80cuz8zq3lul9pgz5pc35l2pfzgxgfpsqkx\")\n  ```\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `render.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `render.gno:3` \u00b7 check of fact\n  Exported Render has no doc comment.\n  ```go\n  3: func Render(_ string) string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `verifier.gno:123` \u00b7 check of fact\n  Exported IsEnabled has no doc comment.\n  ```go\n  123: func IsEnabled() bool {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| security | \u22123 | AS-S07 low at verifier.gno:59 |\n| quality | \u22123 | AS-Q03 low at render.gno:1 |\n| quality | \u22123 | AS-Q02 low at render.gno:3 |\n| quality | \u22123 | AS-Q02 low at verifier.gno:123 |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  },
+  {
+   "path": "gno.land/r/sys/params",
+   "bench": "",
+   "measured": false,
+   "why": "writes are GovDAO proposals, or need the delegated manager realm",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+    "generated": "2026-12-03T04:37:04Z",
+    "target": "r/sys/params",
+    "pkgpath": "gno.land/r/sys/params",
+    "sourceHash": "595cdea74373f4c84345997c5cac8abde39194ea602aa673290bc3b05f69bde7",
+    "files": [
+     "delegate.gno",
+     "fee_collector.gno",
+     "halt.gno",
+     "params.gno",
+     "render.gno",
+     "run_submitters.gno",
+     "unlock.gno",
+     "valoper.gno",
+     "valset.gno"
+    ],
+    "scores": {
+     "overall": 90,
+     "security": 92,
+     "state": 100,
+     "cost": 100,
+     "quality": 55
+    },
+    "deductions": [
+     {
+      "category": "security",
+      "points": 8,
+      "reason": "AS-S06 medium at run_submitters.gno:98"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at delegate.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at fee_collector.gno:7"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:66"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:73"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:80"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:87"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:94"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:101"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:108"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:114"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:120"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at unlock.gno:14"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at unlock.gno:18"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at unlock.gno:22"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at unlock.gno:31"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-S06",
+      "severity": "medium",
+      "category": "security",
+      "file": "run_submitters.gno",
+      "line": 98,
+      "code": "func ProposeSetRunSubmittersManager(cur realm, pkgpath string) dao.ProposalRequest {",
+      "func": "ProposeSetRunSubmittersManager",
+      "message": "ProposeSetRunSubmittersManager looks admin-only but anyone can call it and it writes state."
+     },
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "delegate.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "fee_collector.gno",
+      "line": 7,
+      "code": "func NewSetFeeCollectorRequest(cur realm, addr address) dao.ProposalRequest {",
+      "func": "NewSetFeeCollectorRequest",
+      "message": "Exported NewSetFeeCollectorRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 66,
+      "code": "func NewSysParamStringPropRequest(cur realm, module, submodule, name, value string) dao.ProposalRequest {",
+      "func": "NewSysParamStringPropRequest",
+      "message": "Exported NewSysParamStringPropRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 73,
+      "code": "func NewSysParamInt64PropRequest(cur realm, module, submodule, name string, value int64) dao.ProposalRequest {",
+      "func": "NewSysParamInt64PropRequest",
+      "message": "Exported NewSysParamInt64PropRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 80,
+      "code": "func NewSysParamUint64PropRequest(cur realm, module, submodule, name string, value uint64) dao.ProposalRequest {",
+      "func": "NewSysParamUint64PropRequest",
+      "message": "Exported NewSysParamUint64PropRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 87,
+      "code": "func NewSysParamBoolPropRequest(cur realm, module, submodule, name string, value bool) dao.ProposalRequest {",
+      "func": "NewSysParamBoolPropRequest",
+      "message": "Exported NewSysParamBoolPropRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 94,
+      "code": "func NewSysParamBytesPropRequest(cur realm, module, submodule, name string, value []byte) dao.ProposalRequest {",
+      "func": "NewSysParamBytesPropRequest",
+      "message": "Exported NewSysParamBytesPropRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 101,
+      "code": "func NewSysParamStringsPropRequest(cur realm, module, submodule, name string, value []string) dao.ProposalRequest {",
+      "func": "NewSysParamStringsPropRequest",
+      "message": "Exported NewSysParamStringsPropRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 108,
+      "code": "func NewSysParamStringsPropRequestWithTitle(cur realm, module, submodule, name, title string, value []string) dao.ProposalRequest {",
+      "func": "NewSysParamStringsPropRequestWithTitle",
+      "message": "Exported NewSysParamStringsPropRequestWithTitle has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 114,
+      "code": "func NewSysParamStringsPropRequestAddWithTitle(cur realm, module, submodule, name, title string, value []string) dao.ProposalRequest {",
+      "func": "NewSysParamStringsPropRequestAddWithTitle",
+      "message": "Exported NewSysParamStringsPropRequestAddWithTitle has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 120,
+      "code": "func NewSysParamStringsPropRequestRemoveWithTitle(cur realm, module, submodule, name, title string, value []string) dao.ProposalRequest {",
+      "func": "NewSysParamStringsPropRequestRemoveWithTitle",
+      "message": "Exported NewSysParamStringsPropRequestRemoveWithTitle has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "unlock.gno",
+      "line": 14,
+      "code": "func ProposeUnlockTransferRequest(cur realm) dao.ProposalRequest {",
+      "func": "ProposeUnlockTransferRequest",
+      "message": "Exported ProposeUnlockTransferRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "unlock.gno",
+      "line": 18,
+      "code": "func ProposeLockTransferRequest(cur realm) dao.ProposalRequest {",
+      "func": "ProposeLockTransferRequest",
+      "message": "Exported ProposeLockTransferRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "unlock.gno",
+      "line": 22,
+      "code": "func ProposeAddUnrestrictedAcctsRequest(cur realm, addrs ...address) dao.ProposalRequest {",
+      "func": "ProposeAddUnrestrictedAcctsRequest",
+      "message": "Exported ProposeAddUnrestrictedAcctsRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "unlock.gno",
+      "line": 31,
+      "code": "func ProposeRemoveUnrestrictedAcctsRequest(cur realm, addrs ...address) dao.ProposalRequest {",
+      "func": "ProposeRemoveUnrestrictedAcctsRequest",
+      "message": "Exported ProposeRemoveUnrestrictedAcctsRequest has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     },
+     "AS-S06": {
+      "level": "unmeasured",
+      "sample": "E",
+      "engine": "6eba2e0d9474"
+     }
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "commit": "a689f81988e4-dirty"
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/sys/params`\n\n**\ud83d\udfe2 90/100 \u00b7 1 medium, 15 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe2 **90** | \ud83d\udfe2 92 | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe1 55 |\n\nSource sha256 `595cdea74373f4c84345997c5cac8abde39194ea602aa673290bc3b05f69bde7` \u00b7 delegate.gno, fee_collector.gno, halt.gno, params.gno, render.gno, run_submitters.gno, unlock.gno, valoper.gno, valset.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)).\n\n### Security\n\n- **AS-S06** `medium` Privileged-looking function writes state with no caller check \u00b7 `run_submitters.gno:98` \u00b7 advisory, confidence not measured (no findings on the held-out sample)\n  ProposeSetRunSubmittersManager looks admin-only but anyone can call it and it writes state.\n  ```go\n  98: func ProposeSetRunSubmittersManager(cur realm, pkgpath string) dao.ProposalRequest {\n  ```\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `delegate.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `fee_collector.gno:7` \u00b7 check of fact\n  Exported NewSetFeeCollectorRequest has no doc comment.\n  ```go\n  7: func NewSetFeeCollectorRequest(cur realm, addr address) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `params.gno:66` \u00b7 check of fact\n  Exported NewSysParamStringPropRequest has no doc comment.\n  ```go\n  66: func NewSysParamStringPropRequest(cur realm, module, submodule, name, value string) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `params.gno:73` \u00b7 check of fact\n  Exported NewSysParamInt64PropRequest has no doc comment.\n  ```go\n  73: func NewSysParamInt64PropRequest(cur realm, module, submodule, name string, value int64) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `params.gno:80` \u00b7 check of fact\n  Exported NewSysParamUint64PropRequest has no doc comment.\n  ```go\n  80: func NewSysParamUint64PropRequest(cur realm, module, submodule, name string, value uint64) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `params.gno:87` \u00b7 check of fact\n  Exported NewSysParamBoolPropRequest has no doc comment.\n  ```go\n  87: func NewSysParamBoolPropRequest(cur realm, module, submodule, name string, value bool) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `params.gno:94` \u00b7 check of fact\n  Exported NewSysParamBytesPropRequest has no doc comment.\n  ```go\n  94: func NewSysParamBytesPropRequest(cur realm, module, submodule, name string, value []byte) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `params.gno:101` \u00b7 check of fact\n  Exported NewSysParamStringsPropRequest has no doc comment.\n  ```go\n  101: func NewSysParamStringsPropRequest(cur realm, module, submodule, name string, value []string) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `params.gno:108` \u00b7 check of fact\n  Exported NewSysParamStringsPropRequestWithTitle has no doc comment.\n  ```go\n  108: func NewSysParamStringsPropRequestWithTitle(cur realm, module, submodule, name, title string, value []string) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `params.gno:114` \u00b7 check of fact\n  Exported NewSysParamStringsPropRequestAddWithTitle has no doc comment.\n  ```go\n  114: func NewSysParamStringsPropRequestAddWithTitle(cur realm, module, submodule, name, title string, value []string) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `params.gno:120` \u00b7 check of fact\n  Exported NewSysParamStringsPropRequestRemoveWithTitle has no doc comment.\n  ```go\n  120: func NewSysParamStringsPropRequestRemoveWithTitle(cur realm, module, submodule, name, title string, value []string) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `unlock.gno:14` \u00b7 check of fact\n  Exported ProposeUnlockTransferRequest has no doc comment.\n  ```go\n  14: func ProposeUnlockTransferRequest(cur realm) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `unlock.gno:18` \u00b7 check of fact\n  Exported ProposeLockTransferRequest has no doc comment.\n  ```go\n  18: func ProposeLockTransferRequest(cur realm) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `unlock.gno:22` \u00b7 check of fact\n  Exported ProposeAddUnrestrictedAcctsRequest has no doc comment.\n  ```go\n  22: func ProposeAddUnrestrictedAcctsRequest(cur realm, addrs ...address) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `unlock.gno:31` \u00b7 check of fact\n  Exported ProposeRemoveUnrestrictedAcctsRequest has no doc comment.\n  ```go\n  31: func ProposeRemoveUnrestrictedAcctsRequest(cur realm, addrs ...address) dao.ProposalRequest {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| security | \u22128 | AS-S06 medium at run_submitters.gno:98 |\n| quality | \u22123 | AS-Q03 low at delegate.gno:1 |\n| quality | \u22123 | AS-Q02 low at fee_collector.gno:7 |\n| quality | \u22123 | AS-Q02 low at params.gno:66 |\n| quality | \u22123 | AS-Q02 low at params.gno:73 |\n| quality | \u22123 | AS-Q02 low at params.gno:80 |\n| quality | \u22123 | AS-Q02 low at params.gno:87 |\n| quality | \u22123 | AS-Q02 low at params.gno:94 |\n| quality | \u22123 | AS-Q02 low at params.gno:101 |\n| quality | \u22123 | AS-Q02 low at params.gno:108 |\n| quality | \u22123 | AS-Q02 low at params.gno:114 |\n| quality | \u22123 | AS-Q02 low at params.gno:120 |\n| quality | \u22123 | AS-Q02 low at unlock.gno:14 |\n| quality | \u22123 | AS-Q02 low at unlock.gno:18 |\n| quality | \u22123 | AS-Q02 low at unlock.gno:22 |\n| quality | \u22123 | AS-Q02 low at unlock.gno:31 |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  },
+  {
+   "path": "gno.land/r/sys/cla",
+   "bench": "cla.json",
+   "measured": true,
+   "why": "",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0",
+    "generated": "2026-12-03T04:37:05Z",
+    "target": "r/sys/cla",
+    "pkgpath": "gno.land/r/sys/cla",
+    "sourceHash": "2fe02a558929ef1b0363904674e57929a543fd6cc6859d0c957080c4bf275763",
+    "files": [
+     "admin.gno",
+     "cla.gno",
+     "render.gno"
+    ],
+    "scores": {
+     "overall": 95,
+     "security": 100,
+     "state": 100,
+     "cost": 85,
+     "quality": 94
+    },
+    "deductions": [
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at admin.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at render.gno:10"
+     },
+     {
+      "category": "cost",
+      "points": 15,
+      "reason": "Sign measured O(n) (tx)"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "render.gno",
+      "line": 10,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     }
+    },
+    "funcs": [
+     {
+      "name": "Sign",
+      "crossing": true,
+      "points": [
+       {
+        "n": 10,
+        "gas": 372444,
+        "storage": 2026
+       },
+       {
+        "n": 50,
+        "gas": 356688,
+        "storage": 2016
+       },
+       {
+        "n": 100,
+        "gas": 437091,
+        "storage": 2034
+       },
+       {
+        "n": 200,
+        "gas": 477270,
+        "storage": 2040
+       },
+       {
+        "n": 400,
+        "gas": 518187,
+        "storage": 2034
+       }
+      ],
+      "fit": {
+       "class": "O(n)",
+       "a": 370613.1965389369,
+       "b": 406.0710754017305,
+       "r2": 0.8550424288641925
+      },
+      "class": "O(n)",
+      "maxN": 400,
+      "gasAtMaxN": 518187,
+      "gasPerItem": 406,
+      "storageBytes": 2034,
+      "storageClass": "O(1)",
+      "feeUgnot": 203919,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 406441689,
+      "maxTxGas": 3000000000,
+      "breaksAtN": 7386957
+     },
+     {
+      "name": "HasValidSignature",
+      "crossing": false,
+      "points": [
+       {
+        "n": 10,
+        "gas": 101850,
+        "storage": 0
+       },
+       {
+        "n": 50,
+        "gas": 101850,
+        "storage": 0
+       },
+       {
+        "n": 100,
+        "gas": 101850,
+        "storage": 0
+       },
+       {
+        "n": 200,
+        "gas": 101850,
+        "storage": 0
+       },
+       {
+        "n": 400,
+        "gas": 101850,
+        "storage": 0
+       }
+      ],
+      "fit": {
+       "class": "O(1)",
+       "a": 101850,
+       "b": 0,
+       "r2": 1
+      },
+      "class": "O(1)",
+      "maxN": 400,
+      "gasAtMaxN": 101850,
+      "gasPerItem": 0,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 102,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 101850,
+      "maxTxGas": 3000000000
+     },
+     {
+      "name": "Render:",
+      "crossing": false,
+      "render": true,
+      "points": [
+       {
+        "n": 10,
+        "gas": 152412,
+        "storage": 0
+       },
+       {
+        "n": 50,
+        "gas": 152412,
+        "storage": 0
+       },
+       {
+        "n": 100,
+        "gas": 152412,
+        "storage": 0
+       },
+       {
+        "n": 200,
+        "gas": 152412,
+        "storage": 0
+       },
+       {
+        "n": 400,
+        "gas": 152412,
+        "storage": 0
+       }
+      ],
+      "fit": {
+       "class": "O(1)",
+       "a": 152412,
+       "b": 0,
+       "r2": 1
+      },
+      "class": "O(1)",
+      "maxN": 400,
+      "gasAtMaxN": 152412,
+      "gasPerItem": 0,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 153,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 152412,
+      "maxTxGas": 3000000000
+     }
+    ],
+    "gas": {
+     "mode": "offline",
+     "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+     ],
+     "projectTo": 1000000,
+     "maxTxGas": 3000000000,
+     "ugnotPerGas": 0.001,
+     "storagePrice": 100
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "gno": "1.8.0",
+     "commit": "a689f81988e4-dirty"
+    },
+    "workload": {
+     "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+     ],
+     "projectTo": 1000000,
+     "maxTxGas": 3000000000,
+     "setup": {
+      "steps": [
+       {
+        "func": "Sign",
+        "args": [
+         ""
+        ]
+       }
+      ],
+      "callers": "distinct"
+     },
+     "calls": [
+      {
+       "func": "Sign",
+       "args": [
+        ""
+       ],
+       "caller": "fresh"
+      },
+      {
+       "func": "HasValidSignature",
+       "args": [
+        "{caller}"
+       ],
+       "query": true
+      },
+      {
+       "render": ""
+      }
+     ]
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/sys/cla`\n\n**\ud83d\udfe2 95/100 \u00b7 2 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe2 **95** | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe2 85 | \ud83d\udfe2 94 |\n\nSource sha256 `2fe02a558929ef1b0363904674e57929a543fd6cc6859d0c957080c4bf275763` \u00b7 admin.gno, cla.gno, render.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0\n\n## Measured gas (authoritative)\n\nEach function was run at growing state sizes with `gno test`. The same gno version, engine and workload give the same gas to the unit.\n\nMode **offline**, sizes [10 50 100 200 400], forecast to n = 1,000,000, gas limit 3B.\n\n| Function | Kind | Complexity | Gas @ n | Gas / extra item | Storage \u0394 | Fee @ n | Gas @ forecast | Breaks at n |\n|---|---|---|---|---|---|---|---|---|\n| Sign | tx | O(n) | 518.2k @ 400 | 406 | +2034 B | 203,919 ugnot | 406.44M | **~7,386,957** |\n| HasValidSignature | query | O(1) | 101.8k @ 400 | 0 | +0 B | 102 ugnot | 101.8k | \u2014 |\n| Render: | query | O(1) | 152.4k @ 400 | 0 | +0 B | 153 ugnot | 152.4k | \u2014 |\n\n- Sign is O(n): 518.2k gas at n=400, ~406 gas per extra item; extrapolated from the measured sizes, it would no longer be called after about 7,386,957 items (limit 3B gas, same workload).\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)). The measured gas above is the authoritative result.\n\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `admin.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `render.gno:10` \u00b7 check of fact\n  Exported Render has no doc comment.\n  ```go\n  10: func Render(path string) string {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| quality | \u22123 | AS-Q03 low at admin.gno:1 |\n| quality | \u22123 | AS-Q02 low at render.gno:10 |\n| cost | \u221215 | Sign measured O(n) (tx) |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  },
+  {
+   "path": "gno.land/r/gnoland/blog",
+   "bench": "",
+   "measured": false,
+   "why": "posts come from moderators or GovDAO proposals; comments need an existing post and an allowed commenter",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+    "generated": "2026-12-03T04:37:09Z",
+    "target": "r/gnoland/blog",
+    "pkgpath": "gno.land/r/gnoland/blog",
+    "sourceHash": "52fd9360993138a7b23db250131f8ef22ec55f2b0fe892ec5eb16d1b79d73a78",
+    "files": [
+     "admin.gno",
+     "gnoblog.gno",
+     "util.gno"
+    ],
+    "scores": {
+     "overall": 87,
+     "security": 84,
+     "state": 100,
+     "cost": 100,
+     "quality": 52
+    },
+    "deductions": [
+     {
+      "category": "security",
+      "points": 8,
+      "reason": "AS-S09 medium at admin.gno:99"
+     },
+     {
+      "category": "security",
+      "points": 8,
+      "reason": "AS-S09 medium at admin.gno:104"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at admin.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:26"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:31"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:36"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:41"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:46"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:64"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:85"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:94"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:99"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:104"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:109"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at gnoblog.gno:14"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at gnoblog.gno:23"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at gnoblog.gno:27"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at gnoblog.gno:31"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-S09",
+      "severity": "medium",
+      "category": "security",
+      "file": "admin.gno",
+      "line": 99,
+      "code": "func ModAddCommenter(_ realm, addr address) {",
+      "func": "ModAddCommenter",
+      "message": "Address argument `addr` of ModAddCommenter is used without `addr.IsValid()`."
+     },
+     {
+      "rule": "AS-S09",
+      "severity": "medium",
+      "category": "security",
+      "file": "admin.gno",
+      "line": 104,
+      "code": "func ModDelCommenter(_ realm, addr address) {",
+      "func": "ModDelCommenter",
+      "message": "Address argument `addr` of ModDelCommenter is used without `addr.IsValid()`."
+     },
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 26,
+      "code": "func AdminSetAdminAddr(_ realm, addr address) {",
+      "func": "AdminSetAdminAddr",
+      "message": "Exported AdminSetAdminAddr has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 31,
+      "code": "func AdminSetInPause(_ realm, state bool) {",
+      "func": "AdminSetInPause",
+      "message": "Exported AdminSetInPause has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 36,
+      "code": "func AdminAddModerator(_ realm, addr address) {",
+      "func": "AdminAddModerator",
+      "message": "Exported AdminAddModerator has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 41,
+      "code": "func AdminRemoveModerator(_ realm, addr address) {",
+      "func": "AdminRemoveModerator",
+      "message": "Exported AdminRemoveModerator has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 46,
+      "code": "func NewPostProposalRequest(cur realm, slug, title, body, publicationDate, authors, tags string) dao.ProposalRequest {",
+      "func": "NewPostProposalRequest",
+      "message": "Exported NewPostProposalRequest has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 64,
+      "code": "func ModAddPost(_ realm, slug, title, body, publicationDate, authors, tags string) {",
+      "func": "ModAddPost",
+      "message": "Exported ModAddPost has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 85,
+      "code": "func ModEditPost(_ realm, slug, title, body, publicationDate, authors, tags string) {",
+      "func": "ModEditPost",
+      "message": "Exported ModEditPost has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 94,
+      "code": "func ModRemovePost(_ realm, slug string) {",
+      "func": "ModRemovePost",
+      "message": "Exported ModRemovePost has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 99,
+      "code": "func ModAddCommenter(_ realm, addr address) {",
+      "func": "ModAddCommenter",
+      "message": "Exported ModAddCommenter has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 104,
+      "code": "func ModDelCommenter(_ realm, addr address) {",
+      "func": "ModDelCommenter",
+      "message": "Exported ModDelCommenter has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 109,
+      "code": "func ModDelComment(_ realm, slug string, index int) {",
+      "func": "ModDelComment",
+      "message": "Exported ModDelComment has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "gnoblog.gno",
+      "line": 14,
+      "code": "func AddComment(_ realm, postSlug, comment string) {",
+      "func": "AddComment",
+      "message": "Exported AddComment has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "gnoblog.gno",
+      "line": 23,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "gnoblog.gno",
+      "line": 27,
+      "code": "func RenderLastPostsWidget(limit int) string {",
+      "func": "RenderLastPostsWidget",
+      "message": "Exported RenderLastPostsWidget has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "gnoblog.gno",
+      "line": 31,
+      "code": "func PostExists(slug string) bool {",
+      "func": "PostExists",
+      "message": "Exported PostExists has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     },
+     "AS-S09": {
+      "level": "low",
+      "judged": 3,
+      "sample": "E",
+      "engine": "6eba2e0d9474"
+     }
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "commit": "a689f81988e4-dirty"
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/gnoland/blog`\n\n**\ud83d\udfe2 87/100 \u00b7 2 medium, 16 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe2 **87** | \ud83d\udfe2 84 | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe1 52 |\n\nSource sha256 `52fd9360993138a7b23db250131f8ef22ec55f2b0fe892ec5eb16d1b79d73a78` \u00b7 admin.gno, gnoblog.gno, util.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)).\n\n### Security\n\n- **AS-S09** `medium` Address argument used without IsValid() \u00b7 `admin.gno:99` \u00b7 advisory, low confidence (0 of 3 right on held-out sample E)\n  Address argument `addr` of ModAddCommenter is used without `addr.IsValid()`.\n  ```go\n  99: func ModAddCommenter(_ realm, addr address) {\n  ```\n- **AS-S09** `medium` Address argument used without IsValid() \u00b7 `admin.gno:104` \u00b7 advisory, low confidence (0 of 3 right on held-out sample E)\n  Address argument `addr` of ModDelCommenter is used without `addr.IsValid()`.\n  ```go\n  104: func ModDelCommenter(_ realm, addr address) {\n  ```\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `admin.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:26` \u00b7 check of fact\n  Exported AdminSetAdminAddr has no doc comment.\n  ```go\n  26: func AdminSetAdminAddr(_ realm, addr address) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:31` \u00b7 check of fact\n  Exported AdminSetInPause has no doc comment.\n  ```go\n  31: func AdminSetInPause(_ realm, state bool) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:36` \u00b7 check of fact\n  Exported AdminAddModerator has no doc comment.\n  ```go\n  36: func AdminAddModerator(_ realm, addr address) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:41` \u00b7 check of fact\n  Exported AdminRemoveModerator has no doc comment.\n  ```go\n  41: func AdminRemoveModerator(_ realm, addr address) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:46` \u00b7 check of fact\n  Exported NewPostProposalRequest has no doc comment.\n  ```go\n  46: func NewPostProposalRequest(cur realm, slug, title, body, publicationDate, authors, tags string) dao.ProposalRequest {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:64` \u00b7 check of fact\n  Exported ModAddPost has no doc comment.\n  ```go\n  64: func ModAddPost(_ realm, slug, title, body, publicationDate, authors, tags string) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:85` \u00b7 check of fact\n  Exported ModEditPost has no doc comment.\n  ```go\n  85: func ModEditPost(_ realm, slug, title, body, publicationDate, authors, tags string) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:94` \u00b7 check of fact\n  Exported ModRemovePost has no doc comment.\n  ```go\n  94: func ModRemovePost(_ realm, slug string) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:99` \u00b7 check of fact\n  Exported ModAddCommenter has no doc comment.\n  ```go\n  99: func ModAddCommenter(_ realm, addr address) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:104` \u00b7 check of fact\n  Exported ModDelCommenter has no doc comment.\n  ```go\n  104: func ModDelCommenter(_ realm, addr address) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `admin.gno:109` \u00b7 check of fact\n  Exported ModDelComment has no doc comment.\n  ```go\n  109: func ModDelComment(_ realm, slug string, index int) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `gnoblog.gno:14` \u00b7 check of fact\n  Exported AddComment has no doc comment.\n  ```go\n  14: func AddComment(_ realm, postSlug, comment string) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `gnoblog.gno:23` \u00b7 check of fact\n  Exported Render has no doc comment.\n  ```go\n  23: func Render(path string) string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `gnoblog.gno:27` \u00b7 check of fact\n  Exported RenderLastPostsWidget has no doc comment.\n  ```go\n  27: func RenderLastPostsWidget(limit int) string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `gnoblog.gno:31` \u00b7 check of fact\n  Exported PostExists has no doc comment.\n  ```go\n  31: func PostExists(slug string) bool {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| security | \u22128 | AS-S09 medium at admin.gno:99 |\n| security | \u22128 | AS-S09 medium at admin.gno:104 |\n| quality | \u22123 | AS-Q03 low at admin.gno:1 |\n| quality | \u22123 | AS-Q02 low at admin.gno:26 |\n| quality | \u22123 | AS-Q02 low at admin.gno:31 |\n| quality | \u22123 | AS-Q02 low at admin.gno:36 |\n| quality | \u22123 | AS-Q02 low at admin.gno:41 |\n| quality | \u22123 | AS-Q02 low at admin.gno:46 |\n| quality | \u22123 | AS-Q02 low at admin.gno:64 |\n| quality | \u22123 | AS-Q02 low at admin.gno:85 |\n| quality | \u22123 | AS-Q02 low at admin.gno:94 |\n| quality | \u22123 | AS-Q02 low at admin.gno:99 |\n| quality | \u22123 | AS-Q02 low at admin.gno:104 |\n| quality | \u22123 | AS-Q02 low at admin.gno:109 |\n| quality | \u22123 | AS-Q02 low at gnoblog.gno:14 |\n| quality | \u22123 | AS-Q02 low at gnoblog.gno:23 |\n| quality | \u22123 | AS-Q02 low at gnoblog.gno:27 |\n| quality | \u22123 | AS-Q02 low at gnoblog.gno:31 |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  },
+  {
+   "path": "gno.land/r/gnoland/wugnot",
+   "bench": "",
+   "measured": false,
+   "why": "Deposit needs coins sent with the call, which the bench cannot attach yet",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+    "generated": "2026-12-03T04:37:10Z",
+    "target": "r/gnoland/wugnot",
+    "pkgpath": "gno.land/r/gnoland/wugnot",
+    "sourceHash": "5cdb492e4ef8ba8c6d62409ba9bab1ade560b5d5a6f5eeec1cc65c23a807e69a",
+    "files": [
+     "wugnot.gno"
+    ],
+    "scores": {
+     "overall": 96,
+     "security": 100,
+     "state": 100,
+     "cost": 100,
+     "quality": 70
+    },
+    "deductions": [
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at wugnot.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:31"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:45"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:61"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:77"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:81"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:85"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:89"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:94"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:99"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 31,
+      "code": "func Deposit(cur realm) {",
+      "func": "Deposit",
+      "message": "Exported Deposit has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 45,
+      "code": "func Withdraw(cur realm, amount int64) {",
+      "func": "Withdraw",
+      "message": "Exported Withdraw has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 61,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 77,
+      "code": "func TotalSupply() int64 {",
+      "func": "TotalSupply",
+      "message": "Exported TotalSupply has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 81,
+      "code": "func BalanceOf(owner address) int64 {",
+      "func": "BalanceOf",
+      "message": "Exported BalanceOf has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 85,
+      "code": "func Allowance(owner, spender address) int64 {",
+      "func": "Allowance",
+      "message": "Exported Allowance has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 89,
+      "code": "func Transfer(cur realm, to address, amount int64) {",
+      "func": "Transfer",
+      "message": "Exported Transfer has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 94,
+      "code": "func Approve(cur realm, spender address, amount int64) {",
+      "func": "Approve",
+      "message": "Exported Approve has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 99,
+      "code": "func TransferFrom(cur realm, from, to address, amount int64) {",
+      "func": "TransferFrom",
+      "message": "Exported TransferFrom has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     }
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "commit": "a689f81988e4-dirty"
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/gnoland/wugnot`\n\n**\ud83d\udfe2 96/100 \u00b7 10 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe2 **96** | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe1 70 |\n\nSource sha256 `5cdb492e4ef8ba8c6d62409ba9bab1ade560b5d5a6f5eeec1cc65c23a807e69a` \u00b7 wugnot.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)).\n\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `wugnot.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `wugnot.gno:31` \u00b7 check of fact\n  Exported Deposit has no doc comment.\n  ```go\n  31: func Deposit(cur realm) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `wugnot.gno:45` \u00b7 check of fact\n  Exported Withdraw has no doc comment.\n  ```go\n  45: func Withdraw(cur realm, amount int64) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `wugnot.gno:61` \u00b7 check of fact\n  Exported Render has no doc comment.\n  ```go\n  61: func Render(path string) string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `wugnot.gno:77` \u00b7 check of fact\n  Exported TotalSupply has no doc comment.\n  ```go\n  77: func TotalSupply() int64 {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `wugnot.gno:81` \u00b7 check of fact\n  Exported BalanceOf has no doc comment.\n  ```go\n  81: func BalanceOf(owner address) int64 {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `wugnot.gno:85` \u00b7 check of fact\n  Exported Allowance has no doc comment.\n  ```go\n  85: func Allowance(owner, spender address) int64 {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `wugnot.gno:89` \u00b7 check of fact\n  Exported Transfer has no doc comment.\n  ```go\n  89: func Transfer(cur realm, to address, amount int64) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `wugnot.gno:94` \u00b7 check of fact\n  Exported Approve has no doc comment.\n  ```go\n  94: func Approve(cur realm, spender address, amount int64) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `wugnot.gno:99` \u00b7 check of fact\n  Exported TransferFrom has no doc comment.\n  ```go\n  99: func TransferFrom(cur realm, from, to address, amount int64) {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| quality | \u22123 | AS-Q03 low at wugnot.gno:1 |\n| quality | \u22123 | AS-Q02 low at wugnot.gno:31 |\n| quality | \u22123 | AS-Q02 low at wugnot.gno:45 |\n| quality | \u22123 | AS-Q02 low at wugnot.gno:61 |\n| quality | \u22123 | AS-Q02 low at wugnot.gno:77 |\n| quality | \u22123 | AS-Q02 low at wugnot.gno:81 |\n| quality | \u22123 | AS-Q02 low at wugnot.gno:85 |\n| quality | \u22123 | AS-Q02 low at wugnot.gno:89 |\n| quality | \u22123 | AS-Q02 low at wugnot.gno:94 |\n| quality | \u22123 | AS-Q02 low at wugnot.gno:99 |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  },
+  {
+   "path": "gno.land/r/gnoland/coins",
+   "bench": "",
+   "measured": false,
+   "why": "read-only: it has no write function",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+    "generated": "2026-12-03T04:37:11Z",
+    "target": "r/gnoland/coins",
+    "pkgpath": "gno.land/r/gnoland/coins",
+    "sourceHash": "b1e8a083bec22798b0e2add9be8374a449b1fd58f0f35322921720c2fa31386b",
+    "files": [
+     "coins.gno"
+    ],
+    "scores": {
+     "overall": 99,
+     "security": 100,
+     "state": 100,
+     "cost": 100,
+     "quality": 94
+    },
+    "deductions": [
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at coins.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at coins.gno:65"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "coins.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "coins.gno",
+      "line": 65,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     }
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "commit": "a689f81988e4-dirty"
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/gnoland/coins`\n\n**\ud83d\udfe2 99/100 \u00b7 2 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe2 **99** | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe2 94 |\n\nSource sha256 `b1e8a083bec22798b0e2add9be8374a449b1fd58f0f35322921720c2fa31386b` \u00b7 coins.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)).\n\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `coins.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `coins.gno:65` \u00b7 check of fact\n  Exported Render has no doc comment.\n  ```go\n  65: func Render(path string) string {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| quality | \u22123 | AS-Q03 low at coins.gno:1 |\n| quality | \u22123 | AS-Q02 low at coins.gno:65 |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  },
+  {
+   "path": "gno.land/r/gnops/valopers",
+   "bench": "",
+   "measured": false,
+   "why": "Register needs the caller's own address and an allowed validator public key",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+    "generated": "2026-12-03T04:37:12Z",
+    "target": "r/gnops/valopers",
+    "pkgpath": "gno.land/r/gnops/valopers",
+    "sourceHash": "2de1947f9b52d80a93294e238157488658478d06423e04134925e379ca3b7d22",
+    "files": [
+     "admin.gno",
+     "init.gno",
+     "valopers.gno"
+    ],
+    "scores": {
+     "overall": 99,
+     "security": 100,
+     "state": 100,
+     "cost": 100,
+     "quality": 91
+    },
+    "deductions": [
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at admin.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at valopers.gno:120"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at valopers.gno:127"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "valopers.gno",
+      "line": 120,
+      "code": "func AddToAuthList(cur realm, addr address, member address) {",
+      "func": "AddToAuthList",
+      "message": "Exported AddToAuthList has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "valopers.gno",
+      "line": 127,
+      "code": "func DeleteFromAuthList(cur realm, addr address, member address) {",
+      "func": "DeleteFromAuthList",
+      "message": "Exported DeleteFromAuthList has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     }
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "commit": "a689f81988e4-dirty"
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/gnops/valopers`\n\n**\ud83d\udfe2 99/100 \u00b7 3 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe2 **99** | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe2 100 | \ud83d\udfe2 91 |\n\nSource sha256 `2de1947f9b52d80a93294e238157488658478d06423e04134925e379ca3b7d22` \u00b7 admin.gno, init.gno, valopers.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)).\n\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `admin.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `valopers.gno:120` \u00b7 check of fact\n  Exported AddToAuthList has no doc comment.\n  ```go\n  120: func AddToAuthList(cur realm, addr address, member address) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `valopers.gno:127` \u00b7 check of fact\n  Exported DeleteFromAuthList has no doc comment.\n  ```go\n  127: func DeleteFromAuthList(cur realm, addr address, member address) {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| quality | \u22123 | AS-Q03 low at admin.gno:1 |\n| quality | \u22123 | AS-Q02 low at valopers.gno:120 |\n| quality | \u22123 | AS-Q02 low at valopers.gno:127 |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  },
+  {
+   "path": "gno.land/r/demo/profile",
+   "bench": "profile.json",
+   "measured": true,
+   "why": "",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0",
+    "generated": "2026-12-03T04:37:14Z",
+    "target": "r/demo/profile",
+    "pkgpath": "gno.land/r/demo/profile",
+    "sourceHash": "dd1773e09ca894db736099fddf0a56f09456a8563c2a595b8f19b0066c23577c",
+    "files": [
+     "profile.gno",
+     "render.gno"
+    ],
+    "scores": {
+     "overall": 65,
+     "security": 100,
+     "state": 76,
+     "cost": 0,
+     "quality": 76
+    },
+    "deductions": [
+     {
+      "category": "state",
+      "points": 8,
+      "reason": "AS-T02 medium at profile.gno:72"
+     },
+     {
+      "category": "state",
+      "points": 8,
+      "reason": "AS-T02 medium at profile.gno:87"
+     },
+     {
+      "category": "state",
+      "points": 8,
+      "reason": "AS-T02 medium at profile.gno:102"
+     },
+     {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:24"
+     },
+     {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:29"
+     },
+     {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:34"
+     },
+     {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:52"
+     },
+     {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:58"
+     },
+     {
+      "category": "cost",
+      "points": 8,
+      "reason": "AS-G01 medium at render.gno:64"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at profile.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:72"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:87"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:102"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:119"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:128"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at profile.gno:137"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at render.gno:100"
+     },
+     {
+      "category": "cost",
+      "points": 15,
+      "reason": "SetStringField measured O(n) (tx)"
+     },
+     {
+      "category": "cost",
+      "points": 35,
+      "reason": "SetStringField measured O(n^2) (tx)"
+     },
+     {
+      "category": "cost",
+      "points": 20,
+      "reason": "SetStringField exceeds 3B gas after ~98,458 items (\u2264 projectTo 1,000,000)"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-T02",
+      "severity": "medium",
+      "category": "state",
+      "file": "profile.gno",
+      "line": 72,
+      "code": "func SetStringField(cur realm, field, value string) bool {",
+      "func": "SetStringField",
+      "message": "SetStringField stores `field`, `value` into state with no length limit."
+     },
+     {
+      "rule": "AS-T02",
+      "severity": "medium",
+      "category": "state",
+      "file": "profile.gno",
+      "line": 87,
+      "code": "func SetIntField(cur realm, field string, value int) bool {",
+      "func": "SetIntField",
+      "message": "SetIntField stores `field` into state with no length limit."
+     },
+     {
+      "rule": "AS-T02",
+      "severity": "medium",
+      "category": "state",
+      "file": "profile.gno",
+      "line": 102,
+      "code": "func SetBoolField(cur realm, field string, value bool) bool {",
+      "func": "SetBoolField",
+      "message": "SetBoolField stores `field` into state with no length limit."
+     },
+     {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 24,
+      "code": "for field := range stringFields {",
+      "func": "homeHandler",
+      "message": "homeHandler walks all of `stringFields`; gas grows with its size.",
+      "related": [
+       "homeHandler"
+      ]
+     },
+     {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 29,
+      "code": "for field := range intFields {",
+      "func": "homeHandler",
+      "message": "homeHandler walks all of `intFields`; gas grows with its size.",
+      "related": [
+       "homeHandler"
+      ]
+     },
+     {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 34,
+      "code": "for field := range boolFields {",
+      "func": "homeHandler",
+      "message": "homeHandler walks all of `boolFields`; gas grows with its size.",
+      "related": [
+       "homeHandler"
+      ]
+     },
+     {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 52,
+      "code": "for field := range stringFields {",
+      "func": "profileHandler",
+      "message": "profileHandler walks all of `stringFields`; gas grows with its size.",
+      "related": [
+       "profileHandler"
+      ]
+     },
+     {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 58,
+      "code": "for field := range intFields {",
+      "func": "profileHandler",
+      "message": "profileHandler walks all of `intFields`; gas grows with its size.",
+      "related": [
+       "profileHandler"
+      ]
+     },
+     {
+      "rule": "AS-G01",
+      "severity": "medium",
+      "category": "cost",
+      "file": "render.gno",
+      "line": 64,
+      "code": "for field := range boolFields {",
+      "func": "profileHandler",
+      "message": "profileHandler walks all of `boolFields`; gas grows with its size.",
+      "related": [
+       "profileHandler"
+      ]
+     },
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 72,
+      "code": "func SetStringField(cur realm, field, value string) bool {",
+      "func": "SetStringField",
+      "message": "Exported SetStringField has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 87,
+      "code": "func SetIntField(cur realm, field string, value int) bool {",
+      "func": "SetIntField",
+      "message": "Exported SetIntField has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 102,
+      "code": "func SetBoolField(cur realm, field string, value bool) bool {",
+      "func": "SetBoolField",
+      "message": "Exported SetBoolField has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 119,
+      "code": "func GetStringField(addr address, field, def string) string {",
+      "func": "GetStringField",
+      "message": "Exported GetStringField has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 128,
+      "code": "func GetBoolField(addr address, field string, def bool) bool {",
+      "func": "GetBoolField",
+      "message": "Exported GetBoolField has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "profile.gno",
+      "line": 137,
+      "code": "func GetIntField(addr address, field string, def int) int {",
+      "func": "GetIntField",
+      "message": "Exported GetIntField has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "render.gno",
+      "line": 100,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-G01": {
+      "level": "high",
+      "right": 31,
+      "judged": 36,
+      "sample": "E",
+      "engine": "6eba2e0d9474"
+     },
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     },
+     "AS-T02": {
+      "level": "medium",
+      "right": 4,
+      "judged": 4,
+      "sample": "E",
+      "engine": "6eba2e0d9474"
+     }
+    },
+    "funcs": [
+     {
+      "name": "SetStringField",
+      "crossing": true,
+      "points": [
+       {
+        "n": 10,
+        "gas": 382372,
+        "storage": 2117
+       },
+       {
+        "n": 50,
+        "gas": 366652,
+        "storage": 2098
+       },
+       {
+        "n": 100,
+        "gas": 447151,
+        "storage": 2116
+       },
+       {
+        "n": 200,
+        "gas": 487378,
+        "storage": 2122
+       },
+       {
+        "n": 400,
+        "gas": 528080,
+        "storage": 2116
+       }
+      ],
+      "fit": {
+       "class": "O(n)",
+       "a": 380620.3555830243,
+       "b": 405.9621343222085,
+       "r2": 0.8543095467891082
+      },
+      "class": "O(n)",
+      "maxN": 400,
+      "gasAtMaxN": 528080,
+      "gasPerItem": 406,
+      "storageBytes": 2116,
+      "storageClass": "O(1)",
+      "feeUgnot": 212129,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 406342755,
+      "maxTxGas": 3000000000,
+      "breaksAtN": 7388915
+     },
+     {
+      "name": "SetStringField",
+      "crossing": true,
+      "points": [
+       {
+        "n": 10,
+        "gas": 422819,
+        "storage": 2095
+       },
+       {
+        "n": 50,
+        "gas": 366348,
+        "storage": 2095
+       },
+       {
+        "n": 100,
+        "gas": 406726,
+        "storage": 2101
+       },
+       {
+        "n": 200,
+        "gas": 406726,
+        "storage": 2101
+       },
+       {
+        "n": 400,
+        "gas": 446894,
+        "storage": 2101
+       }
+      ],
+      "fit": {
+       "class": "O(n^2)",
+       "a": 396745.65136850456,
+       "b": 0.30942964796555533,
+       "r2": 0.5065946009780253
+      },
+      "class": "O(n^2)",
+      "maxN": 400,
+      "gasAtMaxN": 446894,
+      "gasPerItem": 247,
+      "storageBytes": 2101,
+      "storageClass": "O(1)",
+      "feeUgnot": 210547,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 309430044711,
+      "maxTxGas": 3000000000,
+      "breaksAtN": 98458
+     },
+     {
+      "name": "GetStringField",
+      "crossing": false,
+      "points": [
+       {
+        "n": 10,
+        "gas": 143189,
+        "storage": 0
+       },
+       {
+        "n": 50,
+        "gas": 163624,
+        "storage": 0
+       },
+       {
+        "n": 100,
+        "gas": 165049,
+        "storage": 0
+       },
+       {
+        "n": 200,
+        "gas": 177547,
+        "storage": 0
+       },
+       {
+        "n": 400,
+        "gas": 177547,
+        "storage": 0
+       }
+      ],
+      "fit": {
+       "class": "O(log n)",
+       "a": 122574.39450558212,
+       "b": 6711.6549906847495,
+       "r2": 0.9493812151248403
+      },
+      "class": "O(log n)",
+      "maxN": 400,
+      "gasAtMaxN": 177547,
+      "gasPerItem": 24,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 178,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 256348,
+      "maxTxGas": 3000000000
+     },
+     {
+      "name": "Render:",
+      "crossing": false,
+      "render": true,
+      "points": [
+       {
+        "n": 10,
+        "gas": 8065519,
+        "storage": 0
+       },
+       {
+        "n": 50,
+        "gas": 8065519,
+        "storage": 0
+       },
+       {
+        "n": 100,
+        "gas": 8065519,
+        "storage": 0
+       },
+       {
+        "n": 200,
+        "gas": 8065519,
+        "storage": 0
+       },
+       {
+        "n": 400,
+        "gas": 8065519,
+        "storage": 0
+       }
+      ],
+      "fit": {
+       "class": "O(1)",
+       "a": 8065519,
+       "b": 0,
+       "r2": 1
+      },
+      "class": "O(1)",
+      "maxN": 400,
+      "gasAtMaxN": 8065519,
+      "gasPerItem": 0,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 8066,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 8065519,
+      "maxTxGas": 3000000000
+     }
+    ],
+    "gas": {
+     "mode": "offline",
+     "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+     ],
+     "projectTo": 1000000,
+     "maxTxGas": 3000000000,
+     "ugnotPerGas": 0.001,
+     "storagePrice": 100
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "gno": "1.8.0",
+     "commit": "a689f81988e4-dirty"
+    },
+    "workload": {
+     "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+     ],
+     "projectTo": 1000000,
+     "maxTxGas": 3000000000,
+     "setup": {
+      "steps": [
+       {
+        "func": "SetStringField",
+        "args": [
+         "DisplayName",
+         "user {i}"
+        ]
+       }
+      ],
+      "callers": "distinct"
+     },
+     "calls": [
+      {
+       "func": "SetStringField",
+       "args": [
+        "DisplayName",
+        "newcomer"
+       ],
+       "caller": "fresh"
+      },
+      {
+       "func": "SetStringField",
+       "args": [
+        "Bio",
+        "an update"
+       ],
+       "caller": "first"
+      },
+      {
+       "func": "GetStringField",
+       "args": [
+        "{caller}",
+        "DisplayName",
+        ""
+       ],
+       "query": true
+      },
+      {
+       "render": ""
+      }
+     ]
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/demo/profile`\n\n**\ud83d\udfe1 65/100 \u00b7 9 medium, 8 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe1 **65** | \ud83d\udfe2 100 | \ud83d\udfe1 76 | \ud83d\udd34 0 | \ud83d\udfe1 76 |\n\nSource sha256 `dd1773e09ca894db736099fddf0a56f09456a8563c2a595b8f19b0066c23577c` \u00b7 profile.gno, render.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0\n\n## Measured gas (authoritative)\n\nEach function was run at growing state sizes with `gno test`. The same gno version, engine and workload give the same gas to the unit.\n\nMode **offline**, sizes [10 50 100 200 400], forecast to n = 1,000,000, gas limit 3B.\n\n| Function | Kind | Complexity | Gas @ n | Gas / extra item | Storage \u0394 | Fee @ n | Gas @ forecast | Breaks at n |\n|---|---|---|---|---|---|---|---|---|\n| SetStringField | tx | O(n) | 528.1k @ 400 | 406 | +2116 B | 212,129 ugnot | 406.34M | **~7,388,915** |\n| SetStringField | tx | O(n^2) | 446.9k @ 400 | 247 | +2101 B | 210,547 ugnot | 309.43B | **~98,458** \u26a0 |\n| GetStringField | query | O(log n) | 177.5k @ 400 | 24 | +0 B | 178 ugnot | 256.3k | \u2014 |\n| Render: | query | O(1) | 8.07M @ 400 | 0 | +0 B | 8,066 ugnot | 8.07M | \u2014 |\n\n- SetStringField is O(n): 528.1k gas at n=400, ~406 gas per extra item; extrapolated from the measured sizes, it would no longer be called after about 7,388,915 items (limit 3B gas, same workload).\n- SetStringField is O(n^2): 446.9k gas at n=400, ~247 gas per extra item; extrapolated from the measured sizes, it would no longer be called after about 98,458 items (limit 3B gas, same workload).\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)). The measured gas above is the authoritative result.\n\n### State\n\n- **AS-T02** `medium` Unbounded string stored into a collection \u00b7 `profile.gno:72` \u00b7 advisory, medium confidence (4 of 4 right on held-out sample E)\n  SetStringField stores `field`, `value` into state with no length limit.\n  ```go\n  72: func SetStringField(cur realm, field, value string) bool {\n  ```\n- **AS-T02** `medium` Unbounded string stored into a collection \u00b7 `profile.gno:87` \u00b7 advisory, medium confidence (4 of 4 right on held-out sample E)\n  SetIntField stores `field` into state with no length limit.\n  ```go\n  87: func SetIntField(cur realm, field string, value int) bool {\n  ```\n- **AS-T02** `medium` Unbounded string stored into a collection \u00b7 `profile.gno:102` \u00b7 advisory, medium confidence (4 of 4 right on held-out sample E)\n  SetBoolField stores `field` into state with no length limit.\n  ```go\n  102: func SetBoolField(cur realm, field string, value bool) bool {\n  ```\n### Cost\n\n- **AS-G01** `medium` Unbounded iteration over state \u00b7 `render.gno:24` \u00b7 advisory, high confidence (31 of 36 right on held-out sample E)\n  homeHandler walks all of `stringFields`; gas grows with its size.\n  ```go\n  24: for field := range stringFields {\n  ```\n- **AS-G01** `medium` Unbounded iteration over state \u00b7 `render.gno:29` \u00b7 advisory, high confidence (31 of 36 right on held-out sample E)\n  homeHandler walks all of `intFields`; gas grows with its size.\n  ```go\n  29: for field := range intFields {\n  ```\n- **AS-G01** `medium` Unbounded iteration over state \u00b7 `render.gno:34` \u00b7 advisory, high confidence (31 of 36 right on held-out sample E)\n  homeHandler walks all of `boolFields`; gas grows with its size.\n  ```go\n  34: for field := range boolFields {\n  ```\n- **AS-G01** `medium` Unbounded iteration over state \u00b7 `render.gno:52` \u00b7 advisory, high confidence (31 of 36 right on held-out sample E)\n  profileHandler walks all of `stringFields`; gas grows with its size.\n  ```go\n  52: for field := range stringFields {\n  ```\n- **AS-G01** `medium` Unbounded iteration over state \u00b7 `render.gno:58` \u00b7 advisory, high confidence (31 of 36 right on held-out sample E)\n  profileHandler walks all of `intFields`; gas grows with its size.\n  ```go\n  58: for field := range intFields {\n  ```\n- **AS-G01** `medium` Unbounded iteration over state \u00b7 `render.gno:64` \u00b7 advisory, high confidence (31 of 36 right on held-out sample E)\n  profileHandler walks all of `boolFields`; gas grows with its size.\n  ```go\n  64: for field := range boolFields {\n  ```\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `profile.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `profile.gno:72` \u00b7 check of fact\n  Exported SetStringField has no doc comment.\n  ```go\n  72: func SetStringField(cur realm, field, value string) bool {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `profile.gno:87` \u00b7 check of fact\n  Exported SetIntField has no doc comment.\n  ```go\n  87: func SetIntField(cur realm, field string, value int) bool {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `profile.gno:102` \u00b7 check of fact\n  Exported SetBoolField has no doc comment.\n  ```go\n  102: func SetBoolField(cur realm, field string, value bool) bool {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `profile.gno:119` \u00b7 check of fact\n  Exported GetStringField has no doc comment.\n  ```go\n  119: func GetStringField(addr address, field, def string) string {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `profile.gno:128` \u00b7 check of fact\n  Exported GetBoolField has no doc comment.\n  ```go\n  128: func GetBoolField(addr address, field string, def bool) bool {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `profile.gno:137` \u00b7 check of fact\n  Exported GetIntField has no doc comment.\n  ```go\n  137: func GetIntField(addr address, field string, def int) int {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `render.gno:100` \u00b7 check of fact\n  Exported Render has no doc comment.\n  ```go\n  100: func Render(path string) string {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| state | \u22128 | AS-T02 medium at profile.gno:72 |\n| state | \u22128 | AS-T02 medium at profile.gno:87 |\n| state | \u22128 | AS-T02 medium at profile.gno:102 |\n| cost | \u22128 | AS-G01 medium at render.gno:24 |\n| cost | \u22128 | AS-G01 medium at render.gno:29 |\n| cost | \u22128 | AS-G01 medium at render.gno:34 |\n| cost | \u22128 | AS-G01 medium at render.gno:52 |\n| cost | \u22128 | AS-G01 medium at render.gno:58 |\n| cost | \u22128 | AS-G01 medium at render.gno:64 |\n| quality | \u22123 | AS-Q03 low at profile.gno:1 |\n| quality | \u22123 | AS-Q02 low at profile.gno:72 |\n| quality | \u22123 | AS-Q02 low at profile.gno:87 |\n| quality | \u22123 | AS-Q02 low at profile.gno:102 |\n| quality | \u22123 | AS-Q02 low at profile.gno:119 |\n| quality | \u22123 | AS-Q02 low at profile.gno:128 |\n| quality | \u22123 | AS-Q02 low at profile.gno:137 |\n| quality | \u22123 | AS-Q02 low at render.gno:100 |\n| cost | \u221215 | SetStringField measured O(n) (tx) |\n| cost | \u221235 | SetStringField measured O(n^2) (tx) |\n| cost | \u221220 | SetStringField exceeds 3B gas after ~98,458 items (\u2264 projectTo 1,000,000) |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  },
+  {
+   "path": "gno.land/r/demo/defi/grc20factory",
+   "bench": "grc20factory.json",
+   "measured": true,
+   "why": "",
+   "report": {
+    "tool": "assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0",
+    "generated": "2026-12-03T04:37:17Z",
+    "target": "r/demo/defi/grc20factory",
+    "pkgpath": "gno.land/r/demo/defi/grc20factory",
+    "sourceHash": "f3ea3d4322311d53e92c441db4e161c0b070367ce401975c577fc71caf9be305",
+    "files": [
+     "grc20factory.gno"
+    ],
+    "scores": {
+     "overall": 89,
+     "security": 100,
+     "state": 85,
+     "cost": 100,
+     "quality": 52
+    },
+    "deductions": [
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at grc20factory.gno:1"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:29"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:34"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:56"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:61"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:66"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:71"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:76"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:81"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:88"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:95"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:114"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:120"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:132"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:137"
+     },
+     {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at grc20factory.gno:148"
+     },
+     {
+      "category": "state",
+      "points": 15,
+      "reason": "Faucet storage per call grows O(n^2)"
+     }
+    ],
+    "findings": [
+     {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 29,
+      "code": "func New(cur realm, name, symbol string, decimals int, initialMint, faucet int64) {",
+      "func": "New",
+      "message": "Exported New has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 34,
+      "code": "func NewWithAdmin(cur realm, name, symbol string, decimals int, initialMint, faucet int64, admin address) {",
+      "func": "NewWithAdmin",
+      "message": "Exported NewWithAdmin has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 56,
+      "code": "func Bank(symbol string) *grc20.Token {",
+      "func": "Bank",
+      "message": "Exported Bank has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 61,
+      "code": "func TotalSupply(symbol string) int64 {",
+      "func": "TotalSupply",
+      "message": "Exported TotalSupply has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 66,
+      "code": "func HasAddr(symbol string, owner address) bool {",
+      "func": "HasAddr",
+      "message": "Exported HasAddr has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 71,
+      "code": "func BalanceOf(symbol string, owner address) int64 {",
+      "func": "BalanceOf",
+      "message": "Exported BalanceOf has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 76,
+      "code": "func Allowance(symbol string, owner, spender address) int64 {",
+      "func": "Allowance",
+      "message": "Exported Allowance has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 81,
+      "code": "func Transfer(cur realm, symbol string, to address, amount int64) {",
+      "func": "Transfer",
+      "message": "Exported Transfer has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 88,
+      "code": "func Approve(cur realm, symbol string, spender address, amount int64) {",
+      "func": "Approve",
+      "message": "Exported Approve has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 95,
+      "code": "func TransferFrom(cur realm, symbol string, from, to address, amount int64) {",
+      "func": "TransferFrom",
+      "message": "Exported TransferFrom has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 114,
+      "code": "func Mint(cur realm, symbol string, to address, amount int64) {",
+      "func": "Mint",
+      "message": "Exported Mint has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 120,
+      "code": "func Burn(cur realm, symbol string, from address, amount int64) {",
+      "func": "Burn",
+      "message": "Exported Burn has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 132,
+      "code": "func TransferInstanceOwnership(cur realm, symbol string, newOwner address) {",
+      "func": "TransferInstanceOwnership",
+      "message": "Exported TransferInstanceOwnership has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 137,
+      "code": "func ListTokens(pageNumber, pageSize int) []*grc20.Token {",
+      "func": "ListTokens",
+      "message": "Exported ListTokens has no doc comment."
+     },
+     {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "grc20factory.gno",
+      "line": 148,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+     }
+    ],
+    "confidence": {
+     "AS-Q02": {
+      "level": "fact"
+     },
+     "AS-Q03": {
+      "level": "fact"
+     }
+    },
+    "funcs": [
+     {
+      "name": "New",
+      "crossing": true,
+      "points": [
+       {
+        "n": 10,
+        "gas": 936764,
+        "storage": 7858
+       },
+       {
+        "n": 50,
+        "gas": 1319893,
+        "storage": 7910
+       },
+       {
+        "n": 100,
+        "gas": 1413676,
+        "storage": 7904
+       },
+       {
+        "n": 200,
+        "gas": 1311808,
+        "storage": 7904
+       },
+       {
+        "n": 400,
+        "gas": 1405722,
+        "storage": 7988
+       }
+      ],
+      "fit": {
+       "class": "O(log n)",
+       "a": 749819.3081023523,
+       "b": 82726.81659721074,
+       "r2": 0.7412204623791385
+      },
+      "class": "O(log n)",
+      "maxN": 400,
+      "gasAtMaxN": 1405722,
+      "gasPerItem": 299,
+      "storageBytes": 7988,
+      "storageClass": "O(1)",
+      "feeUgnot": 800206,
+      "projectTo": 100000,
+      "gasAtProjectTo": 2123882,
+      "maxTxGas": 3000000000
+     },
+     {
+      "name": "Faucet",
+      "crossing": true,
+      "points": [
+       {
+        "n": 10,
+        "gas": 239642,
+        "storage": 18
+       },
+       {
+        "n": 50,
+        "gas": 253502,
+        "storage": 23
+       },
+       {
+        "n": 100,
+        "gas": 261506,
+        "storage": 18
+       },
+       {
+        "n": 200,
+        "gas": 263475,
+        "storage": 18
+       },
+       {
+        "n": 400,
+        "gas": 269428,
+        "storage": 23
+       }
+      ],
+      "fit": {
+       "class": "O(log n)",
+       "a": 221890.30740249887,
+       "b": 5583.581302272482,
+       "r2": 0.9835182385286695
+      },
+      "class": "O(log n)",
+      "maxN": 400,
+      "gasAtMaxN": 269428,
+      "gasPerItem": 20,
+      "storageBytes": 23,
+      "storageClass": "O(n^2)",
+      "feeUgnot": 2570,
+      "projectTo": 100000,
+      "gasAtProjectTo": 314632,
+      "maxTxGas": 3000000000
+     },
+     {
+      "name": "BalanceOf",
+      "crossing": false,
+      "points": [
+       {
+        "n": 10,
+        "gas": 158409,
+        "storage": 0
+       },
+       {
+        "n": 50,
+        "gas": 172240,
+        "storage": 0
+       },
+       {
+        "n": 100,
+        "gas": 180214,
+        "storage": 0
+       },
+       {
+        "n": 200,
+        "gas": 182169,
+        "storage": 0
+       },
+       {
+        "n": 400,
+        "gas": 188107,
+        "storage": 0
+       }
+      ],
+      "fit": {
+       "class": "O(log n)",
+       "a": 140716.78996994768,
+       "b": 5566.450951683667,
+       "r2": 0.9834467431724445
+      },
+      "class": "O(log n)",
+      "maxN": 400,
+      "gasAtMaxN": 188107,
+      "gasPerItem": 20,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 189,
+      "projectTo": 100000,
+      "gasAtProjectTo": 233174,
+      "maxTxGas": 3000000000
+     },
+     {
+      "name": "Render:",
+      "crossing": false,
+      "render": true,
+      "points": [
+       {
+        "n": 10,
+        "gas": 10328232,
+        "storage": 0
+       },
+       {
+        "n": 50,
+        "gas": 20879102,
+        "storage": 0
+       },
+       {
+        "n": 100,
+        "gas": 21178098,
+        "storage": 0
+       },
+       {
+        "n": 200,
+        "gas": 21648597,
+        "storage": 0
+       },
+       {
+        "n": 400,
+        "gas": 21661400,
+        "storage": 0
+       }
+      ],
+      "fit": {
+       "class": "O(log n)",
+       "a": 5725696.004641881,
+       "b": 2102586.671809323,
+       "r2": 0.7567533502696577
+      },
+      "class": "O(log n)",
+      "maxN": 400,
+      "gasAtMaxN": 21661400,
+      "gasPerItem": 7593,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 21662,
+      "projectTo": 100000,
+      "gasAtProjectTo": 40648905,
+      "maxTxGas": 3000000000
+     }
+    ],
+    "gas": {
+     "mode": "offline",
+     "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+     ],
+     "projectTo": 100000,
+     "maxTxGas": 3000000000,
+     "ugnotPerGas": 0.001,
+     "storagePrice": 100
+    },
+    "env": {
+     "assayer": "0.5.0",
+     "engine": "6eba2e0d9474",
+     "gno": "1.8.0",
+     "commit": "a689f81988e4-dirty"
+    },
+    "workload": {
+     "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+     ],
+     "projectTo": 100000,
+     "maxTxGas": 3000000000,
+     "setup": {
+      "func": "New",
+      "args": [
+       "Token {i}",
+       "TK{i}",
+       "6",
+       "1000000",
+       "100"
+      ]
+     },
+     "calls": [
+      {
+       "func": "New",
+       "args": [
+        "Bench token",
+        "BENCH",
+        "6",
+        "1000000",
+        "100"
+       ]
+      },
+      {
+       "func": "Faucet",
+       "args": [
+        "TK{mid}"
+       ]
+      },
+      {
+       "func": "BalanceOf",
+       "args": [
+        "TK{mid}",
+        "{caller}"
+       ],
+       "query": true
+      },
+      {
+       "render": ""
+      }
+     ]
+    }
+   },
+   "markdown": "# Assayer report: `gno.land/r/demo/defi/grc20factory`\n\n**\ud83d\udfe2 89/100 \u00b7 16 low**\n\n| Overall | Security | State | Cost | Quality |\n|---|---|---|---|---|\n| \ud83d\udfe2 **89** | \ud83d\udfe2 100 | \ud83d\udfe2 85 | \ud83d\udfe2 100 | \ud83d\udfe1 52 |\n\nSource sha256 `f3ea3d4322311d53e92c441db4e161c0b070367ce401975c577fc71caf9be305` \u00b7 grc20factory.gno \u00b7 assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0\n\n## Measured gas (authoritative)\n\nEach function was run at growing state sizes with `gno test`. The same gno version, engine and workload give the same gas to the unit.\n\nMode **offline**, sizes [10 50 100 200 400], forecast to n = 100,000, gas limit 3B.\n\n| Function | Kind | Complexity | Gas @ n | Gas / extra item | Storage \u0394 | Fee @ n | Gas @ forecast | Breaks at n |\n|---|---|---|---|---|---|---|---|---|\n| New | tx | O(log n) | 1.41M @ 400 | 299 | +7988 B | 800,206 ugnot | 2.12M | \u2014 |\n| Faucet | tx | O(log n) | 269.4k @ 400 | 20 | +23 B | 2,570 ugnot | 314.6k | \u2014 |\n| BalanceOf | query | O(log n) | 188.1k @ 400 | 20 | +0 B | 189 ugnot | 233.2k | \u2014 |\n| Render: | query | O(log n) | 21.66M @ 400 | 7.6k | +0 B | 21,662 ugnot | 40.65M | \u2014 |\n\n\n## Advisory findings\n\nStatic rules read the code and can be wrong. Each finding carries its rule's confidence: how often that rule was right on a held-out sample of other builders' realms ([docs/EVALUATION.md](https://github.com/longbds0108/Assayer/blob/main/docs/EVALUATION.md)). The measured gas above is the authoritative result.\n\n### Quality\n\n- **AS-Q03** `low` No README \u00b7 `grc20factory.gno:1` \u00b7 check of fact\n  No README.md next to the package.\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:29` \u00b7 check of fact\n  Exported New has no doc comment.\n  ```go\n  29: func New(cur realm, name, symbol string, decimals int, initialMint, faucet int64) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:34` \u00b7 check of fact\n  Exported NewWithAdmin has no doc comment.\n  ```go\n  34: func NewWithAdmin(cur realm, name, symbol string, decimals int, initialMint, faucet int64, admin address) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:56` \u00b7 check of fact\n  Exported Bank has no doc comment.\n  ```go\n  56: func Bank(symbol string) *grc20.Token {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:61` \u00b7 check of fact\n  Exported TotalSupply has no doc comment.\n  ```go\n  61: func TotalSupply(symbol string) int64 {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:66` \u00b7 check of fact\n  Exported HasAddr has no doc comment.\n  ```go\n  66: func HasAddr(symbol string, owner address) bool {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:71` \u00b7 check of fact\n  Exported BalanceOf has no doc comment.\n  ```go\n  71: func BalanceOf(symbol string, owner address) int64 {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:76` \u00b7 check of fact\n  Exported Allowance has no doc comment.\n  ```go\n  76: func Allowance(symbol string, owner, spender address) int64 {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:81` \u00b7 check of fact\n  Exported Transfer has no doc comment.\n  ```go\n  81: func Transfer(cur realm, symbol string, to address, amount int64) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:88` \u00b7 check of fact\n  Exported Approve has no doc comment.\n  ```go\n  88: func Approve(cur realm, symbol string, spender address, amount int64) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:95` \u00b7 check of fact\n  Exported TransferFrom has no doc comment.\n  ```go\n  95: func TransferFrom(cur realm, symbol string, from, to address, amount int64) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:114` \u00b7 check of fact\n  Exported Mint has no doc comment.\n  ```go\n  114: func Mint(cur realm, symbol string, to address, amount int64) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:120` \u00b7 check of fact\n  Exported Burn has no doc comment.\n  ```go\n  120: func Burn(cur realm, symbol string, from address, amount int64) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:132` \u00b7 check of fact\n  Exported TransferInstanceOwnership has no doc comment.\n  ```go\n  132: func TransferInstanceOwnership(cur realm, symbol string, newOwner address) {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:137` \u00b7 check of fact\n  Exported ListTokens has no doc comment.\n  ```go\n  137: func ListTokens(pageNumber, pageSize int) []*grc20.Token {\n  ```\n- **AS-Q02** `low` Exported function without a doc comment \u00b7 `grc20factory.gno:148` \u00b7 check of fact\n  Exported Render has no doc comment.\n  ```go\n  148: func Render(path string) string {\n  ```\n\nRun `assayer explain <rule>` for the risk, the attacker's view and the fix.\n\n<details><summary>Score breakdown</summary>\n\n| Category | Points | Reason |\n|---|---|---|\n| quality | \u22123 | AS-Q03 low at grc20factory.gno:1 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:29 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:34 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:56 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:61 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:66 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:71 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:76 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:81 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:88 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:95 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:114 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:120 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:132 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:137 |\n| quality | \u22123 | AS-Q02 low at grc20factory.gno:148 |\n| state | \u221215 | Faucet storage per call grows O(n^2) |\n\nOverall = 0.35\u00b7Security + 0.25\u00b7State + 0.25\u00b7Cost + 0.15\u00b7Quality; capped at 49 when any finding is critical.\n\n</details>\n"
+  }
+ ]
+}

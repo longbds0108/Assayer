@@ -1,0 +1,182 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+  "generated": "2026-12-03T04:37:10Z",
+  "target": "r/gnoland/wugnot",
+  "pkgpath": "gno.land/r/gnoland/wugnot",
+  "sourceHash": "5cdb492e4ef8ba8c6d62409ba9bab1ade560b5d5a6f5eeec1cc65c23a807e69a",
+  "files": [
+    "wugnot.gno"
+  ],
+  "scores": {
+    "overall": 96,
+    "security": 100,
+    "state": 100,
+    "cost": 100,
+    "quality": 70
+  },
+  "deductions": [
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at wugnot.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:31"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:45"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:61"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:77"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:81"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:85"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:89"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:94"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at wugnot.gno:99"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 31,
+      "code": "func Deposit(cur realm) {",
+      "func": "Deposit",
+      "message": "Exported Deposit has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 45,
+      "code": "func Withdraw(cur realm, amount int64) {",
+      "func": "Withdraw",
+      "message": "Exported Withdraw has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 61,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 77,
+      "code": "func TotalSupply() int64 {",
+      "func": "TotalSupply",
+      "message": "Exported TotalSupply has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 81,
+      "code": "func BalanceOf(owner address) int64 {",
+      "func": "BalanceOf",
+      "message": "Exported BalanceOf has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 85,
+      "code": "func Allowance(owner, spender address) int64 {",
+      "func": "Allowance",
+      "message": "Exported Allowance has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 89,
+      "code": "func Transfer(cur realm, to address, amount int64) {",
+      "func": "Transfer",
+      "message": "Exported Transfer has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 94,
+      "code": "func Approve(cur realm, spender address, amount int64) {",
+      "func": "Approve",
+      "message": "Exported Approve has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "wugnot.gno",
+      "line": 99,
+      "code": "func TransferFrom(cur realm, from, to address, amount int64) {",
+      "func": "TransferFrom",
+      "message": "Exported TransferFrom has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    }
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "commit": "a689f81988e4-dirty"
+  }
+}

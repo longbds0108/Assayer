@@ -1,0 +1,62 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+  "generated": "2026-12-03T04:37:11Z",
+  "target": "r/gnoland/coins",
+  "pkgpath": "gno.land/r/gnoland/coins",
+  "sourceHash": "b1e8a083bec22798b0e2add9be8374a449b1fd58f0f35322921720c2fa31386b",
+  "files": [
+    "coins.gno"
+  ],
+  "scores": {
+    "overall": 99,
+    "security": 100,
+    "state": 100,
+    "cost": 100,
+    "quality": 94
+  },
+  "deductions": [
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at coins.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at coins.gno:65"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "coins.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "coins.gno",
+      "line": 65,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    }
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "commit": "a689f81988e4-dirty"
+  }
+}

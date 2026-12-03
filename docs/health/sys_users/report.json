@@ -1,0 +1,113 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+  "generated": "2026-12-03T04:37:00Z",
+  "target": "r/sys/users",
+  "pkgpath": "gno.land/r/sys/users",
+  "sourceHash": "c92ed9aa4394be2d7eb3e0434922b83a4109bcef1cd2a4a2c31f7331cf5ea923",
+  "files": [
+    "admin.gno",
+    "api.gno",
+    "canonical.gno",
+    "errors.gno",
+    "render.gno",
+    "store.gno",
+    "users.gno"
+  ],
+  "scores": {
+    "overall": 98,
+    "security": 100,
+    "state": 100,
+    "cost": 100,
+    "quality": 85
+  },
+  "deductions": [
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at admin.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at errors.gno:52"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at render.gno:5"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at store.gno:44"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at store.gno:48"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "errors.gno",
+      "line": 52,
+      "code": "func (e ErrNotWhitelisted) Error() string {",
+      "func": "Error",
+      "message": "Exported Error has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "render.gno",
+      "line": 5,
+      "code": "func Render(_ string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "store.gno",
+      "line": 44,
+      "code": "func (u UserData) Name() string {",
+      "func": "Name",
+      "message": "Exported Name has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "store.gno",
+      "line": 48,
+      "code": "func (u UserData) Addr() address {",
+      "func": "Addr",
+      "message": "Exported Addr has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    }
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "commit": "a689f81988e4-dirty"
+  }
+}

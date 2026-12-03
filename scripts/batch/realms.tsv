@@ -1,0 +1,13 @@
+# Popular realms on Onyx audited by scripts/audit-batch.sh.
+# path	bench config in scripts/batch/ ("-" for none)	why gas is not measured (when there is no bench)
+gno.land/r/sys/users	-	users are registered by whitelisted controller realms or GovDAO proposals
+gno.land/r/gov/dao	-	it forwards every proposal and vote to a DAO implementation that governance installs (none in a fresh deployment)
+gno.land/r/sys/names	-	writes are admin-only (Enable) or GovDAO proposals
+gno.land/r/sys/params	-	writes are GovDAO proposals, or need the delegated manager realm
+gno.land/r/sys/cla	cla.json	
+gno.land/r/gnoland/blog	-	posts come from moderators or GovDAO proposals; comments need an existing post and an allowed commenter
+gno.land/r/gnoland/wugnot	-	Deposit needs coins sent with the call, which the bench cannot attach yet
+gno.land/r/gnoland/coins	-	read-only: it has no write function
+gno.land/r/gnops/valopers	-	Register needs the caller's own address and an allowed validator public key
+gno.land/r/demo/profile	profile.json	
+gno.land/r/demo/defi/grc20factory	grc20factory.json	

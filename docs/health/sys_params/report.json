@@ -1,0 +1,285 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+  "generated": "2026-12-03T04:37:04Z",
+  "target": "r/sys/params",
+  "pkgpath": "gno.land/r/sys/params",
+  "sourceHash": "595cdea74373f4c84345997c5cac8abde39194ea602aa673290bc3b05f69bde7",
+  "files": [
+    "delegate.gno",
+    "fee_collector.gno",
+    "halt.gno",
+    "params.gno",
+    "render.gno",
+    "run_submitters.gno",
+    "unlock.gno",
+    "valoper.gno",
+    "valset.gno"
+  ],
+  "scores": {
+    "overall": 90,
+    "security": 92,
+    "state": 100,
+    "cost": 100,
+    "quality": 55
+  },
+  "deductions": [
+    {
+      "category": "security",
+      "points": 8,
+      "reason": "AS-S06 medium at run_submitters.gno:98"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at delegate.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at fee_collector.gno:7"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:66"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:73"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:80"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:87"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:94"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:101"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:108"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:114"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at params.gno:120"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at unlock.gno:14"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at unlock.gno:18"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at unlock.gno:22"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at unlock.gno:31"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-S06",
+      "severity": "medium",
+      "category": "security",
+      "file": "run_submitters.gno",
+      "line": 98,
+      "code": "func ProposeSetRunSubmittersManager(cur realm, pkgpath string) dao.ProposalRequest {",
+      "func": "ProposeSetRunSubmittersManager",
+      "message": "ProposeSetRunSubmittersManager looks admin-only but anyone can call it and it writes state."
+    },
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "delegate.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "fee_collector.gno",
+      "line": 7,
+      "code": "func NewSetFeeCollectorRequest(cur realm, addr address) dao.ProposalRequest {",
+      "func": "NewSetFeeCollectorRequest",
+      "message": "Exported NewSetFeeCollectorRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 66,
+      "code": "func NewSysParamStringPropRequest(cur realm, module, submodule, name, value string) dao.ProposalRequest {",
+      "func": "NewSysParamStringPropRequest",
+      "message": "Exported NewSysParamStringPropRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 73,
+      "code": "func NewSysParamInt64PropRequest(cur realm, module, submodule, name string, value int64) dao.ProposalRequest {",
+      "func": "NewSysParamInt64PropRequest",
+      "message": "Exported NewSysParamInt64PropRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 80,
+      "code": "func NewSysParamUint64PropRequest(cur realm, module, submodule, name string, value uint64) dao.ProposalRequest {",
+      "func": "NewSysParamUint64PropRequest",
+      "message": "Exported NewSysParamUint64PropRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 87,
+      "code": "func NewSysParamBoolPropRequest(cur realm, module, submodule, name string, value bool) dao.ProposalRequest {",
+      "func": "NewSysParamBoolPropRequest",
+      "message": "Exported NewSysParamBoolPropRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 94,
+      "code": "func NewSysParamBytesPropRequest(cur realm, module, submodule, name string, value []byte) dao.ProposalRequest {",
+      "func": "NewSysParamBytesPropRequest",
+      "message": "Exported NewSysParamBytesPropRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 101,
+      "code": "func NewSysParamStringsPropRequest(cur realm, module, submodule, name string, value []string) dao.ProposalRequest {",
+      "func": "NewSysParamStringsPropRequest",
+      "message": "Exported NewSysParamStringsPropRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 108,
+      "code": "func NewSysParamStringsPropRequestWithTitle(cur realm, module, submodule, name, title string, value []string) dao.ProposalRequest {",
+      "func": "NewSysParamStringsPropRequestWithTitle",
+      "message": "Exported NewSysParamStringsPropRequestWithTitle has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 114,
+      "code": "func NewSysParamStringsPropRequestAddWithTitle(cur realm, module, submodule, name, title string, value []string) dao.ProposalRequest {",
+      "func": "NewSysParamStringsPropRequestAddWithTitle",
+      "message": "Exported NewSysParamStringsPropRequestAddWithTitle has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "params.gno",
+      "line": 120,
+      "code": "func NewSysParamStringsPropRequestRemoveWithTitle(cur realm, module, submodule, name, title string, value []string) dao.ProposalRequest {",
+      "func": "NewSysParamStringsPropRequestRemoveWithTitle",
+      "message": "Exported NewSysParamStringsPropRequestRemoveWithTitle has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "unlock.gno",
+      "line": 14,
+      "code": "func ProposeUnlockTransferRequest(cur realm) dao.ProposalRequest {",
+      "func": "ProposeUnlockTransferRequest",
+      "message": "Exported ProposeUnlockTransferRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "unlock.gno",
+      "line": 18,
+      "code": "func ProposeLockTransferRequest(cur realm) dao.ProposalRequest {",
+      "func": "ProposeLockTransferRequest",
+      "message": "Exported ProposeLockTransferRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "unlock.gno",
+      "line": 22,
+      "code": "func ProposeAddUnrestrictedAcctsRequest(cur realm, addrs ...address) dao.ProposalRequest {",
+      "func": "ProposeAddUnrestrictedAcctsRequest",
+      "message": "Exported ProposeAddUnrestrictedAcctsRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "unlock.gno",
+      "line": 31,
+      "code": "func ProposeRemoveUnrestrictedAcctsRequest(cur realm, addrs ...address) dao.ProposalRequest {",
+      "func": "ProposeRemoveUnrestrictedAcctsRequest",
+      "message": "Exported ProposeRemoveUnrestrictedAcctsRequest has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    },
+    "AS-S06": {
+      "level": "unmeasured",
+      "sample": "E",
+      "engine": "6eba2e0d9474"
+    }
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "commit": "a689f81988e4-dirty"
+  }
+}

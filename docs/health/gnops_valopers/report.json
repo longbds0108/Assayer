@@ -1,0 +1,79 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+  "generated": "2026-12-03T04:37:12Z",
+  "target": "r/gnops/valopers",
+  "pkgpath": "gno.land/r/gnops/valopers",
+  "sourceHash": "2de1947f9b52d80a93294e238157488658478d06423e04134925e379ca3b7d22",
+  "files": [
+    "admin.gno",
+    "init.gno",
+    "valopers.gno"
+  ],
+  "scores": {
+    "overall": 99,
+    "security": 100,
+    "state": 100,
+    "cost": 100,
+    "quality": 91
+  },
+  "deductions": [
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at admin.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at valopers.gno:120"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at valopers.gno:127"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "valopers.gno",
+      "line": 120,
+      "code": "func AddToAuthList(cur realm, addr address, member address) {",
+      "func": "AddToAuthList",
+      "message": "Exported AddToAuthList has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "valopers.gno",
+      "line": 127,
+      "code": "func DeleteFromAuthList(cur realm, addr address, member address) {",
+      "func": "DeleteFromAuthList",
+      "message": "Exported DeleteFromAuthList has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    }
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "commit": "a689f81988e4-dirty"
+  }
+}

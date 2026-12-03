@@ -110,6 +110,15 @@ A target that starts with `gno.land/` is fetched from the chain (`vm/qfile`, def
 assayer audit gno.land/r/gnoland/blog
 ```
 
+### Realm health (a batch of deployed realms)
+
+`scripts/audit-batch.sh` fetches the realms listed in `scripts/batch/realms.tsv` from Onyx and audits
+each one. A realm with a workload in `scripts/batch/` gets its gas measured; for the others, the list
+says why no workload was written. The script writes `docs/health/<realm>/report.{json,md}` and
+`cli/internal/server/web/health.json`, which the dApp shows on its Realm health page (`#/health`). To add a
+realm, add a line to `realms.tsv` (and a bench config if its writes can be driven) and run the script
+again. Publishing these reports to the board is a step for the owner: see [TODO-ONCHAIN.md](TODO-ONCHAIN.md).
+
 
 ## AI review
 

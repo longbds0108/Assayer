@@ -1,0 +1,310 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+  "generated": "2026-12-03T04:37:09Z",
+  "target": "r/gnoland/blog",
+  "pkgpath": "gno.land/r/gnoland/blog",
+  "sourceHash": "52fd9360993138a7b23db250131f8ef22ec55f2b0fe892ec5eb16d1b79d73a78",
+  "files": [
+    "admin.gno",
+    "gnoblog.gno",
+    "util.gno"
+  ],
+  "scores": {
+    "overall": 87,
+    "security": 84,
+    "state": 100,
+    "cost": 100,
+    "quality": 52
+  },
+  "deductions": [
+    {
+      "category": "security",
+      "points": 8,
+      "reason": "AS-S09 medium at admin.gno:99"
+    },
+    {
+      "category": "security",
+      "points": 8,
+      "reason": "AS-S09 medium at admin.gno:104"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at admin.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:26"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:31"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:36"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:41"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:46"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:64"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:85"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:94"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:99"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:104"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at admin.gno:109"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at gnoblog.gno:14"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at gnoblog.gno:23"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at gnoblog.gno:27"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at gnoblog.gno:31"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-S09",
+      "severity": "medium",
+      "category": "security",
+      "file": "admin.gno",
+      "line": 99,
+      "code": "func ModAddCommenter(_ realm, addr address) {",
+      "func": "ModAddCommenter",
+      "message": "Address argument `addr` of ModAddCommenter is used without `addr.IsValid()`."
+    },
+    {
+      "rule": "AS-S09",
+      "severity": "medium",
+      "category": "security",
+      "file": "admin.gno",
+      "line": 104,
+      "code": "func ModDelCommenter(_ realm, addr address) {",
+      "func": "ModDelCommenter",
+      "message": "Address argument `addr` of ModDelCommenter is used without `addr.IsValid()`."
+    },
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 26,
+      "code": "func AdminSetAdminAddr(_ realm, addr address) {",
+      "func": "AdminSetAdminAddr",
+      "message": "Exported AdminSetAdminAddr has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 31,
+      "code": "func AdminSetInPause(_ realm, state bool) {",
+      "func": "AdminSetInPause",
+      "message": "Exported AdminSetInPause has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 36,
+      "code": "func AdminAddModerator(_ realm, addr address) {",
+      "func": "AdminAddModerator",
+      "message": "Exported AdminAddModerator has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 41,
+      "code": "func AdminRemoveModerator(_ realm, addr address) {",
+      "func": "AdminRemoveModerator",
+      "message": "Exported AdminRemoveModerator has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 46,
+      "code": "func NewPostProposalRequest(cur realm, slug, title, body, publicationDate, authors, tags string) dao.ProposalRequest {",
+      "func": "NewPostProposalRequest",
+      "message": "Exported NewPostProposalRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 64,
+      "code": "func ModAddPost(_ realm, slug, title, body, publicationDate, authors, tags string) {",
+      "func": "ModAddPost",
+      "message": "Exported ModAddPost has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 85,
+      "code": "func ModEditPost(_ realm, slug, title, body, publicationDate, authors, tags string) {",
+      "func": "ModEditPost",
+      "message": "Exported ModEditPost has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 94,
+      "code": "func ModRemovePost(_ realm, slug string) {",
+      "func": "ModRemovePost",
+      "message": "Exported ModRemovePost has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 99,
+      "code": "func ModAddCommenter(_ realm, addr address) {",
+      "func": "ModAddCommenter",
+      "message": "Exported ModAddCommenter has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 104,
+      "code": "func ModDelCommenter(_ realm, addr address) {",
+      "func": "ModDelCommenter",
+      "message": "Exported ModDelCommenter has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 109,
+      "code": "func ModDelComment(_ realm, slug string, index int) {",
+      "func": "ModDelComment",
+      "message": "Exported ModDelComment has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "gnoblog.gno",
+      "line": 14,
+      "code": "func AddComment(_ realm, postSlug, comment string) {",
+      "func": "AddComment",
+      "message": "Exported AddComment has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "gnoblog.gno",
+      "line": 23,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "gnoblog.gno",
+      "line": 27,
+      "code": "func RenderLastPostsWidget(limit int) string {",
+      "func": "RenderLastPostsWidget",
+      "message": "Exported RenderLastPostsWidget has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "gnoblog.gno",
+      "line": 31,
+      "code": "func PostExists(slug string) bool {",
+      "func": "PostExists",
+      "message": "Exported PostExists has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    },
+    "AS-S09": {
+      "level": "low",
+      "judged": 3,
+      "sample": "E",
+      "engine": "6eba2e0d9474"
+    }
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "commit": "a689f81988e4-dirty"
+  }
+}

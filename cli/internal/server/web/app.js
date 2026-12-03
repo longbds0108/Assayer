@@ -1248,7 +1248,8 @@ const DOCS = [
       <li><b>Read the report.</b> The verdict, the findings pinned to their lines, the gas curves and what each point of the score is for.</li>
       <li><b>Publish.</b> Connect Adena and sign the report onto the <a href="#/board">board</a>. Compare versions of a package as it improves.</li>
     </ol>
-    <p>Try <b>slowboard</b> first: a guestbook written to be expensive. Its <code>TopAuthor</code> query is measured O(n²) and stops fitting in a block at about 1,273 posts.</p>`],
+    <p>Try <b>slowboard</b> first: a guestbook written to be expensive. Its <code>TopAuthor</code> query is measured O(n²) and stops fitting in a block at about 1,273 posts.</p>
+    <p><a href="#/health">Realm health</a> shows the same audit run on popular realms deployed on Onyx: how each measured call grows, where it would stop fitting in a block, and the top advisory findings.</p>`],
   ["audit", "Run an audit", () => `
     <p>Three ways to give Assayer code:</p>
     <ul>
@@ -1366,6 +1367,136 @@ async function renderCode(pkg) {
   $("#auditThis").onclick = () => { S.src.mode = "path"; S.src.path = pkg; location.hash = "#/audit"; };
 }
 
+// ---------------------------------------------------------------- realm health
+
+// health.json is written by scripts/audit-batch.sh: popular realms fetched
+// from Onyx and audited with the current engine. Everything on these pages
+// comes from those reports; a realm without a workload says why, and a curve
+// that does not fit its points well is flagged instead of forecast.
+const NOISY_R2 = 0.9;
+const isNoisy = (f) => f.class !== "O(1)" && (f.fit?.r2 ?? 1) < NOISY_R2;
+const healthSlug = (p) => p.replace(/^gno\.land\/r\//, "").replace(/\//g, "_");
+const healthName = (p) => p.replace(/^gno\.land\/r\//, "");
+const CLASS_ORDER = ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"];
+
+async function loadHealth() {
+  if (S.health) return S.health;
+  const res = await fetch("health.json", { cache: "no-cache" });
+  if (!res.ok) throw new Error(`health.json: HTTP ${res.status}`);
+  return (S.health = await res.json());
+}
+
+// The call a measured row stands for, from the workload in the report.
+function healthCall(rep, i) {
+  const f = rep.funcs[i], c = (rep.workload?.calls || [])[i];
+  if (!c) return "";
+  if (f.render && c.render != null) return `Render(${JSON.stringify(c.render)})`;
+  if (c.func !== f.name) return "";
+  const who = c.query ? "query" : c.caller === "fresh" ? "a new caller" : c.caller === "first" ? "an existing caller" : "";
+  return `${c.func}(${(c.args || []).map((a) => JSON.stringify(a)).join(", ")})${who ? ` · ${who}` : ""}`;
+}
+
+function healthSummary(x) {
+  const fns = (x.report.funcs || []).filter((f) => !f.error);
+  if (!x.measured) return { growth: "", breaks: "" };
+  const rank = (f) => CLASS_ORDER.indexOf(f.class);
+  const steady = fns.filter((f) => !isNoisy(f));
+  const worst = steady.slice().sort((a, b) => rank(b) - rank(a))[0];
+  // A noisy fit with a faster class is shown too, flagged, never hidden.
+  const noisyWorse = fns.filter((f) => isNoisy(f) && (!worst || rank(f) > rank(worst))).sort((a, b) => rank(b) - rank(a))[0];
+  const first = steady.filter((f) => f.breaksAtN > 0).sort((a, b) => a.breaksAtN - b.breaksAtN)[0];
+  const noisyBreak = fns.some((f) => isNoisy(f) && f.breaksAtN > 0);
+  const growthOf = (f) => `<span class="cls ${clsTone(f.class)}">${esc(cls(f.class))}</span> <span class="small code-font">${esc(f.name)}</span>`;
+  return {
+    growth: (worst ? growthOf(worst) : "") + (noisyWorse ? `<div class="noisy-line">${growthOf(noisyWorse)} <span class="noisy" title="R² ${noisyWorse.fit.r2.toFixed(3)} is below ${NOISY_R2}">noisy fit</span></div>` : ""),
+    breaks: first ? `~${group(first.breaksAtN)} items <span class="small code-font">${esc(first.name)}</span>`
+      : noisyBreak ? `<span class="small">Uncertain: only noisy fits reach the limit</span>` : `<span class="small">No measured call reaches it</span>`,
+  };
+}
+
+async function renderHealth(slug) {
+  view.innerHTML = `<div class="page"><div class="row" style="padding:80px 0"><span class="spin"></span>Loading the realm reports…</div></div>`;
+  const seq = S.routeSeq;
+  let h;
+  try { h = await loadHealth(); }
+  catch (e) { if (!stale(seq)) view.innerHTML = `<div class="page"><div class="sheet empty"><h2>The realm reports did not load</h2><p>${esc(e.message)}</p></div></div>`; return; }
+  if (stale(seq)) return;
+  if (slug) {
+    const x = h.realms.find((r) => healthSlug(r.path) === slug);
+    if (x) return renderHealthRealm(h, x);
+  }
+  const measured = h.realms.filter((x) => x.measured).length;
+  const generated = h.realms.map((x) => x.report.generated).filter(Boolean).sort().at(-1) || "";
+  view.innerHTML = `<div class="page">${pageHero(`REALM HEALTH · ${h.realms.length} REALMS ON ONYX`, "Realm<br>health",
+      `Popular realms deployed on Onyx, fetched byte for byte and audited with engine ${esc(h.engine)}. Gas was measured for ${measured} of them, where a workload could be written; the others say why not. Nothing on this page is estimated by hand.`,
+      statStrip([["Realms", h.realms.length], ["Gas measured", measured], ["Engine", `<code>${esc(h.engine)}</code>`]]))}
+    <div class="sheet" style="margin-top:32px"><div class="scroll"><table class="tbl health-tbl"><thead><tr><th>Realm</th><th class="num">Score</th><th>Gas</th>
+      <th>Fastest-growing call</th><th>First to stop fitting in a block</th><th>Advisory findings</th></tr></thead><tbody>
+      ${h.realms.map((x) => { const s = healthSummary(x), r = x.report; return `<tr class="click" data-health="${esc(healthSlug(x.path))}" tabindex="0">
+        <td><a class="code-font" href="#/health/${esc(healthSlug(x.path))}">${esc(healthName(x.path))}</a></td>
+        <td class="num" style="color:${band(r.scores.overall)}">${r.scores.overall}</td>
+        ${x.measured ? `<td data-label="Gas">Measured</td><td data-label="Fastest-growing call">${s.growth}</td><td data-label="First to stop fitting">${s.breaks}</td>`
+          : `<td colspan="3" class="why" data-label="Gas"><b>Not measured</b><span class="small">: ${esc(x.why)}</span></td>`}
+        <td class="small" data-label="Advisory findings">${esc(countsText(counts(r.findings || [])))}</td></tr>`; }).join("")}
+    </tbody></table></div></div>
+    <div class="sheet" style="margin-top:16px"><div class="sheet-in">
+      <div class="card-head flat"><h3>How these were made</h3><span class="sp-label">RE-RUN IT YOURSELF</span></div>
+      <p class="small" style="margin:8px 0 0">Each realm was fetched from <code>${esc(h.remote)}</code> and audited with assayer ${esc(h.tool)}${h.gno ? `, gas measured with gno ${esc(h.gno)}` : ""}${generated ? ` (last run ${esc(generated.slice(0, 10))})` : ""}.
+        A realm marked <b>Not measured</b> has no workload yet, for the reason given. The block limit is the ${human(3e9)} gas a transaction may use.
+        A fit with R² below ${NOISY_R2} is called noisy: the points do not follow one curve closely, so this page shows the raw points rather than a forecast.</p>
+      <pre class="cmd"><code>scripts/audit-batch.sh</code></pre>
+      <p class="small">The script, the realm list and the workloads are in <code>scripts/</code> of the Assayer repository; the reports it wrote are in <code>docs/health/</code>.</p></div></div></div>`;
+  $$("[data-health]").forEach((tr) => {
+    const go = () => (location.hash = "#/health/" + tr.dataset.health);
+    tr.onclick = (e) => { if (!e.target.closest("a")) go(); };
+    tr.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  });
+}
+
+function renderHealthRealm(h, x) {
+  const r = x.report, fns = r.funcs || [];
+  const top = sortFindings(r.findings || []).slice(0, 5);
+  const noisy = fns.filter((f) => !f.error && isNoisy(f));
+  const facts = [
+    ["Package", `<code>${esc(r.pkgpath)}</code>`],
+    ["Source sha256", `<code title="${esc(r.sourceHash)}">${esc(r.sourceHash.slice(0, 16))}…</code>`],
+    ["Files", esc((r.files || []).join(", "))],
+    ["Gas", x.measured ? `measured with gno test up to ${Math.max(...r.gas.sizes)} items (workload <code>scripts/batch/${esc(x.bench)}</code>)` : `<b>not measured</b>: ${esc(x.why)}`],
+  ];
+  view.innerHTML = `<div class="page">
+    ${reportHeader(r, { facts, deployed: true, kicker: `REALM HEALTH · ${esc(healthName(x.path)).toUpperCase()}`, sub: `<a href="#/health">Realm health</a> / ${esc(healthName(x.path))}`,
+      actions: `${splitBtn("Open the full report", 'id="openFull"')}<a class="btn line" href="#/code/${esc(r.pkgpath)}">Read the deployed code</a>
+        <span class="spacer"></span><button class="btn quiet sm" id="dlJson">Download JSON</button>` })}
+    <div class="sheet" style="margin-top:16px"><div class="sheet-in"><div class="card-head flat"><h3>Measured gas per call</h3><span class="sp-label accent">${x.measured ? "AUTHORITATIVE · MEASURED, NOT INFERRED" : "NOT MEASURED"}</span></div>
+      ${x.measured ? `<p class="small" style="margin:6px 0 0">Each call ran at ${esc(r.gas.sizes.join(", "))} items in state. “Stops fitting” extrapolates the fitted curve to the ${human(r.gas.maxTxGas)} gas limit.</p>`
+        : `<p style="margin:8px 0 0">No workload was written for this realm, so there is no gas, growth class or block-limit forecast for it. Reason: ${esc(x.why)}.</p>`}</div>
+      ${x.measured ? `<div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Call measured</th><th>Grows as</th><th class="num">Gas at ${Math.max(...r.gas.sizes)}</th>
+        <th class="num">Per extra item</th><th class="num">Stops fitting after</th><th class="num">Fit R²</th></tr></thead><tbody>
+        ${fns.map((f, i) => f.error ? `<tr><td class="code-font">${esc(f.name)}</td><td colspan="6" class="small">Not measured: ${esc(f.error)}</td></tr>`
+          : `<tr><td class="code-font">${esc(f.name)}</td><td class="small code-font">${esc(healthCall(r, i))}</td>
+          <td><span class="cls ${clsTone(f.class)}">${esc(cls(f.class))}</span>${isNoisy(f) ? ` <span class="noisy" title="R² ${f.fit.r2.toFixed(3)} is below ${NOISY_R2}">noisy fit</span>` : ""}</td>
+          <td class="num">${human(f.gasAtMaxN)}</td><td class="num">${human(f.gasPerItem)}</td>
+          <td class="num">${f.breaksAtN ? (isNoisy(f) ? `<span class="small">uncertain (~${group(f.breaksAtN)})</span>` : `~${group(f.breaksAtN)} items`) : "never"}</td>
+          <td class="num">${f.fit ? f.fit.r2.toFixed(3) : ""}</td></tr>`).join("")}
+        </tbody></table></div>
+        ${noisy.length ? `<div class="sheet-in" style="border-top:1px solid var(--rule)"><p class="small" style="margin:0"><b>Noisy fits.</b> ${noisy.map((f) => esc(f.name)).filter((v, i, a) => a.indexOf(v) === i).join(", ")}:
+          the gas did not rise steadily with the state (R² below ${NOISY_R2}), so the class is a best guess and the forecast is not shown as a result. These are the raw points.</p></div>${rawGasTable(noisy)}` : ""}
+        <div class="charts">${fns.filter((f) => !f.error).map(gasChart).join("")}</div>` : ""}</div>
+    <div class="sheet" style="margin-top:16px"><div class="sheet-in"><div class="card-head flat"><h3>Top advisory findings</h3><span class="sp-label">${top.length} OF ${(r.findings || []).length}</span></div>
+      <p class="advisory-note" style="margin:8px 0 0">Static rules read the code and can be wrong; each finding shows how often its rule was right on held-out realms. ${x.measured ? "The measured gas above is the authoritative result." : ""}</p></div>
+      ${top.length ? `<ul class="ledger">${top.map((f) => entry(f, [], false)).join("")}</ul>` : `<div class="sheet-in"><p>No findings.</p></div>`}</div>
+    <div class="sheet" style="margin-top:16px"><div class="sheet-in"><div class="card-head flat"><h3>Run it again</h3><span class="sp-label">REPRODUCE</span></div>
+      <pre class="cmd"><code>${esc(`assayer fetch ${r.pkgpath} ws -remote ${h.remote}\nassayer audit ws/${r.target}${x.bench ? ` -config scripts/batch/${x.bench}` : ""}`)}</code></pre>
+      <p class="small">Source sha256 <code>${esc(r.sourceHash)}</code>. ${TOLERANCE}</p></div></div></div>`;
+  wireEntries(view);
+  $("#dlJson").onclick = () => download(`${healthSlug(x.path)}.json`, JSON.stringify(r, null, 2), "application/json");
+  $("#openFull").onclick = () => {
+    S.current = { id: "health:" + healthSlug(x.path) + ":" + r.sourceHash.slice(0, 12), report: r, files: [], markdown: x.markdown || "", took: 0, gasAsked: x.measured };
+    store.set("current", S.current);
+    location.hash = "#/report";
+  };
+}
+
 // ---------------------------------------------------------------- router & init
 
 // The home page reads its counters from the board on the testnet when one is
@@ -1408,6 +1539,7 @@ function route() {
     else if (h.startsWith("board/pkg/")) renderBoardPkg(h.slice(10));
     else renderBoard();
   } else if (top === "diff") renderDiff();
+  else if (top === "health") renderHealth(h.split("/")[1]);
   else if (top === "rules") renderRules(h.split("/")[1]);
   else if (top === "docs") renderDocs(h.split("/")[1]);
   else if (top === "code") renderCode(h.slice(5));

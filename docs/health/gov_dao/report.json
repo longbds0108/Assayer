@@ -1,0 +1,453 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474",
+  "generated": "2026-12-03T04:37:01Z",
+  "target": "r/gov/dao",
+  "pkgpath": "gno.land/r/gov/dao",
+  "sourceHash": "1c225edf0f04ff0eaf4f1105c07070e7f7eeb79f8d1a9c59118e317ee1854071",
+  "files": [
+    "proxy.gno",
+    "types.gno"
+  ],
+  "scores": {
+    "overall": 87,
+    "security": 100,
+    "state": 100,
+    "cost": 100,
+    "quality": 16
+  },
+  "deductions": [
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at proxy.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at proxy.gno:93"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at proxy.gno:117"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at proxy.gno:225"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at proxy.gno:231"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:13"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:34"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:41"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:49"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:57"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:75"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:79"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:83"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:97"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:101"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:105"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:109"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:117"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:125"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:134"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:138"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:148"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:235"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:239"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:243"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:255"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:279"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at types.gno:283"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "proxy.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "proxy.gno",
+      "line": 93,
+      "code": "func MustVoteOnProposal(cur realm, r VoteRequest) {",
+      "func": "MustVoteOnProposal",
+      "message": "Exported MustVoteOnProposal has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "proxy.gno",
+      "line": 117,
+      "code": "func MustGetProposal(pid ProposalID) *Proposal {",
+      "func": "MustGetProposal",
+      "message": "Exported MustGetProposal has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "proxy.gno",
+      "line": 225,
+      "code": "func AllowedDAOs() []string {",
+      "func": "AllowedDAOs",
+      "message": "Exported AllowedDAOs has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "proxy.gno",
+      "line": 231,
+      "code": "func InAllowedDAOs(pkg string) bool {",
+      "func": "InAllowedDAOs",
+      "message": "Exported InAllowedDAOs has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 13,
+      "code": "func (pid ProposalID) String() string {",
+      "func": "String",
+      "message": "Exported String has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 34,
+      "code": "func NewVoteRequest(option VoteOption, proposalID ProposalID) VoteRequest {",
+      "func": "NewVoteRequest",
+      "message": "Exported NewVoteRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 41,
+      "code": "func NewVoteRequestWithMetadata(option VoteOption, proposalID ProposalID, metadata interface{}) VoteRequest {",
+      "func": "NewVoteRequestWithMetadata",
+      "message": "Exported NewVoteRequestWithMetadata has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 49,
+      "code": "func NewProposalRequest(title string, description string, executor Executor) ProposalRequest {",
+      "func": "NewProposalRequest",
+      "message": "Exported NewProposalRequest has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 57,
+      "code": "func NewProposalRequestWithFilter(title string, description string, executor Executor, filter Filter) ProposalRequest {",
+      "func": "NewProposalRequestWithFilter",
+      "message": "Exported NewProposalRequestWithFilter has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 75,
+      "code": "func (p *ProposalRequest) Title() string {",
+      "func": "Title",
+      "message": "Exported Title has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 79,
+      "code": "func (p *ProposalRequest) Description() string {",
+      "func": "Description",
+      "message": "Exported Description has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 83,
+      "code": "func (p *ProposalRequest) Filter() Filter {",
+      "func": "Filter",
+      "message": "Exported Filter has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 97,
+      "code": "func (p *Proposal) Author() address {",
+      "func": "Author",
+      "message": "Exported Author has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 101,
+      "code": "func (p *Proposal) Title() string {",
+      "func": "Title",
+      "message": "Exported Title has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 105,
+      "code": "func (p *Proposal) Description() string {",
+      "func": "Description",
+      "message": "Exported Description has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 109,
+      "code": "func (p *Proposal) ExecutorString() string {",
+      "func": "ExecutorString",
+      "message": "Exported ExecutorString has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 117,
+      "code": "func (p *Proposal) ExecutorCreationRealm() string {",
+      "func": "ExecutorCreationRealm",
+      "message": "Exported ExecutorCreationRealm has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 125,
+      "code": "func (p *Proposal) AllowedDAOs() []string {",
+      "func": "AllowedDAOs",
+      "message": "Exported AllowedDAOs has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 134,
+      "code": "func NewProposals() *Proposals {",
+      "func": "NewProposals",
+      "message": "Exported NewProposals has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 138,
+      "code": "func (ps *Proposals) SetProposal(p *Proposal) ProposalID {",
+      "func": "SetProposal",
+      "message": "Exported SetProposal has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 148,
+      "code": "func (ps *Proposals) GetProposal(pid ProposalID) *Proposal {",
+      "func": "GetProposal",
+      "message": "Exported GetProposal has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 235,
+      "code": "func (e *SimpleExecutor) String() string {",
+      "func": "String",
+      "message": "Exported String has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 239,
+      "code": "func (e *SimpleExecutor) CreationRealm() string {",
+      "func": "CreationRealm",
+      "message": "Exported CreationRealm has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 243,
+      "code": "func NewSafeExecutor(e Executor) *SafeExecutor {",
+      "func": "NewSafeExecutor",
+      "message": "Exported NewSafeExecutor has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 255,
+      "code": "func (e *SafeExecutor) Execute(cur realm) error {",
+      "func": "Execute",
+      "message": "Exported Execute has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 279,
+      "code": "func (e *SafeExecutor) String() string {",
+      "func": "String",
+      "message": "Exported String has no doc comment."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "types.gno",
+      "line": 283,
+      "code": "func (e *SafeExecutor) CreationRealm() string {",
+      "func": "CreationRealm",
+      "message": "Exported CreationRealm has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    }
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "commit": "a689f81988e4-dirty"
+  }
+}

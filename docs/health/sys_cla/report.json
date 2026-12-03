@@ -1,0 +1,270 @@
+{
+  "tool": "assayer/0.5.0 engine:6eba2e0d9474 gno:1.8.0",
+  "generated": "2026-12-03T04:37:05Z",
+  "target": "r/sys/cla",
+  "pkgpath": "gno.land/r/sys/cla",
+  "sourceHash": "2fe02a558929ef1b0363904674e57929a543fd6cc6859d0c957080c4bf275763",
+  "files": [
+    "admin.gno",
+    "cla.gno",
+    "render.gno"
+  ],
+  "scores": {
+    "overall": 95,
+    "security": 100,
+    "state": 100,
+    "cost": 85,
+    "quality": 94
+  },
+  "deductions": [
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q03 low at admin.gno:1"
+    },
+    {
+      "category": "quality",
+      "points": 3,
+      "reason": "AS-Q02 low at render.gno:10"
+    },
+    {
+      "category": "cost",
+      "points": 15,
+      "reason": "Sign measured O(n) (tx)"
+    }
+  ],
+  "findings": [
+    {
+      "rule": "AS-Q03",
+      "severity": "low",
+      "category": "quality",
+      "file": "admin.gno",
+      "line": 1,
+      "message": "No README.md next to the package."
+    },
+    {
+      "rule": "AS-Q02",
+      "severity": "low",
+      "category": "quality",
+      "file": "render.gno",
+      "line": 10,
+      "code": "func Render(path string) string {",
+      "func": "Render",
+      "message": "Exported Render has no doc comment."
+    }
+  ],
+  "confidence": {
+    "AS-Q02": {
+      "level": "fact"
+    },
+    "AS-Q03": {
+      "level": "fact"
+    }
+  },
+  "funcs": [
+    {
+      "name": "Sign",
+      "crossing": true,
+      "points": [
+        {
+          "n": 10,
+          "gas": 372444,
+          "storage": 2026
+        },
+        {
+          "n": 50,
+          "gas": 356688,
+          "storage": 2016
+        },
+        {
+          "n": 100,
+          "gas": 437091,
+          "storage": 2034
+        },
+        {
+          "n": 200,
+          "gas": 477270,
+          "storage": 2040
+        },
+        {
+          "n": 400,
+          "gas": 518187,
+          "storage": 2034
+        }
+      ],
+      "fit": {
+        "class": "O(n)",
+        "a": 370613.1965389369,
+        "b": 406.0710754017305,
+        "r2": 0.8550424288641925
+      },
+      "class": "O(n)",
+      "maxN": 400,
+      "gasAtMaxN": 518187,
+      "gasPerItem": 406,
+      "storageBytes": 2034,
+      "storageClass": "O(1)",
+      "feeUgnot": 203919,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 406441689,
+      "maxTxGas": 3000000000,
+      "breaksAtN": 7386957
+    },
+    {
+      "name": "HasValidSignature",
+      "crossing": false,
+      "points": [
+        {
+          "n": 10,
+          "gas": 101850,
+          "storage": 0
+        },
+        {
+          "n": 50,
+          "gas": 101850,
+          "storage": 0
+        },
+        {
+          "n": 100,
+          "gas": 101850,
+          "storage": 0
+        },
+        {
+          "n": 200,
+          "gas": 101850,
+          "storage": 0
+        },
+        {
+          "n": 400,
+          "gas": 101850,
+          "storage": 0
+        }
+      ],
+      "fit": {
+        "class": "O(1)",
+        "a": 101850,
+        "b": 0,
+        "r2": 1
+      },
+      "class": "O(1)",
+      "maxN": 400,
+      "gasAtMaxN": 101850,
+      "gasPerItem": 0,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 102,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 101850,
+      "maxTxGas": 3000000000
+    },
+    {
+      "name": "Render:",
+      "crossing": false,
+      "render": true,
+      "points": [
+        {
+          "n": 10,
+          "gas": 152412,
+          "storage": 0
+        },
+        {
+          "n": 50,
+          "gas": 152412,
+          "storage": 0
+        },
+        {
+          "n": 100,
+          "gas": 152412,
+          "storage": 0
+        },
+        {
+          "n": 200,
+          "gas": 152412,
+          "storage": 0
+        },
+        {
+          "n": 400,
+          "gas": 152412,
+          "storage": 0
+        }
+      ],
+      "fit": {
+        "class": "O(1)",
+        "a": 152412,
+        "b": 0,
+        "r2": 1
+      },
+      "class": "O(1)",
+      "maxN": 400,
+      "gasAtMaxN": 152412,
+      "gasPerItem": 0,
+      "storageBytes": 0,
+      "storageClass": "O(1)",
+      "feeUgnot": 153,
+      "projectTo": 1000000,
+      "gasAtProjectTo": 152412,
+      "maxTxGas": 3000000000
+    }
+  ],
+  "gas": {
+    "mode": "offline",
+    "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+    ],
+    "projectTo": 1000000,
+    "maxTxGas": 3000000000,
+    "ugnotPerGas": 0.001,
+    "storagePrice": 100
+  },
+  "env": {
+    "assayer": "0.5.0",
+    "engine": "6eba2e0d9474",
+    "gno": "1.8.0",
+    "commit": "a689f81988e4-dirty"
+  },
+  "workload": {
+    "sizes": [
+      10,
+      50,
+      100,
+      200,
+      400
+    ],
+    "projectTo": 1000000,
+    "maxTxGas": 3000000000,
+    "setup": {
+      "steps": [
+        {
+          "func": "Sign",
+          "args": [
+            ""
+          ]
+        }
+      ],
+      "callers": "distinct"
+    },
+    "calls": [
+      {
+        "func": "Sign",
+        "args": [
+          ""
+        ],
+        "caller": "fresh"
+      },
+      {
+        "func": "HasValidSignature",
+        "args": [
+          "{caller}"
+        ],
+        "query": true
+      },
+      {
+        "render": ""
+      }
+    ]
+  }
+}
