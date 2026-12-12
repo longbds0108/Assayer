@@ -119,7 +119,7 @@ for rel in ${pkgs[@]+"${pkgs[@]}"}; do
 	else
 		ok=""
 		for try in 1 2 3 4; do
-			"$BIN" fetch "$path" "$ws" >/dev/null 2>&1 && { ok=1; break; }
+			"$BIN" fetch "$path" "$ws" -remote "$FROM" >/dev/null 2>&1 && { ok=1; break; }
 		done
 		if [[ -z "$ok" ]]; then
 			say "could not read $path from $FROM: skipped (run again later to add it)"
