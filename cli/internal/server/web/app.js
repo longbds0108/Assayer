@@ -1526,7 +1526,7 @@ function renderHealthRealm(h, x) {
 
 // homeNet is the network the home page and the footer describe: mainnet once
 // a board is set up there, else the testnet's board, else the selected network.
-const homeNet = () => S.cfg.networks.find((n) => n.id === "mainnet" && n.board)
+const homeNet = () => S.cfg.networks.find((n) => n.id === "mainnet" && n.board && n.live !== false)
   || S.cfg.networks.find((n) => n.id === "testnet" && n.board) || S.net;
 
 // useNet switches the selected network (a link may name one with ?net=<id>).
@@ -1621,11 +1621,22 @@ async function init() {
   $("#envInfo").textContent = S.cfg.web
     ? "Running in your browser (WebAssembly). Gas for the examples was measured with gno test when the site was built; the local app measures your own code."
     : `Gas measurement ${S.cfg.gno ? "available" : "unavailable (install gno 1.8)"}. AI review: ${S.cfg.ai || "rule explanations only"}.`;
-  renderFooterLinks();
   const sel = $("#netSel");
   sel.innerHTML = S.cfg.networks.map((n) => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join("");
-  S.net = S.cfg.networks.find((n) => n.id === store.get(NET_KEY, "")) || S.cfg.networks[0];
+  // Mainnet parks a new package until its review enables it: start there only
+  // once its board answers (a visitor's own choice still wins).
+  const main = S.cfg.networks.find((n) => n.id === "mainnet" && n.board);
+  if (main) {
+    main.live = await Promise.race([
+      abci(main, "vm/qrender", main.board + ":api/stats").then(() => true, () => false),
+      new Promise((r) => setTimeout(() => r(false), 5000)),
+    ]);
+  }
+  const fallback = main && !main.live && S.cfg.networks[0] === main ? S.cfg.networks.find((n) => n !== main && n.board && n.id !== "local") : null;
+  S.net = S.cfg.networks.find((n) => n.id === store.get(NET_KEY, "")) || fallback || S.cfg.networks[0];
+  renderFooterLinks();
   sel.value = S.net.id;
+  document.body.dataset.net = S.net.id; // the network chosen at start (tests wait for it)
   sel.onchange = () => { S.net = S.cfg.networks.find((n) => n.id === sel.value); store.set(NET_KEY, S.net.id); pingNet(); route(); };
   S.history = store.get("history", []);
   S.current = store.get("current", null);

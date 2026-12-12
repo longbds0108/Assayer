@@ -135,18 +135,24 @@ if (mode === "local") {
     const row = await page.$$eval("#tabBody tr", (rs) => rs.map((r) => r.innerText.replace(/\s+/g, " ")).find((x) => x.startsWith("TopAuthor")) || "");
     check("#/try/slowboard opens the measured gas", /O\(n²\)/.test(row) && /1,273/.test(row), row);
   });
-  await step("Mainnet is the default network and ?net= switches it", async () => {
+  await step("Mainnet is the default network once its board answers; ?net= switches it", async () => {
     await page.evaluate(() => localStorage.removeItem("assayer:network"));
-    await page.goto(base + "/#/rules");
+    await page.goto(base + "/#/board");
     await page.reload();
-    await page.waitForFunction(() => document.querySelector("#netSel")?.value, null, { timeout: 30000 });
-    const first = await page.$eval("#netSel", (s) => s.value);
+    await page.waitForFunction(() => document.body.dataset.net, null, { timeout: 30000 });
+    const first = await page.evaluate(() => document.body.dataset.net);
+    await page.waitForTimeout(6000);
+    const board = await text("#view");
+    // Until mainnet's package review enables the board, the app starts on the testnet.
+    const consistent = first === "mainnet" ? !/No board on Mainnet yet/.test(board) : first === "testnet";
     await page.goto(base + "/#/docs?net=testnet");
     await page.waitForTimeout(800);
-    const after = await page.$eval("#netSel", (s) => s.value);
-    const hash = await page.evaluate(() => location.hash);
-    check("Mainnet is the default network and ?net= switches it", first === "mainnet" && after === "testnet" && /How Assayer/i.test(await text("#view")),
-      `default ${first}, after ${hash}: ${after}`);
+    const t = await page.$eval("#netSel", (s) => s.value);
+    await page.goto(base + "/#/docs?net=mainnet");
+    await page.waitForTimeout(800);
+    const m = await page.$eval("#netSel", (s) => s.value);
+    check("Mainnet is the default network once its board answers; ?net= switches it", consistent && t === "testnet" && m === "mainnet",
+      `default ${first}; ?net=testnet → ${t}; ?net=mainnet → ${m}`);
   });
 }
 
