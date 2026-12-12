@@ -39,8 +39,14 @@ and `guard/v0` as passed and the board and the three demos as "in review queue".
 enabled, send the reports only (running the whole script again would upload the packages again):
 
 ```sh
+scripts/check-mainnet.sh                          # read-only: which packages are live, how many reports
 ONLY=reports scripts/deploy-mainnet.sh <your key name>
+scripts/check-mainnet.sh                          # afterwards: 5 reports, each "same as Onyx"
 ```
+
+`scripts/check-mainnet.sh` reads each package's state from `vm/qpkgmeta_json` (`live`, or `inert`
+while the review is pending), the board's report count, and compares every mainnet report's package,
+source hash, tool and resultHash with the Onyx report of the same id. It exits 0 only when all of it holds.
 
 **Cost.** The same packages hold 222,183 bytes on Onyx today (`vm/qstorage`), and both chains charge
 `100ugnot` per byte (`params/vm:p:storage_price`). That is about 22.2 GNOT of storage deposit, plus a
