@@ -5,6 +5,12 @@
 #
 #   scripts/deploy-mainnet.sh <gnokey-key>      # simulate each step, ask, broadcast
 #   PLAN=1 scripts/deploy-mainnet.sh            # print the plan and the commands only
+#   ONLY=reports scripts/deploy-mainnet.sh <key>  # step 2 only, once the board is enabled
+#
+# Mainnet parks every new package until its review (GPAS) enables it: addpkg
+# reports success, but the package is not callable until then. Follow it at
+# https://gpas.gno.land/?path=<package path>. Run ONLY=reports after the
+# board shows as enabled; running step 1 again would upload the packages again.
 #
 # The key must be the one for g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex: a g1
 # namespace accepts packages only from its own address, and the board reports
@@ -103,7 +109,8 @@ fi
 
 # 1. Packages, in dependency order (the board imports pager).
 pkgs=("p/$NS/pager/v0" "p/$NS/guard/v0" "r/$NS/slowboard" "r/$NS/leakyvault" "r/$NS/fastboard" "r/$NS/assayer2/board")
-for rel in "${pkgs[@]}"; do
+[[ "${ONLY:-}" == "reports" ]] && pkgs=()
+for rel in ${pkgs[@]+"${pkgs[@]}"}; do
 	path="gno.land/$rel"
 	ws="$work/$(echo "$rel" | tr / _)"
 	if [[ -f "$MIRROR/$rel/gnomod.toml" ]]; then
@@ -122,7 +129,7 @@ for rel in "${pkgs[@]}"; do
 	dir="$ws/$rel"
 	# Drop the [addpkg] block the chain wrote (creator, height, deposit).
 	sed -i.bak '/^\[addpkg\]/,$d' "$dir/gnomod.toml" && rm -f "$dir/gnomod.toml.bak"
-	if [[ "$rel" == */assayer2/board ]]; then deposit=25000000ugnot; gas=50000000; else deposit=5000000ugnot; gas=20000000; fi
+	if [[ "$rel" == */assayer2/board ]]; then deposit=25000000ugnot; gas=95000000; else deposit=5000000ugnot; gas=60000000; fi
 	if [[ -z "$PLAN" ]] && deployed "$REMOTE" "$path"; then
 		say "$path is already on $CHAINID: skipped"
 		continue
@@ -134,7 +141,13 @@ done
 # 2. Reports 1 to 5, in order, so the ids match the testnet's.
 for id in 1 2 3 4 5; do
 	if [[ -z "$PLAN" ]]; then
-		have=$(qrender "$REMOTE" "$BOARD:api/stats" | python3 -c 'import json,sys; print(json.load(sys.stdin)["reports"])')
+		if ! stats=$(qrender "$REMOTE" "$BOARD:api/stats" 2>/dev/null); then
+			say "The board is not callable on $CHAINID yet: it is waiting for its review."
+			echo "Status: https://gpas.gno.land/?path=$BOARD"
+			echo "When it says enabled, run: ONLY=reports scripts/deploy-mainnet.sh $KEY"
+			exit 1
+		fi
+		have=$(printf '%s' "$stats" | python3 -c 'import json,sys; print(json.load(sys.stdin)["reports"])')
 		if (( have >= id )); then say "report $id is already on $CHAINID: skipped"; continue; fi
 		(( have == id - 1 )) || { echo "the mainnet board has $have reports; expected $((id - 1))"; exit 1; }
 	fi

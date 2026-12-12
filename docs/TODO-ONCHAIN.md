@@ -32,6 +32,16 @@ PLAN=1 scripts/deploy-mainnet.sh          # optional: print every command, send 
 scripts/deploy-mainnet.sh <your key name>  # 6 addpkg + 5 Submit, each simulated, then asks
 ```
 
+**Mainnet reviews every new package (GPAS).** `addpkg` reports success, but the package is parked
+until https://gpas.gno.land enables it ("passed, enabling at …", then enabled about an hour later).
+The packages were uploaded on 2026-12-12 at heights up to 2233773; that day GPAS listed `pager/v0`
+and `guard/v0` as passed and the board and the three demos as "in review queue". Once the board is
+enabled, send the reports only (running the whole script again would upload the packages again):
+
+```sh
+ONLY=reports scripts/deploy-mainnet.sh <your key name>
+```
+
 **Cost.** The same packages hold 222,183 bytes on Onyx today (`vm/qstorage`), and both chains charge
 `100ugnot` per byte (`params/vm:p:storage_price`). That is about 22.2 GNOT of storage deposit, plus a
 gas fee of `100000ugnot` (0.1 GNOT) per step, 11 steps. Each step caps its deposit with `-max-deposit`:
