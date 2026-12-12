@@ -477,6 +477,10 @@ const defaultBoard = "gno.land/r/assayer/board"
 // TestnetBoard is the Assayer board deployed on the Onyx testnet.
 const TestnetBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board"
 
+// MainnetBoard is the Assayer board on mainnet (gnoland-1): the same path,
+// deployed by the same address.
+const MainnetBoard = TestnetBoard
+
 func submitOne(r *report.Report, board string, k chain.Gnokey, exec bool, gasWanted int64, gasFee, simulate string) error {
 	if !strings.HasPrefix(r.PkgPath, "gno.land/") {
 		return fmt.Errorf("report has no gno.land package path (%q); add a gnomod.toml", r.PkgPath)
@@ -866,7 +870,7 @@ func cmdServe(args []string) error {
 	localBoard := fs.String("local-board", defaultBoard, "board realm on gnodev")
 	testnetBoard := fs.String("testnet-board", envOr("ASSAYER_BOARD", TestnetBoard), "board realm on the testnet")
 	fs.StringVar(testnetBoard, "onyx-board", *testnetBoard, "alias of -testnet-board")
-	mainnetBoard := fs.String("mainnet-board", "", "board realm on mainnet (empty: mainnet is audit-only)")
+	mainnetBoard := fs.String("mainnet-board", MainnetBoard, "board realm on mainnet (empty: mainnet is audit-only)")
 	devKey := fs.String("dev-key", "", "gnokey key the UI may use to submit on the LOCAL network only (e.g. test1)")
 	home := fs.String("home", os.Getenv("ASSAYER_GNOKEY_HOME"), "gnokey home for -dev-key")
 	if _, err := parse(fs, args); err != nil {

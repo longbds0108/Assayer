@@ -559,6 +559,7 @@ function renderSourceBody() {
     const ns = S.net.board ? S.net.board.split("/")[2] : "";
     const demos = S.net.id !== "local" && ns && ns !== "assayer" ? ["slowboard", "leakyvault", "fastboard"].map((d) => `gno.land/r/${ns}/${d}`) : [];
     const samples = S.net.id === "local" ? ["gno.land/r/demo/slowboard", "gno.land/r/demo/leakyvault", "gno.land/r/assayer/board"]
+      : S.net.id === "mainnet" ? [...demos, "gno.land/r/gnoland/blog", "gno.land/r/demo/profile"]
       : [...demos, "gno.land/r/gnoland/blog", "gno.land/r/gnoland/home"];
     box.innerHTML = `<label class="field"><span>Package path on ${esc(S.net.name)}</span><input id="path" placeholder="gno.land/r/gnoland/blog" value="${esc(s.path)}">
       <span class="hint">The code is read from the chain. Change the network at the top right.</span></label>
@@ -971,6 +972,13 @@ async function publishDialog(rep) {
 // ---------------------------------------------------------------- board
 
 function boardDown(err) {
+  // The node answers InvalidPkgPath when no package lives at the board's path.
+  if (/InvalidPkgPath|InvalidPackage/.test(err.message)) {
+    const other = S.cfg.networks.find((n) => n.id !== S.net.id && n.board && n.id !== "local");
+    return `<div class="sheet empty"><h2>No board on ${esc(S.net.name)} yet</h2>
+      <p>Nothing is deployed at <code>${esc(S.net.board)}</code> on ${esc(S.net.chainId)}.</p>
+      ${other ? `<p><a class="btn line" href="#/board?net=${esc(other.id)}">Open the board on ${esc(other.name)}</a></p>` : ""}</div>`;
+  }
   return `<div class="sheet empty"><h2>The board can't be read</h2><p>${esc(err.message)}</p>
     <p class="small">${S.net.id === "local" ? "Start gnodev with the board: <code>make chain</code>."
       : S.net.id === "mainnet" ? "Mainnet is audit-only until a board is deployed there."
@@ -1060,11 +1068,15 @@ async function renderBoardReport(id) {
 }
 
 // reproCmd is the one-liner that re-runs a board report with the engine it
-// names (scripts/reproduce.sh); other boards are passed through ASSAYER_BOARD.
-const TESTNET_BOARD = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board";
+// names (scripts/reproduce.sh). The Assayer board has the same path on the
+// testnet and on mainnet; mainnet is named by its RPC and chain ID, and other
+// boards are passed through ASSAYER_BOARD.
+const ASSAYER_BOARD = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board";
 function reproCmd(id) {
-  const env = S.net.board && S.net.board !== TESTNET_BOARD ? `ASSAYER_BOARD=${S.net.board} ` : "";
-  return `git clone https://github.com/longbds0108/Assayer && cd Assayer\n${env}scripts/reproduce.sh ${id}`;
+  const env = [];
+  if (S.net.id === "mainnet") env.push(`ASSAYER_REMOTE=${S.net.rpc}`, `ASSAYER_CHAINID=${S.net.chainId}`);
+  if (S.net.board && S.net.board !== ASSAYER_BOARD) env.push(`ASSAYER_BOARD=${S.net.board}`);
+  return `git clone https://github.com/longbds0108/Assayer && cd Assayer\n${env.map((e) => e + " ").join("")}scripts/reproduce.sh ${id}`;
 }
 
 // rerunReport re-runs a board report on the server and, when it reproduces,
@@ -1297,9 +1309,9 @@ const DOCS = [
     <p>Each category starts at 100. A finding costs 25 (critical), 15 (high), 8 (medium) or 3 (low). Measured cost adds deductions: a transaction that grows O(n) costs 15, O(n log n) 20, O(n²) 35; a query or page 8 (O(n)), 14 (O(n log n)) or 20 (O(n²)); a forecast past the block limit within the planned size 20; storage per call that grows with the state 15.</p>
     <p>Overall = 35% Security + 25% State + 25% Cost + 15% Quality, at most 49 when any finding is critical.</p>`],
   ["board", "The on-chain board", () => `
-    <p>The board is a Gno realm that stores every published report, versioned per package, with the source hash, the scores, the gas per function, the findings, the engine and gno versions, and the gas workload. ${S.cfg?.networks?.find((n) => n.id === "testnet" && n.board) ? `On the testnet it lives at <code>${esc(S.cfg.networks.find((n) => n.id === "testnet").board)}</code>.` : ""}</p>
+    <p>The board is a Gno realm that stores every published report, versioned per package, with the source hash, the scores, the gas per function, the findings, the engine and gno versions, and the gas workload. ${(S.cfg?.networks || []).filter((n) => n.board && n.id !== "local").map((n) => `On ${esc(n.name)} (<code>${esc(n.chainId)}</code>) it lives at <code>${esc(n.board)}</code>.`).join(" ")}</p>
     <ul>
-      <li><b>Publishing</b> is one <code>Submit</code> call signed with Adena. It costs about 3 GNOT: the gas fee and the storage deposit for the report.</li>
+      <li><b>Publishing</b> is one <code>Submit</code> call signed with Adena. On the testnet it costs about 3 GNOT: the gas fee and the storage deposit for the report. The publish dialog simulates the call before you sign.</li>
       <li><b>A score is a claim</b> by the wallet that published it. The board records who published it and fingerprints the result; it does not re-run the audit.</li>
       <li><b>Reproduced</b> means another wallet re-ran the report with the published workload and got byte-identical results (<code>assayer verify &lt;id&gt; -confirm</code>). The board counts it only when the fingerprints match, and never from the submitter's own wallet.</li>
       <li><b>Realms that act on a score</b> call <code>ScoreBy(pkg, submitter)</code>, which also returns the number of independent re-runs.</li>
@@ -1349,7 +1361,7 @@ function renderDocs(sel) {
 
 // renderCode shows a deployed package's files, read from the chain.
 async function renderCode(pkg) {
-  const net = S.cfg.networks.find((n) => n.id === "testnet" && n.board) || S.net;
+  const net = S.net;
   view.innerHTML = `<div class="page"><div class="row"><span class="spin"></span>Reading the code from ${esc(net.name)}…</div></div>`;
   const seq = S.routeSeq;
   let src;
@@ -1478,7 +1490,7 @@ function renderHealthRealm(h, x) {
   ];
   view.innerHTML = `<div class="page">
     ${reportHeader(r, { facts, deployed: true, kicker: `REALM HEALTH · ${esc(healthName(x.path)).toUpperCase()}`, sub: `<a href="#/health">Realm health</a> / ${esc(healthName(x.path))}`,
-      actions: `${splitBtn("Open the full report", 'id="openFull"')}<a class="btn line" href="#/code/${esc(r.pkgpath)}">Read the deployed code</a>
+      actions: `${splitBtn("Open the full report", 'id="openFull"')}<a class="btn line" href="#/code/${esc(r.pkgpath)}?net=testnet">Read the deployed code</a>
         <span class="spacer"></span><button class="btn quiet sm" id="dlJson">Download JSON</button>` })}
     <div class="sheet" style="margin-top:16px"><div class="sheet-in"><div class="card-head flat"><h3>Measured gas per call</h3><span class="sp-label accent">${x.measured ? "AUTHORITATIVE · MEASURED, NOT INFERRED" : "NOT MEASURED"}</span></div>
       ${x.measured ? `<p class="small" style="margin:6px 0 0">Each call ran at ${esc(r.gas.sizes.join(", "))} items in state. “Stops fitting” extrapolates the fitted curve to the ${human(r.gas.maxTxGas)} gas limit.</p>`
@@ -1512,10 +1524,24 @@ function renderHealthRealm(h, x) {
 
 // ---------------------------------------------------------------- router & init
 
-// The home page reads its counters from the board on the testnet when one is
-// set up there, else from the selected network.
+// homeNet is the network the home page and the footer describe: mainnet once
+// a board is set up there, else the testnet's board, else the selected network.
+const homeNet = () => S.cfg.networks.find((n) => n.id === "mainnet" && n.board)
+  || S.cfg.networks.find((n) => n.id === "testnet" && n.board) || S.net;
+
+// useNet switches the selected network (a link may name one with ?net=<id>).
+function useNet(id) {
+  const n = S.cfg.networks.find((x) => x.id === id);
+  if (!n || n === S.net) return;
+  S.net = n;
+  $("#netSel").value = n.id;
+  store.set(NET_KEY, n.id);
+  pingNet();
+}
+
+// The home page reads its counters from homeNet's board.
 function renderHome() {
-  const net = S.cfg.networks.find((n) => n.id === "testnet" && n.board) || S.net;
+  const net = homeNet();
   S.landingCleanup = mountLanding(view, {
     netName: net.name,
     chainId: net.chainId,
@@ -1535,7 +1561,9 @@ function route() {
   S.routeSeq = (S.routeSeq || 0) + 1;
   S.landingCleanup?.();
   S.landingCleanup = null;
-  const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")) || "home";
+  let h = decodeURIComponent(location.hash.replace(/^#\/?/, "")) || "home";
+  const qi = h.indexOf("?net=");
+  if (qi >= 0) { useNet(h.slice(qi + 5)); h = h.slice(0, qi) || "home"; }
   const [top] = h.split("/");
   document.body.classList.toggle("landing", top === "home");
   const links = $$("#nav a");
@@ -1560,16 +1588,20 @@ function route() {
   else renderAudit();
 }
 
-// The footer lists the testnet realms when a board is set up there.
+// The footer lists homeNet's realms when a board is set up there.
 function renderFooterLinks() {
-  const net = S.cfg.networks.find((n) => n.id === "testnet" && n.board);
-  if (!net) { $("#chainHead").textContent = "ON CHAIN"; return; }
+  const net = homeNet();
+  if (!net?.board || net.id === "local") { $("#chainHead").textContent = "ON CHAIN"; return; }
   const ns = net.board.split("/")[2];
   $("#chainHead").textContent = `ON ${net.chainId.toUpperCase()}`;
   // Inside the app: the board page, and the deployed code read from the chain.
   $("#chainLinks").innerHTML = [["BOARD", net.board, "#/board"], ["GUARD", `gno.land/p/${ns}/guard/v0`], ["PAGER", `gno.land/p/${ns}/pager/v0`], ["SLOWBOARD", `gno.land/r/${ns}/slowboard`]]
-    .map(([k, p, href]) => `<li><a href="${esc(href || "#/code/" + p)}" title="${esc(p)}"><span>${k}</span><span class="addr">${esc(p.split("/").slice(3).join("/"))}</span></a></li>`).join("");
+    .map(([k, p, href]) => `<li><a href="${esc((href || "#/code/" + p) + "?net=" + net.id)}" title="${esc(p)}"><span>${k}</span><span class="addr">${esc(p.split("/").slice(3).join("/"))}</span></a></li>`).join("");
 }
+
+// NET_KEY stores the selected network; renamed when mainnet became the
+// hosted app's first network, so earlier visitors start there too.
+const NET_KEY = "network";
 
 async function init() {
   if (WEB) view.innerHTML = `<div class="page"><div class="row" style="padding:80px 0"><span class="spin"></span>Loading the analyzer into your browser (about 4 MB, cached after the first visit)…</div></div>`;
@@ -1592,9 +1624,9 @@ async function init() {
   renderFooterLinks();
   const sel = $("#netSel");
   sel.innerHTML = S.cfg.networks.map((n) => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join("");
-  S.net = S.cfg.networks.find((n) => n.id === store.get("net", "")) || S.cfg.networks[0];
+  S.net = S.cfg.networks.find((n) => n.id === store.get(NET_KEY, "")) || S.cfg.networks[0];
   sel.value = S.net.id;
-  sel.onchange = () => { S.net = S.cfg.networks.find((n) => n.id === sel.value); store.set("net", S.net.id); pingNet(); route(); };
+  sel.onchange = () => { S.net = S.cfg.networks.find((n) => n.id === sel.value); store.set(NET_KEY, S.net.id); pingNet(); route(); };
   S.history = store.get("history", []);
   S.current = store.get("current", null);
   const first = S.demos.find((d) => d.name === "slowboard") || S.demos[0];

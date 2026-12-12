@@ -4,9 +4,59 @@ Nothing in this file has been sent. Every command here is for you to run from yo
 The repository never holds a private key, and nothing below needs one in a file: gnokey asks for
 the password, or reads it from `ASSAYER_KEY_PASSWORD` in your shell.
 
-All commands run from the repository root, on Onyx (`onyx-1`, `https://rpc.onyx.testnets.gno.land:443`),
-against the Assayer board `gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board`.
-`assayer submit` uses that board, chain id and RPC by default.
+Section 0 is for Gno.land mainnet (`gnoland-1`). The rest run on Onyx (`onyx-1`,
+`https://rpc.onyx.testnets.gno.land:443`). On both chains the Assayer board is
+`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board`. `assayer submit` uses the Onyx
+board, chain id and RPC by default; add `-remote https://rpc.gno.land:443` for mainnet.
+
+## 0. Deploy on mainnet (Gnome Tavern: required by 2026-12-18 01:00 UTC)
+
+The rules now require a mainnet deployment. The organisers sent the GNOT for it to the address that
+deployed on the testnet, and it arrived: `bank/balances/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex` on
+`https://rpc.gno.land:443` returned `"50000000ugnot"` (50 GNOT) on 2026-12-12.
+
+`scripts/deploy-mainnet.sh` copies what runs on Onyx to mainnet at the same paths:
+
+- the packages `pager/v0`, `guard/v0`, the demo realms `slowboard`, `leakyvault`, `fastboard`, and
+  `assayer2/board`, read from Onyx byte for byte (only the `[addpkg]` block the chain adds to
+  `gnomod.toml` is dropped, so every source hash stays the same);
+- board reports 1 to 5, rebuilt from the Onyx board's JSON. The script checks each one against its
+  `resultHash` before sending, and sends them in order, so report N is the same report on both chains.
+
+Each step is simulated first and broadcast only when you answer `y`. It needs the key for
+`g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex`, because only that address can deploy under its namespace.
+
+```sh
+make build
+PLAN=1 scripts/deploy-mainnet.sh          # optional: print every command, send nothing
+scripts/deploy-mainnet.sh <your key name>  # 6 addpkg + 5 Submit, each simulated, then asks
+```
+
+**Cost.** The same packages hold 222,183 bytes on Onyx today (`vm/qstorage`), and both chains charge
+`100ugnot` per byte (`params/vm:p:storage_price`). That is about 22.2 GNOT of storage deposit, plus a
+gas fee of `100000ugnot` (0.1 GNOT) per step, 11 steps. Each step caps its deposit with `-max-deposit`:
+25 GNOT for the board, 5 GNOT for anything else. If a simulation fails with an insufficient fee, run
+again with `GAS_FEE=200000ugnot`. A re-run skips the packages and reports that are already there.
+
+**Check it.** Open the board on gnoweb, then re-run a report against mainnet:
+
+```sh
+open https://gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board
+ASSAYER_REMOTE=https://rpc.gno.land:443 scripts/reproduce.sh 2    # slowboard, deployed on mainnet too
+```
+
+The hosted app needs no change after the deploy: Mainnet is now its default network, and a link can
+name the testnet with `?net=testnet` (e.g. `#/board/report/4?net=testnet`).
+
+**Then, on DoraHacks** (My BUIDLs → Assayer → Edit → Details), add at the top and save:
+
+```
+Mainnet deployment link: https://gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board
+Mainnet realm or package path: gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board
+```
+
+The Realm health reports in section 1 stay on Onyx: the realms they audit are deployed there, and the
+mainnet GNOT is better kept for the deploy.
 
 ## Before you start (once)
 

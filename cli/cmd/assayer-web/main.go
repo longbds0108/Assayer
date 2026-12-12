@@ -24,7 +24,9 @@ import (
 //go:embed demos.json
 var demosJSON []byte
 
-const testnetBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board"
+// assayerBoard is the Assayer board's path; it is the same on the Onyx
+// testnet and on mainnet (gnoland-1).
+const assayerBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board"
 
 func main() {
 	var demos []server.WebDemo
@@ -34,10 +36,12 @@ func main() {
 	cfg := server.Config{
 		Web:      true,
 		WebDemos: demos,
+		// The first network is the one a new visitor starts on.
 		Networks: []server.Network{
-			{ID: "testnet", Name: "Testnet", RPC: chain.OnyxRPC, ChainID: chain.OnyxChainID, Board: testnetBoard,
-				Indexer: "https://indexer.onyx.testnets.gno.land/graphql/query", Gnoweb: "https://onyx.testnets.gno.land", Faucet: "https://faucet.gno.land", Up: true},
-			{ID: "mainnet", Name: "Mainnet", RPC: "https://rpc.gno.land:443", ChainID: "gnoland-1", Gnoweb: "https://gno.land"},
+			{ID: "mainnet", Name: "Mainnet", RPC: chain.MainnetRPC, ChainID: chain.MainnetChainID, Board: assayerBoard,
+				Gnoweb: chain.MainnetGnoweb, Up: true},
+			{ID: "testnet", Name: "Testnet (Onyx)", RPC: chain.OnyxRPC, ChainID: chain.OnyxChainID, Board: assayerBoard,
+				Indexer: chain.OnyxIndexer, Gnoweb: "https://onyx.testnets.gno.land", Faucet: chain.TestnetFaucet, Up: true},
 		},
 	}
 	srv, err := server.New(cfg)
