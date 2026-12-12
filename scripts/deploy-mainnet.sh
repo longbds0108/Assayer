@@ -28,6 +28,9 @@ BOARD="gno.land/r/$NS/assayer2/board"
 FROM="${FROM:-https://rpc.onyx.testnets.gno.land:443}"
 REMOTE="${REMOTE:-https://rpc.gno.land:443}"
 CHAINID="${CHAINID:-gnoland-1}"
+# Local copies of the testnet packages (<rel>/) and reports (reports/<id>.json), used
+# instead of reading the testnet when present.
+MIRROR="${MIRROR:-$HOME/.cache/assayer/mainnet-mirror}"
 GAS_FEE="${GAS_FEE:-100000ugnot}" # mainnet asks 1 ugnot per 1000 gas (auth/gasprice)
 KEY="${1:-}"
 PLAN="${PLAN:-}"
@@ -103,10 +106,19 @@ pkgs=("p/$NS/pager/v0" "p/$NS/guard/v0" "r/$NS/slowboard" "r/$NS/leakyvault" "r/
 for rel in "${pkgs[@]}"; do
 	path="gno.land/$rel"
 	ws="$work/$(echo "$rel" | tr / _)"
-	for try in 1 2 3 4; do
-		"$BIN" fetch "$path" "$ws" >/dev/null 2>&1 && break
-		[[ $try == 4 ]] && { echo "could not read $path from $FROM"; exit 1; }
-	done
+	if [[ -f "$MIRROR/$rel/gnomod.toml" ]]; then
+		# A local copy prepared earlier (the testnet RPC is often slow).
+		mkdir -p "$ws/$rel" && cp "$MIRROR/$rel"/* "$ws/$rel"/
+	else
+		ok=""
+		for try in 1 2 3 4; do
+			"$BIN" fetch "$path" "$ws" >/dev/null 2>&1 && { ok=1; break; }
+		done
+		if [[ -z "$ok" ]]; then
+			say "could not read $path from $FROM: skipped (run again later to add it)"
+			continue
+		fi
+	fi
 	dir="$ws/$rel"
 	# Drop the [addpkg] block the chain wrote (creator, height, deposit).
 	sed -i.bak '/^\[addpkg\]/,$d' "$dir/gnomod.toml" && rm -f "$dir/gnomod.toml.bak"
@@ -126,7 +138,8 @@ for id in 1 2 3 4 5; do
 		if (( have >= id )); then say "report $id is already on $CHAINID: skipped"; continue; fi
 		(( have == id - 1 )) || { echo "the mainnet board has $have reports; expected $((id - 1))"; exit 1; }
 	fi
-	qrender "$FROM" "$BOARD:api/report/$id" >"$work/r$id.json"
+	if [[ -f "$MIRROR/reports/$id.json" ]]; then cp "$MIRROR/reports/$id.json" "$work/r$id.json"
+	else qrender "$FROM" "$BOARD:api/report/$id" >"$work/r$id.json"; fi
 	# pkgpath, sourceHash, tool, scores, funcs, findings, workload: one per line (NUL-separated).
 	python3 - "$work/r$id.json" >"$work/a$id" <<'PY'
 import hashlib, json, sys
