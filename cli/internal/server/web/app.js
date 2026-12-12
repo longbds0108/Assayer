@@ -1014,7 +1014,7 @@ async function renderBoard(page = 1) {
           <div class="rc-id">${miniMark(r.scores.overall)}<div class="rc-names"><p class="rc-name">${esc(shortName(r.pkgpath))}</p><p class="rc-path">${esc(r.pkgpath)}</p></div></div>
           <p class="rc-verdict">${verdictText(r.scores.overall)}. ${SEV.some((s) => r.counts[s]) ? esc(countsText(r.counts)) + "." : "No findings."}</p>
           <p class="rc-slow">Slowest call: ${esc(cls(r.worst))}</p>
-          <p class="rc-who">Reported by <code>${esc(short(r.submitter, 8))}</code> · ${r.confirmations ? `<span class="ok">reproduced by ${r.confirmations}</span>` : "not re-run yet"}</p>
+          <p class="rc-who">Reported by <code>${esc(short(r.submitter, 8))}</code> · ${r.confirmations ? `<span class="ok">attested by ${r.confirmations} other wallet${r.confirmations > 1 ? "s" : ""}</span>` : "no attestations yet"}</p>
           <dl class="rc-scores">${scoreCells(r.scores)}</dl></a>`).join("")}</div>
         ${pages > 1 ? `<div class="pager"><button class="btn quiet sm" id="prev" ${page <= 1 ? "disabled" : ""}>Newer</button><span class="sp-label">Page ${page} of ${pages}</span>
           <button class="btn quiet sm" id="next" ${page >= pages ? "disabled" : ""}>Older</button></div>` : ""}`
@@ -1051,7 +1051,7 @@ async function renderBoardReport(id) {
     ["Package", `<a href="#/board/pkg/${esc(b.pkgpath)}"><code>${esc(b.pkgpath)}</code></a>, version ${b.version}`],
     ["Source", `${srcState}<br><code title="${esc(b.sourceHash)}">sha256 ${esc(b.sourceHash.slice(0, 16))}…</code>`],
     ["Results published by", `wallet <code title="${esc(b.submitter)}">${esc(short(b.submitter, 8))}</code>, ${b.height ? "block " + group(b.height) : "local chain"}`],
-    ["Re-runs", b.confirmations ? `<span class="ok">Reproduced</span> by ${b.confirmations} other wallet${b.confirmations > 1 ? "s" : ""} with the identical result` : "Not re-run yet. The board stores what the wallet sent; it does not re-run audits."],
+    ["Attestations", `${b.confirmations ? `<span class="ok">Attested</span> by ${b.confirmations} other wallet${b.confirmations > 1 ? "s" : ""} with the same result hash.` : "No other wallet has attested it yet."} <span class="small">${ATTEST_NOTE}</span>`],
     ["Tool", esc(b.tool)],
   ];
   view.innerHTML = `<div class="page">
@@ -1078,6 +1078,9 @@ async function renderBoardReport(id) {
   $("#rerunBtn")?.addEventListener("click", () => rerunReport(b));
   $("#toDiff").onclick = () => { S.diffPick = { before: null, after: "board:" + b.id }; location.hash = "#/diff"; };
 }
+
+// ATTEST_NOTE says what an attestation on assayer2 does and does not show.
+const ATTEST_NOTE = "On this board the result is public once submitted, so an attestation shows that another wallet sent the same result, not that it re-ran the audit.";
 
 // reproCmd is the one-liner that re-runs a board report with the engine it
 // names (scripts/reproduce.sh). The Assayer board has the same path on the
@@ -1115,15 +1118,15 @@ async function rerunReport(b) {
       : `<b>Not reproduced.</b> ${esc(v.problem || "The re-run gives a different result.")}`}</div>
     <dl class="facts verify-facts">${rows.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join("")}</dl>
     ${(r.notes || []).map((n) => `<p class="small">${esc(n)}</p>`).join("")}
-    ${v.confirm ? `<div class="actions">${splitBtn("Confirm on chain", 'id="confirmBtn"')}<button class="btn quiet" id="copyConfirm">Copy gnokey command</button></div>
-      <p class="small">Confirming records your wallet as an independent re-run of report ${b.id}. The board accepts it only if your result hashes to the same bytes, and never from the wallet that published it.</p>
+    ${v.confirm ? `<div class="actions">${splitBtn("Attest on chain", 'id="confirmBtn"')}<button class="btn quiet" id="copyConfirm">Copy gnokey command</button></div>
+      <p class="small">Attesting records your wallet against report ${b.id} (<code>board.Confirm</code>). The board accepts it only if your result hashes to the same bytes, and never from the wallet that published it. ${ATTEST_NOTE}</p>
       <div id="confirmState"></div>` : ""}`;
   if (!v.confirm) return;
   $("#copyConfirm").onclick = () => navigator.clipboard.writeText(v.confirm.gnokey).then(() => toast("Command copied"));
   $("#confirmBtn").onclick = async (e) => {
     const st = $("#confirmState");
     if (!S.account) { await connectWallet(); if (!S.account) return; }
-    if (S.account.address === b.submitter) { st.innerHTML = `<div class="msg warn">This wallet published the report, so it cannot confirm it. Confirm from another wallet.</div>`; return; }
+    if (S.account.address === b.submitter) { st.innerHTML = `<div class="msg warn">This wallet published the report, so it cannot attest it. Attest from another wallet.</div>`; return; }
     e.target.disabled = true;
     st.innerHTML = `<div class="row"><span class="spin"></span>Approve the transaction in Adena.</div>`;
     try {
@@ -1133,8 +1136,8 @@ async function rerunReport(b) {
         memo: "assayer verify",
       });
       if (res.status !== "success") throw new Error(res.message || res.type || "The transaction failed.");
-      st.innerHTML = `<div class="msg ok">Confirmed on chain. Report ${b.id} now counts your re-run.</div>`;
-      toast("Confirmed");
+      st.innerHTML = `<div class="msg ok">Attested on chain. Report ${b.id} now counts your wallet.</div>`;
+      toast("Attested");
     } catch (err) { st.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; e.target.disabled = false; }
   };
 }
@@ -1325,8 +1328,8 @@ const DOCS = [
     <ul>
       <li><b>Publishing</b> is one <code>Submit</code> call signed with Adena. On the testnet it costs about 3 GNOT: the gas fee and the storage deposit for the report. The publish dialog simulates the call before you sign.</li>
       <li><b>A score is a claim</b> by the wallet that published it. The board records who published it and fingerprints the result; it does not re-run the audit.</li>
-      <li><b>Reproduced</b> means another wallet re-ran the report with the published workload and got byte-identical results (<code>assayer verify &lt;id&gt; -confirm</code>). The board counts it only when the fingerprints match, and never from the submitter's own wallet.</li>
-      <li><b>Realms that act on a score</b> call <code>ScoreBy(pkg, submitter)</code>, which also returns the number of independent re-runs.</li>
+      <li><b>Attested by N other wallets</b> counts wallets that sent <code>board.Confirm</code> with a result hashing to the same bytes (<code>assayer verify &lt;id&gt; -confirm</code> re-runs first, then sends it). It never counts the submitter. ${ATTEST_NOTE}</li>
+      <li><b>Realms that act on a score</b> call <code>ScoreBy(pkg, submitter)</code>, which also returns the attestation count.</li>
     </ul>
     <p>Each board report shows whether the deployed code still hashes to the reported source.</p>`],
   ["accuracy", "How accurate it is", () => `

@@ -52,11 +52,11 @@ const audit = async (demo) => {
 };
 
 if (mode === "local") {
-  await step("board shows the independent re-runs", async () => {
+  await step("board shows the attestations and what they prove", async () => {
     await page.goto(base + "/#/board/report/1");
-    await page.waitForFunction(() => /RE-RUNS/i.test(document.querySelector("#view")?.innerText || ""), null, { timeout: 30000 });
+    await page.waitForFunction(() => /ATTESTATIONS/i.test(document.querySelector("#view")?.innerText || ""), null, { timeout: 30000 });
     const t = await text("#view");
-    check("board shows the independent re-runs", /Reproduced by 2 other wallets/.test(t), t.match(/RE-RUNS.{0,60}/i)?.[0]);
+    check("board shows the attestations and what they prove", /Attested by 2 other wallets/.test(t) && /not that it re-ran the audit/.test(t), t.match(/ATTESTATIONS.{0,60}/i)?.[0]);
   });
   await step("re-run from the board page", async () => {
     await page.locator("#rerunBtn").scrollIntoViewIfNeeded();

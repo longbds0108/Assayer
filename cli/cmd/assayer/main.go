@@ -675,7 +675,7 @@ func cmdVerify(args []string) (int, error) {
 		if show.Key == "" {
 			show.Key = "<key>"
 		}
-		fmt.Println("# confirm it on chain (from a wallet other than the submitter):")
+		fmt.Println("# attest it on chain with board.Confirm (from a wallet other than the submitter):")
 		fmt.Println(chain.ShellQuote("gnokey", show.CallArgs(*board, "Confirm", callArgs, opts)))
 		return 0, nil
 	}
@@ -691,7 +691,7 @@ func cmdVerify(args []string) (int, error) {
 	if len(n) > 0 {
 		count = n[0]
 	}
-	fmt.Printf("confirmed: report %d now has %s independent re-run(s)\n", id, count)
+	fmt.Printf("attested: report %d now has %s attestation(s) from other wallets\n", id, count)
 	return 0, nil
 }
 

@@ -43,7 +43,7 @@ $ assayer audit demo/r/slowboard -config demo/bench/slowboard.json
 1. **Bug rules.** 21 deterministic rules, from unguarded payouts and unrestricted mints to balance underflow and weak randomness. Each finding comes with its `file:line` and an explain card that gives the risk, the attacker's view and the fix.
 2. **State layout.** Collections that grow the expensive way, with the `avl.Tree` and pagination fixes ([`pager`](gno/p/assayer/pager/v0), [`guard`](gno/p/assayer/guard/v0)).
 3. **A score out of 100,** made only of fixed deductions for findings and measured growth. An optional AI review (Claude or any OpenAI-compatible model) explains the findings; it never changes the score.
-4. **An on-chain record anyone can re-run.** A report stores the source hash, the engine version and the gas workload. Another wallet re-runs it with `scripts/reproduce.sh <id> <key>`, and the board counts it as reproduced only when the result is byte-identical.
+4. **An on-chain record anyone can re-run.** A report stores the source hash, the engine version and the gas workload. Another wallet re-runs it with `scripts/reproduce.sh <id> <key>` and attests it; the board counts the attestation only when the result is byte-identical. On `assayer2` an attestation does not prove an independent re-run: once a report is submitted its result is public, so a wallet could send the same result without computing it.
 
 ## Try it
 
@@ -100,7 +100,7 @@ chains. `-net onyx` reads the testnet copy. arobi-whisper (reports 4 and 5) is d
 on mainnet those two re-run from the source in this repository:
 `scripts/reproduce.sh 4 -dir casestudy/whisper/original/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper`.
 
-The board counts a confirmation only from a wallet other than the publisher's, and only when the result hashes to the same bytes. No report has been confirmed by an independent wallet yet. If you run one, it shows up on the board as *Reproduced by 1 other wallet*. [docs/CONFIRM.md](docs/CONFIRM.md) walks through it, from a new key and the faucet to the confirmation on Onyx.
+The board counts an attestation only from a wallet other than the publisher's, and only when the result hashes to the same bytes. On `assayer2` an attestation does not prove an independent re-run: once a report is submitted its result is public, so a wallet could send the same result without computing it. No report has been attested by another wallet yet. If you send one, the app shows *attested by 1 other wallet*. [docs/CONFIRM.md](docs/CONFIRM.md) walks through it, from a new key and the faucet to the confirmation on Onyx.
 
 ## Documentation
 

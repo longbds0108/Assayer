@@ -76,7 +76,9 @@ The count is however many wallets have confirmed it, yours included.
 
 - On the board's gnoweb page, the [report](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/4)
   now says *Re-run and confirmed by 1 other wallet(s) with the identical result.*
-- In the [app](https://longbds0108.github.io/Assayer/#/board/report/4), *Re-runs* shows *Reproduced by 1 other wallet*.
+- In the [app](https://longbds0108.github.io/Assayer/#/board/report/4?net=testnet), *Attestations* shows *Attested by 1 other wallet*.
+
+What this proves, and what it does not: On `assayer2` an attestation does not prove an independent re-run: once a report is submitted its result is public, so a wallet could send the same result without computing it. The script re-runs before it attests, so your own attestation is backed by your re-run; the board cannot tell.
 
 ## Other reports
 

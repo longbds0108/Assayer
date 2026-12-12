@@ -109,7 +109,7 @@ expect "board.Submit from the publisher's wallet" '^submitted .*result 1 int' "$
 say "3. Verifier re-runs it and confirms it on chain"
 "$BIN" verify 1 -board "$BOARD" -confirm -exec -key verifier $(k) >"$RUN/verify.log" 2>&1
 expect "re-run gives the identical result" '^REPRODUCED' "$RUN/verify.log"
-expect "board.Confirm from another wallet" 'now has 1 independent re-run' "$RUN/verify.log"
+expect "board.Confirm from another wallet" 'now has 1 attestation' "$RUN/verify.log"
 
 # ---------------------------------------------------------------- 4. what the board refuses
 say "4. The board refuses what it must"
