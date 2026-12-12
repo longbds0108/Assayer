@@ -43,7 +43,14 @@ The server reads every chain ID from its RPC `/status` at startup (testnet IDs c
 |---|---|---|---|---|
 | Local gnodev | `127.0.0.1:26657` (`-local-rpc`) | `dev` | `gno.land/r/assayer/board` (`-local-board`) | `make chain ADENA=g1…`, or the wallet dialog's *Send 10,000 local GNOT* (needs `-dev-key`) |
 | Testnet | `https://rpc.onyx.testnets.gno.land:443` | `onyx-1` | the Assayer board (`…/assayer2/board`), or yours with `-testnet-board` | [faucet.gno.land](https://faucet.gno.land) |
-| Mainnet | `https://rpc.gno.land:443` | `gnoland-1` | audit-only unless `-mainnet-board` | no faucet |
+| Mainnet | `https://rpc.gno.land:443` | `gnoland-1` | the Assayer board (`…/assayer2/board`, same path as on Onyx), or yours with `-mainnet-board` | no faucet |
+
+**Which network the app opens on.** The hosted app lists Mainnet first and the Onyx testnet second.
+A new visitor starts on Mainnet once the mainnet board answers, and on Onyx until then (mainnet
+parks every new package until its review at [gpas.gno.land](https://gpas.gno.land) enables it).
+A choice made in the network menu is remembered. A link can name the network at the end of the hash,
+e.g. `#/board/report/4?net=testnet` or `#/board?net=mainnet`. Board pages show a badge with the
+network and chain id, and a link to the same page on the other network.
 
 **Adena on gnodev.** Adena has no `dev` network built in. When you sign on *Local gnodev* the app asks Adena to switch to `dev` and, if needed, to add it (`AddNetwork` with RPC `http://127.0.0.1:26657`); you can also add it by hand in Adena under *Settings → Change Network → Add Custom Network*. A board submission costs about 3 GNOT: the gas fee (at least 1 ugnot per 1000 gas) plus the storage deposit (100 ugnot per byte; one slowboard report locks about 1.7 GNOT). The wallet dialog shows your balance and how to top it up.
 

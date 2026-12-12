@@ -154,6 +154,13 @@ if (mode === "local") {
     check("Mainnet is the default network once its board answers; ?net= switches it", consistent && t === "testnet" && m === "mainnet",
       `default ${first}; ?net=testnet → ${t}; ?net=mainnet → ${m}`);
   });
+  await step("board pages name their network and link to the other one", async () => {
+    await page.goto(base + "/#/board?net=testnet");
+    await page.waitForSelector(".net-badge", { timeout: 15000 });
+    const badge = await text(".net-badge");
+    const sw = await page.$eval(".net-switch", (a) => a.getAttribute("href"));
+    check("board pages name their network and link to the other one", /TESTNET · ONYX-1/.test(badge) && sw === "#/board?net=mainnet", `${badge} → ${sw}`);
+  });
 }
 
 check("no console errors", errors.length === 0, errors.slice(0, 2).join(" | "));

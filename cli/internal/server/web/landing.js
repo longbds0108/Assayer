@@ -70,7 +70,7 @@ export function mountLanding(view, ctx) {
 
     <section class="sp-hero sp-dark" data-header-theme="dark">
       <div class="sp-hero__copy">
-        <p class="sp-kicker">GNO.LAND · GNO 1.8 · ${esc(ctx.chainId || "ONYX-1").toUpperCase()}</p>
+        <p class="sp-kicker">GNO.LAND · GNO 1.8 · ${esc(((ctx.chainId || "") + " " + (ctx.netKind || "")).trim().toUpperCase())}</p>
         <h1 class="sp-rise">Find the bug<br>Price the gas<br>Before deploy</h1>
         <p class="sp-hero__body sp-rise sp-rise--2">Find bugs and costly state in a Gno realm, see how gas grows, and publish the result on chain.</p>
         <div class="sp-hero__actions sp-rise sp-rise--3">${action("AUDIT A REALM", 'href="#/audit"')}<a href="#/board">BOARD</a><a href="#/rules">RULES</a></div>

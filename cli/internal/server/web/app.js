@@ -291,6 +291,16 @@ function pageHero(kicker, title, lede = "", aside = "", crumbs = "") {
     ${aside ? `<div class="page-hero__aside">${aside}</div>` : ""}</section>`;
 }
 
+// netBadge names the network a page reads, with a link to the same page on
+// the other network that has a board.
+function netBadge() {
+  const other = S.cfg.networks.find((n) => n.id !== S.net.id && n.board && n.id !== "local");
+  const route = location.hash.replace(/\?net=.*$/, "") || "#/";
+  const kind = { mainnet: "MAINNET", testnet: "TESTNET", local: "LOCAL" }[S.net.id] || "";
+  return `<span class="net-line"><span class="net-badge net-${esc(S.net.id)}"><i></i>${kind} · ${esc(S.net.chainId.toUpperCase())}</span>${other
+    ? `<a class="net-switch" href="${esc(route)}?net=${esc(other.id)}">View on ${esc(other.name)}</a>` : ""}</span>`;
+}
+
 // Section heading: title on the left, violet kicker on the right (IDagent SectionHead).
 const sectionHead = (title, kicker = "", note = "") => `<div class="section-head"><div><h2>${title}</h2>${note ? `<p>${note}</p>` : ""}</div>${kicker ? `<span class="sp-label accent">${kicker}</span>` : ""}</div>`;
 
@@ -976,7 +986,9 @@ function boardDown(err) {
   if (/InvalidPkgPath|InvalidPackage/.test(err.message)) {
     const other = S.cfg.networks.find((n) => n.id !== S.net.id && n.board && n.id !== "local");
     return `<div class="sheet empty"><h2>No board on ${esc(S.net.name)} yet</h2>
-      <p>Nothing is deployed at <code>${esc(S.net.board)}</code> on ${esc(S.net.chainId)}.</p>
+      <p>${S.net.id === "mainnet"
+        ? `Mainnet reviews every new package before it can be called. The board at <code>${esc(S.net.board)}</code> answers once its review enables it: <a href="https://gpas.gno.land/?path=${esc(S.net.board)}" target="_blank" rel="noopener">review status ↗</a>.`
+        : `Nothing is deployed at <code>${esc(S.net.board)}</code> on ${esc(S.net.chainId)}.`}</p>
       ${other ? `<p><a class="btn line" href="#/board?net=${esc(other.id)}">Open the board on ${esc(other.name)}</a></p>` : ""}</div>`;
   }
   return `<div class="sheet empty"><h2>The board can't be read</h2><p>${esc(err.message)}</p>
@@ -987,7 +999,7 @@ function boardDown(err) {
 
 async function renderBoard(page = 1) {
   view.innerHTML = `<div class="page">${pageHero(`ON CHAIN · ${esc(S.net.name).toUpperCase()} · LIVE`, "Audits<br>on the record",
-    `Every audit published on ${esc(S.net.name)}, newest first. A new audit of a package adds a version; nothing is overwritten.`)}
+    `Every audit published on ${esc(S.net.name)}, newest first. A new audit of a package adds a version; nothing is overwritten.`, "", netBadge())}
     <div id="boardBody" class="after-hero"><div class="row"><span class="spin"></span>Reading the board…</div></div></div>`;
   const box = $("#boardBody"), seq = S.routeSeq;
   try {
@@ -1043,7 +1055,7 @@ async function renderBoardReport(id) {
     ["Tool", esc(b.tool)],
   ];
   view.innerHTML = `<div class="page">
-    ${reportHeader(rep, { facts, deployed: files.length > 0, animate: true, kicker: `BOARD REPORT ${b.id} · ${esc(shortName(b.pkgpath)).toUpperCase()} · VERSION ${b.version}`, sub: `<a href="#/board">Board</a> / report ${b.id}`,
+    ${reportHeader(rep, { facts, deployed: files.length > 0, animate: true, kicker: `BOARD REPORT ${b.id} · ${esc(shortName(b.pkgpath)).toUpperCase()} · VERSION ${b.version}`, sub: `<a href="#/board">Board</a> / report ${b.id} ${netBadge()}`,
       actions: `<a class="btn line" href="#/board/pkg/${esc(b.pkgpath)}">All versions</a><button class="btn quiet" id="toDiff">Compare</button>
         ${S.net.gnoweb ? `<a class="btn quiet" href="${esc(gnowebLink(`:report/${b.id}`))}" target="_blank" rel="noopener">View on gnoweb</a>` : ""}` })}
     ${b.funcs.length ? `${sectionHead("Measured gas", "AUTHORITATIVE · GAS AT THE LARGEST SIZE")}<div class="sheet"><div class="scroll"><table class="tbl"><thead><tr><th>Function</th><th>Grows as</th>
@@ -1149,7 +1161,7 @@ async function renderBoardPkg(pkg) {
     return `<tr class="click" data-id="${v.id}"><td>${miniMark(v.scores.overall)}</td><td>Version ${v.version}</td><td>${esc(countsText(v.counts))}</td>
       <td>${deltas || '<span class="small">no change</span>'}</td><td class="num">${v.height ? group(v.height) : "—"}</td></tr>`;
   }).join("");
-  view.innerHTML = `<div class="page">${pageHero(`PACKAGE · ${h.total} VERSION${h.total === 1 ? "" : "S"}`, esc(shortName(pkg)), `<code>${esc(pkg)}</code>`, "", `<a href="#/board">Board</a> / package`)}
+  view.innerHTML = `<div class="page">${pageHero(`PACKAGE · ${h.total} VERSION${h.total === 1 ? "" : "S"}`, esc(shortName(pkg)), `<code>${esc(pkg)}</code>`, "", `<a href="#/board">Board</a> / package ${netBadge()}`)}
     <div class="sheet after-hero"><div class="sheet-in"><div class="card-head flat"><h3>Overall score by version</h3><span class="sp-label accent">TREND</span></div>
       <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Score by version"><path d="${vs.map((v, i) => `${i ? "L" : "M"}${xs(i)},${ys(v.scores.overall)}`).join("")}"/>
       ${vs.map((v, i) => `<circle r="4.5" cx="${xs(i)}" cy="${ys(v.scores.overall)}"><title>Version ${v.version}: ${v.scores.overall}</title></circle>`).join("")}</svg></div>
@@ -1545,6 +1557,7 @@ function renderHome() {
   S.landingCleanup = mountLanding(view, {
     netName: net.name,
     chainId: net.chainId,
+    netKind: { mainnet: "MAINNET", testnet: "TESTNET", local: "LOCAL" }[net.id] || "",
     gnoweb: net.gnoweb || "",
     boardPath: net.board || "",
     boardNamespace: net.board && net.id !== "local" ? net.board.split("/")[2] : "",

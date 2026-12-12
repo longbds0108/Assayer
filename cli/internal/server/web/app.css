@@ -360,7 +360,8 @@ dialog::backdrop { background: rgba(23, 25, 27, .5); }
 .copy { display: flex; gap: 8px; align-items: stretch; }
 .copy pre { flex: 1; margin: 0; padding: 10px; background: var(--code); border: 1px solid var(--rule); border-radius: var(--r); overflow-x: auto; font-size: 12.5px; max-height: 120px; }
 .empty { padding: 56px 20px; text-align: center; display: grid; gap: 12px; justify-items: center; }
-.empty p { color: var(--steel); max-width: 46ch; }
+.empty p { color: var(--steel); max-width: min(46ch, 100%); overflow-wrap: anywhere; }
+.empty { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- motion layer (taste-skill motion.md numbers) ---------- */
 .choice, .tbl tr.click td, .src-files button, .filters button, .picker button, .suggest button, .link, .nav a {
@@ -651,3 +652,11 @@ pre.cmd { margin: 16px 0 0; padding: 14px 16px; border: 1px solid rgba(255, 255,
   .health-tbl td[data-label] { grid-column: 1 / -1; }
   .health-tbl td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--steel-2); letter-spacing: .05em; text-transform: uppercase; margin-bottom: 1px; }
 }
+
+/* Network badge on board pages, with a link to the same page on the other network */
+.net-line { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-left: 8px; vertical-align: middle; }
+.page-hero .crumbs .net-line { margin-left: 0; }
+.net-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 11px; letter-spacing: .08em; border: 1px solid var(--warn); color: var(--warn); }
+.net-badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.net-badge.net-mainnet { border-color: var(--pass); color: var(--pass); }
+.net-switch { font-size: 13px; }
