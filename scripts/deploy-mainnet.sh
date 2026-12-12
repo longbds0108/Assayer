@@ -69,10 +69,10 @@ deployed() {
 run() {
 	local sim="$1"; shift
 	if [[ -n "${KEY_PASSWORD+x}" ]]; then
-		printf '%s\n' "$KEY_PASSWORD" | gnokey "$@" "${HOME_ARGS[@]}" -insecure-password-stdin \
+		printf '%s\n' "$KEY_PASSWORD" | gnokey "$@" ${HOME_ARGS[@]+"${HOME_ARGS[@]}"} -insecure-password-stdin \
 			-broadcast -simulate "$sim" -chainid "$CHAINID" -remote "$REMOTE" "$KEY"
 	else
-		gnokey "$@" "${HOME_ARGS[@]}" -broadcast -simulate "$sim" -chainid "$CHAINID" -remote "$REMOTE" "$KEY"
+		gnokey "$@" ${HOME_ARGS[@]+"${HOME_ARGS[@]}"} -broadcast -simulate "$sim" -chainid "$CHAINID" -remote "$REMOTE" "$KEY"
 	fi
 }
 
