@@ -2,7 +2,7 @@
 
 **What a score on the board is.** A claim by the wallet that published it. The board checks the format, records the wallet, the source hash, the tool and engine version, the gno version and the gas workload, and fingerprints the result; it does not re-run the audit. Any other wallet can re-run a report with `assayer verify <id> -confirm`, and the board counts it as reproduced only when the re-run hashes to the same bytes. Realms that want to act on a score call `ScoreBy(pkg, submitter)`, which also returns the number of independent re-runs; there is no "latest score of anyone" to gate on.
 
-Re-run any report with the engine it names, and confirm it from your wallet: `scripts/reproduce.sh <id> [gnokey-key]` (it builds the engine from the commit listed in `docs/engines.tsv` and installs gno 1.8 if needed).
+Re-run any report with the engine it names, and confirm it from your wallet: `scripts/reproduce.sh <id> [gnokey-key] [-net onyx]` (it builds the engine from the commit listed in `docs/engines.tsv` and installs gno 1.8 if needed). It reads the mainnet board unless `-net onyx` is given; the board has the same path, and reports 1 to 5 the same ids, on both chains.
 
 ## API
 

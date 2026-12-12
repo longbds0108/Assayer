@@ -91,9 +91,14 @@ Reports #1 to #5 were published with engine 0.2 (`1ebef02f21a1`, commit `4728d93
 
 ```bash
 git clone https://github.com/longbds0108/Assayer && cd Assayer
-scripts/reproduce.sh 4               # prints REPRODUCED, or what differs
-scripts/reproduce.sh 4 <gnokey-key>  # and records the re-run on chain (board.Confirm)
+scripts/reproduce.sh 4 -net onyx               # prints REPRODUCED, or what differs
+scripts/reproduce.sh 4 <gnokey-key> -net onyx  # and records it on chain (board.Confirm)
 ```
+
+`scripts/reproduce.sh` reads the mainnet board by default; reports 1 to 5 have the same ids on both
+chains. `-net onyx` reads the testnet copy. arobi-whisper (reports 4 and 5) is deployed only on Onyx, so
+on mainnet those two re-run from the source in this repository:
+`scripts/reproduce.sh 4 -dir casestudy/whisper/original/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper`.
 
 The board counts a confirmation only from a wallet other than the publisher's, and only when the result hashes to the same bytes. No report has been confirmed by an independent wallet yet. If you run one, it shows up on the board as *Reproduced by 1 other wallet*. [docs/CONFIRM.md](docs/CONFIRM.md) walks through it, from a new key and the faucet to the confirmation on Onyx.
 

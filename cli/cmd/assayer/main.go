@@ -125,6 +125,20 @@ func keyFlags(fs *flag.FlagSet) *chain.Gnokey {
 	fs.StringVar(&k.ChainID, "chainid", envOr("ASSAYER_CHAINID", ""), "chain id")
 	fs.StringVar(&k.Home, "home", os.Getenv("ASSAYER_GNOKEY_HOME"), "gnokey home (keybase dir)")
 	k.Password = os.Getenv("ASSAYER_KEY_PASSWORD")
+	setNet := func(v string) error {
+		rpc, id, ok := chain.NetEndpoints(v)
+		if !ok {
+			return fmt.Errorf("unknown network %q: use mainnet or onyx", v)
+		}
+		k.Remote, k.ChainID = rpc, id
+		return nil
+	}
+	if n := os.Getenv("ASSAYER_NET"); n != "" && k.Remote == "" {
+		if err := setNet(n); err != nil {
+			fmt.Fprintln(os.Stderr, "ASSAYER_NET:", err)
+		}
+	}
+	fs.Func("net", "network: mainnet | onyx (sets -remote and -chainid; also ASSAYER_NET)", setNet)
 	return k
 }
 
@@ -474,12 +488,15 @@ func cmdDiff(args []string) (int, error) {
 
 const defaultBoard = "gno.land/r/assayer/board"
 
-// TestnetBoard is the Assayer board deployed on the Onyx testnet.
-const TestnetBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board"
+// AssayerBoard is the Assayer board's path. It is the same on mainnet
+// (gnoland-1) and on the Onyx testnet: the same address deployed both.
+const AssayerBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board"
 
-// MainnetBoard is the Assayer board on mainnet (gnoland-1): the same path,
-// deployed by the same address.
-const MainnetBoard = TestnetBoard
+// TestnetBoard and MainnetBoard name the same board on each network.
+const (
+	TestnetBoard = AssayerBoard
+	MainnetBoard = AssayerBoard
+)
 
 func submitOne(r *report.Report, board string, k chain.Gnokey, exec bool, gasWanted int64, gasFee, simulate string) error {
 	if !strings.HasPrefix(r.PkgPath, "gno.land/") {
@@ -527,7 +544,7 @@ type submitFlags struct {
 
 func addSubmitFlags(fs *flag.FlagSet) submitFlags {
 	return submitFlags{
-		board:     fs.String("board", os.Getenv("ASSAYER_BOARD"), "board realm path (default: the Assayer board on Onyx, or "+defaultBoard+" on a local node)"),
+		board:     fs.String("board", os.Getenv("ASSAYER_BOARD"), "board realm path (default: the Assayer board, or "+defaultBoard+" on a local node)"),
 		exec:      fs.Bool("exec", false, "broadcast with gnokey instead of printing the command"),
 		gasWanted: fs.Int64("gas-wanted", 80_000_000, "gas wanted (one Submit uses ~15-45M)"),
 		gasFee:    fs.String("gas-fee", "1000000ugnot", "gas fee"),
@@ -536,8 +553,8 @@ func addSubmitFlags(fs *flag.FlagSet) submitFlags {
 	}
 }
 
-// boardPath is -board, else the Assayer board on Onyx, else the local
-// gnodev board when -remote points at this machine.
+// boardPath is -board, else the local gnodev board when -remote points at
+// this machine, else the Assayer board (same path on mainnet and Onyx).
 func (s submitFlags) boardPath() string {
 	if *s.board != "" {
 		return *s.board
@@ -545,17 +562,17 @@ func (s submitFlags) boardPath() string {
 	if r := s.key.Remote; strings.Contains(r, "127.0.0.1") || strings.Contains(r, "localhost") {
 		return defaultBoard
 	}
-	return TestnetBoard
+	return AssayerBoard
 }
 
 func (s submitFlags) gnokey() chain.Gnokey {
 	k := *s.key
 	if k.Remote == "" {
-		k.Remote = chain.OnyxRPC
+		k.Remote, k.ChainID = chain.MainnetRPC, chain.MainnetChainID // default: mainnet (-net onyx for the testnet)
 	}
 	if k.ChainID == "" {
-		k.ChainID = chain.OnyxChainID
-		if k.Remote != chain.OnyxRPC {
+		k.ChainID = chain.KnownChainID(k.Remote)
+		if k.ChainID == "" {
 			if id, err := chain.NewClient(k.Remote).ChainID(); err == nil {
 				k.ChainID = id
 			}
@@ -587,7 +604,7 @@ func cmdSubmit(args []string) error {
 // identical. With -confirm it prints (or, with -exec, sends) board.Confirm.
 func cmdVerify(args []string) (int, error) {
 	fs := flag.NewFlagSet("verify", flag.ExitOnError)
-	board := fs.String("board", envOr("ASSAYER_BOARD", TestnetBoard), "board realm path")
+	board := fs.String("board", envOr("ASSAYER_BOARD", AssayerBoard), "board realm path")
 	dir := fs.String("dir", "", "audited source, when it is not the deployed code")
 	confirm := fs.Bool("confirm", false, "if reproduced, confirm the report on chain (board.Confirm)")
 	exec := fs.Bool("exec", false, "with -confirm: broadcast with gnokey instead of printing the command")
@@ -607,7 +624,7 @@ func cmdVerify(args []string) (int, error) {
 	}
 	remote := k.Remote
 	if remote == "" {
-		remote = chain.OnyxRPC
+		remote = chain.MainnetRPC // default: mainnet (-net onyx for the testnet)
 	}
 	if *engineOnly {
 		pub, err := verify.Fetch(chain.NewClient(remote), *board, id)
@@ -643,10 +660,12 @@ func cmdVerify(args []string) (int, error) {
 	g := *k
 	g.Remote = remote
 	if g.ChainID == "" {
-		if id, err := chain.NewClient(remote).ChainID(); err == nil {
+		if id := chain.KnownChainID(remote); id != "" {
+			g.ChainID = id
+		} else if id, err := chain.NewClient(remote).ChainID(); err == nil {
 			g.ChainID = id
 		} else {
-			g.ChainID = chain.OnyxChainID
+			return 1, fmt.Errorf("chain id of %s: %w (pass -chainid)", remote, err)
 		}
 	}
 	callArgs := res.ConfirmArgs

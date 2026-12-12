@@ -19,8 +19,11 @@ into `~/.cache/assayer` if they are missing, and changes nothing outside it. If 
 
 ```sh
 git clone https://github.com/longbds0108/Assayer && cd Assayer
-scripts/reproduce.sh 4
+scripts/reproduce.sh 4 -net onyx
 ```
+
+This guide uses Onyx, where the faucet gives free GNOT. The same report has the same id on the mainnet
+board; without `-net onyx` the script reads mainnet.
 
 It reads report #4 from the board, builds the engine the report names (from the commit in `docs/engines.tsv`),
 fetches the deployed code, measures it again and compares. The last line must be:
@@ -57,7 +60,7 @@ A confirmation pays a gas fee of 1 GNOT (`1000000ugnot`) and a storage deposit f
 
 ```sh
 read -s ASSAYER_KEY_PASSWORD && export ASSAYER_KEY_PASSWORD   # the key's password, kept out of your history
-scripts/reproduce.sh 4 confirmer
+scripts/reproduce.sh 4 confirmer -net onyx
 ```
 
 The same re-run happens first. Only if the result is identical does the script send `board.Confirm` from
@@ -81,8 +84,8 @@ The count is however many wallets have confirmed it, yours included.
 today. Report #5 measured a fix that is not deployed, so it re-runs from the fixed source in this repository:
 
 ```sh
-scripts/reproduce.sh 5 -dir casestudy/whisper/fixed/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper
-scripts/reproduce.sh 5 confirmer -dir casestudy/whisper/fixed/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper
+scripts/reproduce.sh 5 -net onyx -dir casestudy/whisper/fixed/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper
+scripts/reproduce.sh 5 confirmer -net onyx -dir casestudy/whisper/fixed/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper
 ```
 
 How the board decides, and what a confirmation does and does not prove: [BOARD.md](BOARD.md).

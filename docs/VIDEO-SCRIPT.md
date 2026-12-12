@@ -7,7 +7,7 @@ engine 0.2 for board reports #4 and #5, gno 1.8.0). Record at 1440×900. Total: 
 
 ```sh
 make build
-scripts/reproduce.sh 4     # once, so the engine for report #4 and gno 1.8 are already cached
+scripts/reproduce.sh 4 -net onyx     # once, so the engine for report #4 and gno 1.8 are already cached
 ```
 
 Open three tabs:
@@ -44,7 +44,7 @@ gas, log n. Measured further, the original page costs 2.77 billion gas at 2,000 
 **Screen.** Tab 3. Type and run:
 
 ```sh
-scripts/reproduce.sh 4
+scripts/reproduce.sh 4 -net onyx
 ```
 
 With the engine already cached it took 26.9 s on the machine these numbers come from. Speed up the middle

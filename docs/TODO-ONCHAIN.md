@@ -58,7 +58,7 @@ again with `GAS_FEE=200000ugnot`. A re-run skips the packages and reports that a
 
 ```sh
 open https://gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board
-ASSAYER_REMOTE=https://rpc.gno.land:443 scripts/reproduce.sh 2    # slowboard, deployed on mainnet too
+scripts/reproduce.sh 2    # mainnet is the default: slowboard, deployed on mainnet too
 ```
 
 The hosted app needs no change after the deploy: Mainnet is now its default network, and a link can

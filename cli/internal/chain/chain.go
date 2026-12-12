@@ -37,6 +37,28 @@ const (
 	LocalGnoweb      = "http://127.0.0.1:8888"
 )
 
+// NetEndpoints maps a network name (the CLI's -net) to its RPC and chain ID.
+func NetEndpoints(name string) (rpc, chainID string, ok bool) {
+	switch strings.ToLower(name) {
+	case "mainnet", "gnoland-1":
+		return MainnetRPC, MainnetChainID, true
+	case "onyx", "testnet", "onyx-1":
+		return OnyxRPC, OnyxChainID, true
+	}
+	return "", "", false
+}
+
+// KnownChainID is the chain ID of a well-known RPC, or "".
+func KnownChainID(rpc string) string {
+	switch strings.TrimSuffix(rpc, "/") {
+	case MainnetRPC, "https://rpc.gno.land":
+		return MainnetChainID
+	case OnyxRPC, "https://rpc.onyx.testnets.gno.land":
+		return OnyxChainID
+	}
+	return ""
+}
+
 // ChainID reads the chain ID from the node's /status.
 func (c *Client) ChainID() (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
