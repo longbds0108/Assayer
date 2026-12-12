@@ -65,6 +65,18 @@ if (mode === "local") {
     const t = await text("#rerunOut");
     check("re-run from the board page", /^Reproduced/.test(t), t.slice(0, 100));
   });
+  await step("sealed board shows a report still open for attestations", async () => {
+    await page.goto(base + "/#/board?board=sealed");
+    await page.waitForFunction(() => /open for attestations until block/i.test(document.querySelector("#view")?.innerText || ""), null, { timeout: 30000 });
+    const t = await text("#view");
+    await page.goto(base + "/#/board/report/1");
+    await page.waitForFunction(() => /assayer attest 1/.test(document.querySelector("#view")?.innerText || ""), null, { timeout: 30000 });
+    const r = await text("#view");
+    check("sealed board shows a report still open for attestations", /Sealed results/.test(t) && /1 sealed attestation\b/.test(t) && /hidden until the submitter reveals/.test(r) && !/Measured gas/.test(r),
+      r.slice(0, 120));
+    await page.goto(base + "/#/board?board=open");
+    await page.waitForFunction(() => /reports/i.test(document.querySelector("#view")?.innerText || ""), null, { timeout: 30000 });
+  });
   await step("audit and publish with the local key", async () => {
     await audit("fastboard");
     const head = await text("#view");

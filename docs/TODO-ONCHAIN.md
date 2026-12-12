@@ -6,8 +6,8 @@ the password, or reads it from `ASSAYER_KEY_PASSWORD` in your shell.
 
 Section 0 is for Gno.land mainnet (`gnoland-1`). The rest run on Onyx (`onyx-1`,
 `https://rpc.onyx.testnets.gno.land:443`). On both chains the Assayer board is
-`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board`. `assayer submit` uses the Onyx
-board, chain id and RPC by default; add `-remote https://rpc.gno.land:443` for mainnet.
+`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board`. `assayer submit` and `verify`
+use the mainnet board, chain id and RPC by default; add `-net onyx` for the testnet.
 
 ## 0. Deploy on mainnet (Gnome Tavern: required by 2026-12-18 01:00 UTC)
 
@@ -73,6 +73,41 @@ Mainnet realm or package path: gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9
 
 The Realm health reports in section 1 stay on Onyx: the realms they audit are deployed there, and the
 mainnet GNOT is better kept for the deploy.
+
+## 0b. Deploy the sealed board (`assayer3/board`, commit-reveal)
+
+New package, new path: `gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board`. Nothing
+already on chain is uploaded again; the board imports `pager/v0`, which is live on both chains.
+Measured on a local gnodev: 77,621,731 gas and 75,045 bytes (7.5045 GNOT of deposit). The script asks
+for 120M gas, a 0.15 GNOT fee and at most 10 GNOT of deposit.
+
+Onyx first, then mainnet. Each command simulates, shows the result and asks before it broadcasts:
+
+```bash
+cd ~/Downloads/Assayer/assayer
+export PATH="$HOME/.cache/assayer/bin:$PATH" GNOROOT="$HOME/.cache/assayer/gno-v1.8.0"
+PLAN=1 scripts/deploy-assayer3.sh onyx              # read the commands first
+scripts/deploy-assayer3.sh onyx deployer            # simulate, ask, broadcast (needs Onyx GNOT)
+scripts/deploy-assayer3.sh mainnet deployer         # same on gnoland-1; then wait for GPAS
+```
+
+On mainnet the package then waits for its review: <https://gpas.gno.land/?path=gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board>.
+The first packages took about two hours from `addpkg` to enabled on 2026-12-12, so the mainnet step
+fits before the top-up cutoff (2026-12-16 01:00 UTC) if it is sent by 2026-12-15. If it does not,
+the sealed board ships on Onyx only, and the docs say so.
+
+After it is enabled, set `sealedBoard` on the mainnet network in `cli/cmd/assayer-web/main.go` (the
+hosted build) and pass `-mainnet-sealed-board` to `assayer serve`, so the app shows the switch there.
+
+Try the flow with two wallets (window of 300 blocks is the minimum; about 18 minutes on mainnet):
+
+```bash
+assayer audit demo/r/slowboard -config demo/bench/slowboard.json -out /tmp/sb
+assayer submit /tmp/sb/report.json -board gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board -window 300 -net onyx -key deployer -exec
+assayer attest <id> -net onyx -key <another key> -exec      # from another wallet, before the window ends
+assayer reveal <id> /tmp/sb/report.json -net onyx -key deployer -exec   # after the window
+assayer open <id> -net onyx -key <another key> -exec
+```
 
 ## Before you start (once)
 

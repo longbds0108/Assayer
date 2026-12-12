@@ -41,6 +41,9 @@ Usage:
   assayer submit report.json [-exec] [-board path] [-key k] [-remote r] [-chainid c]
   assayer watch [-since height] [-max 10] [-submit] [-out dir]
   assayer verify <report-id> [-board path] [-dir src] [-confirm [-exec -key k]]
+  assayer attest <report-id> [-dir src] [-addr g1…] [-exec -key k]   (commit-reveal board: sealed attestation)
+  assayer reveal <report-id> report.json [-exec -key k]              (commit-reveal board: publish your result)
+  assayer open <report-id> [-exec -key k]                            (commit-reveal board: count your attestation)
   assayer fetch <gno.land/r/...> <dir>   (the package and its on-chain imports, byte for byte)
   assayer mcp
   assayer serve [-addr 127.0.0.1:8080] [-dev-key test1] [-testnet-board path]
@@ -79,6 +82,12 @@ func main() {
 		err = cmdFetch(args)
 	case "verify":
 		code, err = cmdVerify(args)
+	case "attest":
+		err = cmdAttest(args)
+	case "reveal":
+		err = cmdReveal(args)
+	case "open":
+		err = cmdOpen(args)
 	case "mcp":
 		err = mcp.Serve(os.Stdin, os.Stdout)
 	case "serve":
@@ -584,6 +593,7 @@ func (s submitFlags) gnokey() chain.Gnokey {
 func cmdSubmit(args []string) error {
 	fs := flag.NewFlagSet("submit", flag.ExitOnError)
 	sf := addSubmitFlags(fs)
+	window := fs.Int("window", 0, "commit-reveal board only: attestation window in blocks (0: the board's default, about a day)")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -594,6 +604,9 @@ func cmdSubmit(args []string) error {
 	r, err := report.Load(pos[0])
 	if err != nil {
 		return err
+	}
+	if b := sf.boardPath(); isSealed(b) {
+		return submitSealed(pos[0], r, b, sf.gnokey(), *sf.exec, *window, *sf.gasWanted, *sf.gasFee, *sf.simulate)
 	}
 	return submitOne(r, sf.boardPath(), sf.gnokey(), *sf.exec, *sf.gasWanted, *sf.gasFee, *sf.simulate)
 }
@@ -655,6 +668,10 @@ func cmdVerify(args []string) (int, error) {
 		return 1, nil
 	}
 	if !*confirm {
+		return 0, nil
+	}
+	if res.Report.State != "" {
+		fmt.Println("# this is a commit-reveal board: it counts only attestations sealed before the reveal (assayer attest), not confirmations after it")
 		return 0, nil
 	}
 	g := *k
@@ -890,6 +907,9 @@ func cmdServe(args []string) error {
 	testnetBoard := fs.String("testnet-board", envOr("ASSAYER_BOARD", TestnetBoard), "board realm on the testnet")
 	fs.StringVar(testnetBoard, "onyx-board", *testnetBoard, "alias of -testnet-board")
 	mainnetBoard := fs.String("mainnet-board", MainnetBoard, "board realm on mainnet (empty: mainnet is audit-only)")
+	testnetSealed := fs.String("testnet-sealed-board", SealedBoard, "commit-reveal board on the testnet (empty: none)")
+	mainnetSealed := fs.String("mainnet-sealed-board", "", "commit-reveal board on mainnet (empty: none)")
+	localSealed := fs.String("local-sealed-board", "gno.land/r/assayer3/board", "commit-reveal board on gnodev")
 	devKey := fs.String("dev-key", "", "gnokey key the UI may use to submit on the LOCAL network only (e.g. test1)")
 	home := fs.String("home", os.Getenv("ASSAYER_GNOKEY_HOME"), "gnokey home for -dev-key")
 	if _, err := parse(fs, args); err != nil {
@@ -902,10 +922,10 @@ func cmdServe(args []string) error {
 		Addr:      *addr,
 		Workspace: *ws,
 		Networks: []server.Network{
-			{ID: "local", Name: "Local gnodev", RPC: *localRPC, ChainID: "dev", Board: *localBoard, Gnoweb: chain.LocalGnoweb},
+			{ID: "local", Name: "Local gnodev", RPC: *localRPC, ChainID: "dev", Board: *localBoard, SealedBoard: *localSealed, Gnoweb: chain.LocalGnoweb},
 			{ID: "testnet", Name: "Testnet", RPC: chain.LatestTestnetRPC, ChainID: chain.OnyxChainID, Board: *testnetBoard,
-				Indexer: chain.OnyxIndexer, Gnoweb: chain.TestnetGnoweb, Faucet: chain.TestnetFaucet},
-			{ID: "mainnet", Name: "Mainnet", RPC: chain.MainnetRPC, ChainID: chain.MainnetChainID, Board: *mainnetBoard, Gnoweb: chain.MainnetGnoweb},
+				SealedBoard: *testnetSealed, Indexer: chain.OnyxIndexer, Gnoweb: chain.TestnetGnoweb, Faucet: chain.TestnetFaucet},
+			{ID: "mainnet", Name: "Mainnet", RPC: chain.MainnetRPC, ChainID: chain.MainnetChainID, Board: *mainnetBoard, SealedBoard: *mainnetSealed, Gnoweb: chain.MainnetGnoweb},
 		},
 	}
 	cfg.Discover()

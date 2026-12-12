@@ -100,7 +100,7 @@ chains. `-net onyx` reads the testnet copy. arobi-whisper (reports 4 and 5) is d
 on mainnet those two re-run from the source in this repository:
 `scripts/reproduce.sh 4 -dir casestudy/whisper/original/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper`.
 
-The board counts an attestation only from a wallet other than the publisher's, and only when the result hashes to the same bytes. On `assayer2` an attestation does not prove an independent re-run: once a report is submitted its result is public, so a wallet could send the same result without computing it. No report has been attested by another wallet yet. If you send one, the app shows *attested by 1 other wallet*. [docs/CONFIRM.md](docs/CONFIRM.md) walks through it, from a new key and the faucet to the confirmation on Onyx.
+The board counts an attestation only from a wallet other than the publisher's, and only when the result hashes to the same bytes. On `assayer2` an attestation does not prove an independent re-run: once a report is submitted its result is public, so a wallet could send the same result without computing it. The sealed board [`assayer3`](docs/BOARD.md#sealed-results-assayer3board-commit-reveal) hides the result while other wallets attest, then reveals it (commit-reveal); it is tested but not deployed yet. No report has been attested by another wallet yet. If you send one, the app shows *attested by 1 other wallet*. [docs/CONFIRM.md](docs/CONFIRM.md) walks through it, from a new key and the faucet to the confirmation on Onyx.
 
 ## Documentation
 
@@ -109,7 +109,7 @@ The board counts an attestation only from a wallet other than the publisher's, a
 | [docs/USAGE.md](docs/USAGE.md) | install, the dApp and its networks, every command, AI review, agent mode (MCP), CI, the demo script |
 | [docs/RULES.md](docs/RULES.md) | the 21 rules and how they decide |
 | [docs/GAS.md](docs/GAS.md) | bench configs, offline and chain measurement, the fit, forecasts, scoring |
-| [docs/BOARD.md](docs/BOARD.md) | the on-chain board: trust model, API, reports on Onyx, deploying your own |
+| [docs/BOARD.md](docs/BOARD.md) | the on-chain board: trust model, API, reports on Onyx, the sealed (commit-reveal) board and its limits, deploying your own |
 | [docs/CONFIRM.md](docs/CONFIRM.md) | re-run a board report and confirm it from your own wallet, step by step |
 | [docs/EVALUATION.md](docs/EVALUATION.md) | precision on 35 realms by other builders in five samples, with every verdict |
 | [casestudy/whisper](casestudy/whisper/README.md) | before and after on another team's realm |
@@ -117,6 +117,7 @@ The board counts an attestation only from a wallet other than the publisher's, a
 `make test` runs the Go tests (the golden rule tests, the bounded patterns, the fit, a real offline bench, MCP, scoring, diff) and `gno test` on every Gno package. `make e2e` (`scripts/e2e-local.sh`) checks everything end to end on a private local chain in about a minute and a half:
 - new wallets publish, re-run and confirm a report on chain;
 - the board refuses self-confirmation, altered results and double confirmations;
+- on the sealed board (`assayer3`, not deployed yet) another wallet attests a result it cannot see, and the board refuses self-attestation, double attestation and an early reveal;
 - the dApp and the hosted build work in Chrome.
 
 ## Acknowledgements

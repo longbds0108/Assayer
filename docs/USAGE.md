@@ -106,10 +106,15 @@ It prints PASS or FAIL per check and exits non-zero on any failure. The logs sta
 | `assayer diff old.json new.json [-max 10]` | Regression check: gas +max %, worse complexity, new critical/high finding, lower score → exit 1 |
 | `assayer submit report.json [-exec] [-key k] [-board path] [-net mainnet\|onyx]` | Post to the board with the workload and engine version (prints the `gnokey` command unless `-exec`). Default: the Assayer board on **mainnet** (`gnoland-1`); `-net onyx` for the testnet, or `gno.land/r/assayer/board` when `-remote` is a local node |
 | `assayer verify <id> [-dir src] [-net mainnet\|onyx] [-confirm [-exec -key k]]` | Re-run a published report (default: the mainnet board): fetch the deployed code, check its hash, repeat the audit with the published workload, compare byte for byte; `-confirm` records the attestation on chain |
+| `assayer attest <id> [-dir src] [-addr g1…] [-exec -key k]` | Sealed board (`assayer3`): re-run a report while its result is hidden and send `sha256(result, your address)`; default board and network: the sealed board on Onyx |
+| `assayer reveal <id> report.json [-exec -key k]` | Sealed board: publish your result after the window, with the salt `submit` kept in `report.json.salt` |
+| `assayer open <id> [-exec -key k]` | Sealed board: after the reveal, count your attestation (only if it matches) |
 | `assayer fetch gno.land/r/... <dir>` | Save a deployed package and its on-chain imports byte for byte, as a workspace you can measure offline |
 | `assayer watch [-max 10] [-submit]` | Audit packages newly deployed on Onyx (tx-indexer), optionally submit |
 | `assayer mcp` | MCP server over stdio for coding agents |
 | `assayer serve [-addr 127.0.0.1:8080] [-dev-key test1] [-testnet-board …] [-mainnet-board …]` | The web dApp (see above) |
+
+**Sealed results.** `assayer submit report.json -board gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board [-window blocks]` sends only a commitment; keep `report.json.salt` until you run `assayer reveal`. How it works and what it proves: [BOARD.md](BOARD.md#sealed-results-assayer3board-commit-reveal).
 
 **Networks on the command line.** Every command that reads the chain takes `-net mainnet|onyx` (or
 `ASSAYER_NET`), which sets `-remote` and `-chainid`. `submit` and `verify` default to mainnet.

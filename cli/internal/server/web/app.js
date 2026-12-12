@@ -126,9 +126,13 @@ async function balance(net, addr) {
   return m ? Number(m[1]) : 0;
 }
 
+// curBoard is the board the board pages read: the open-results board, or the
+// commit-reveal (sealed) board when one is set up and selected.
+const curBoard = (net = S.net) => (S.sealed && net.sealedBoard ? net.sealedBoard : net.board);
+
 async function boardAPI(route) {
-  if (!S.net.board) throw new Error("No board is set up for this network.");
-  const data = JSON.parse(await abci(S.net, "vm/qrender", S.net.board + ":api/" + route));
+  if (!curBoard()) throw new Error("No board is set up for this network.");
+  const data = JSON.parse(await abci(S.net, "vm/qrender", curBoard() + ":api/" + route));
   if (data.error) throw new Error(data.error === "not found" ? "Not found on the board." : data.error);
   return data;
 }
@@ -143,7 +147,7 @@ async function pingNet() {
   } catch { dot.className = "dot down"; dot.title = `${S.net.name} is not answering`; }
 }
 
-const gnowebLink = (suffix, net = S.net) => net.gnoweb + net.board.replace(/^gno\.land/, "") + suffix;
+const gnowebLink = (suffix, net = S.net) => net.gnoweb + curBoard(net).replace(/^gno\.land/, "") + suffix;
 
 // ---------------------------------------------------------------- modal
 
@@ -295,10 +299,11 @@ function pageHero(kicker, title, lede = "", aside = "", crumbs = "") {
 // the other network that has a board.
 function netBadge() {
   const other = S.cfg.networks.find((n) => n.id !== S.net.id && n.board && n.id !== "local");
-  const route = location.hash.replace(/\?net=.*$/, "") || "#/";
+  const route = location.hash.replace(/\?.*$/, "") || "#/";
   const kind = { mainnet: "MAINNET", testnet: "TESTNET", local: "LOCAL" }[S.net.id] || "";
-  return `<span class="net-line"><span class="net-badge net-${esc(S.net.id)}"><i></i>${kind} · ${esc(S.net.chainId.toUpperCase())}</span>${other
-    ? `<a class="net-switch" href="${esc(route)}?net=${esc(other.id)}">View on ${esc(other.name)}</a>` : ""}</span>`;
+  const keep = S.sealed && other?.sealedBoard ? "&board=sealed" : "";
+  return `<span class="net-line"><span class="net-badge net-${esc(S.net.id)}"><i></i>${kind} · ${esc(S.net.chainId.toUpperCase())}${S.sealed && S.net.sealedBoard ? " · SEALED" : ""}</span>${other
+    ? `<a class="net-switch" href="${esc(route)}?net=${esc(other.id)}${keep}">View on ${esc(other.name)}</a>` : ""}</span>`;
 }
 
 // Section heading: title on the left, violet kicker on the right (IDagent SectionHead).
@@ -997,9 +1002,29 @@ function boardDown(err) {
       : "Deploy a board with <code>scripts/deploy-onyx.sh</code> and start the server with <code>-testnet-board</code>."}</p></div>`;
 }
 
+// boardSwitch picks between the open-results board and the sealed one, on
+// networks that have both.
+function boardSwitch() {
+  if (!S.net.sealedBoard) return "";
+  const opt = (sealed, label, note) => `<a class="board-opt${!!S.sealed === sealed ? " on" : ""}" href="#/board?board=${sealed ? "sealed" : "open"}"
+    ${!!S.sealed === sealed ? 'aria-current="page"' : ""}><b>${label}</b><span>${note}</span></a>`;
+  return `<nav class="board-switch" aria-label="Which board">${opt(false, "Open results", "Result public on submit. Attestations show agreement only.")}
+    ${opt(true, "Sealed results", "Result hidden while other wallets attest blind, then revealed.")}</nav>`;
+}
+
+// sealedState describes a commit-reveal report that is not revealed yet.
+const SEALED_STATE = {
+  open: ["Sealed", "open for attestations until block"],
+  reveal: ["Waiting for the reveal", "the submitter must reveal by block"],
+  unrevealed: ["Never revealed", "not revealed by block"],
+};
+const isSealedReport = (r) => r.state && r.state !== "revealed";
+const sealedLine = (r) => { const [t, why] = SEALED_STATE[r.state] || ["", ""]; return `${t}: ${why} ${group(r.state === "open" ? r.openUntil : r.revealBy)}`; };
+
 async function renderBoard(page = 1) {
   view.innerHTML = `<div class="page">${pageHero(`ON CHAIN · ${esc(S.net.name).toUpperCase()} · LIVE`, "Audits<br>on the record",
     `Every audit published on ${esc(S.net.name)}, newest first. A new audit of a package adds a version; nothing is overwritten.`, "", netBadge())}
+    ${boardSwitch()}
     <div id="boardBody" class="after-hero"><div class="row"><span class="spin"></span>Reading the board…</div></div></div>`;
   const box = $("#boardBody"), seq = S.routeSeq;
   try {
@@ -1008,8 +1033,13 @@ async function renderBoard(page = 1) {
     const pages = Math.max(1, Math.ceil(list.total / list.limit));
     const scoreCells = (sc) => CATS.map((k) => `<div><dt class="sp-label">${CAT[k][1]}</dt><dd style="color:${band(sc[k])}">${sc[k]}</dd></div>`).join("");
     box.innerHTML = `${statStrip([["Reports", stats.reports], ["Packages", stats.packages], ["Network", esc(S.net.chainId)],
-        ["Board realm", S.net.gnoweb ? `<a href="${esc(gnowebLink(""))}" target="_blank" rel="noopener">${esc(shortName(S.net.board))} ↗</a>` : esc(shortName(S.net.board))]])}
-      ${list.items.length ? `<div class="cards-grid">${list.items.map((r) => `<a class="sheet sp-rule report-card" href="#/board/report/${r.id}">
+        ["Board realm", S.net.gnoweb ? `<a href="${esc(gnowebLink(""))}" target="_blank" rel="noopener">${esc(curBoard().split("/").slice(-2).join("/"))} ↗</a>` : esc(curBoard().split("/").slice(-2).join("/"))]])}
+      ${list.items.length ? `<div class="cards-grid">${list.items.map((r) => isSealedReport(r) ? `<a class="sheet sp-rule report-card sealed" href="#/board/report/${r.id}">
+          <div class="rc-top"><span class="sp-label">#${String(r.id).padStart(3, "0")}</span><span class="sp-label rc-status"><i></i>VERSION ${r.version}</span></div>
+          <div class="rc-id"><div class="rc-names"><p class="rc-name">${esc(shortName(r.pkgpath))}</p><p class="rc-path">${esc(r.pkgpath)}</p></div></div>
+          <p class="rc-verdict">${esc(sealedLine(r))}.</p>
+          <p class="rc-who">Reported by <code>${esc(short(r.submitter, 8))}</code> · ${r.sealed} sealed attestation${r.sealed === 1 ? "" : "s"}</p></a>`
+        : `<a class="sheet sp-rule report-card" href="#/board/report/${r.id}">
           <div class="rc-top"><span class="sp-label">#${String(r.id).padStart(3, "0")}</span><span class="sp-label rc-status"><i></i>VERSION ${r.version}</span></div>
           <div class="rc-id">${miniMark(r.scores.overall)}<div class="rc-names"><p class="rc-name">${esc(shortName(r.pkgpath))}</p><p class="rc-path">${esc(r.pkgpath)}</p></div></div>
           <p class="rc-verdict">${verdictText(r.scores.overall)}. ${SEV.some((s) => r.counts[s]) ? esc(countsText(r.counts)) + "." : "No findings."}</p>
@@ -1037,6 +1067,7 @@ async function renderBoardReport(id) {
   let b;
   try { b = await boardAPI("report/" + id); } catch (e) { if (!stale(seq)) view.innerHTML = `<div class="page">${boardDown(e)}</div>`; return; }
   if (stale(seq)) return;
+  if (isSealedReport(b)) { renderSealedReport(b); return; }
   const rep = fromBoard(b);
   let files = [], deployed = "absent";
   try {
@@ -1051,7 +1082,8 @@ async function renderBoardReport(id) {
     ["Package", `<a href="#/board/pkg/${esc(b.pkgpath)}"><code>${esc(b.pkgpath)}</code></a>, version ${b.version}`],
     ["Source", `${srcState}<br><code title="${esc(b.sourceHash)}">sha256 ${esc(b.sourceHash.slice(0, 16))}…</code>`],
     ["Results published by", `wallet <code title="${esc(b.submitter)}">${esc(short(b.submitter, 8))}</code>, ${b.height ? "block " + group(b.height) : "local chain"}`],
-    ["Attestations", `${b.confirmations ? `<span class="ok">Attested</span> by ${b.confirmations} other wallet${b.confirmations > 1 ? "s" : ""} with the same result hash.` : "No other wallet has attested it yet."} <span class="small">${ATTEST_NOTE}</span>`],
+    ["Attestations", b.state ? `${b.confirmations ? `<span class="ok">Attested</span> by ${b.confirmations} other wallet${b.confirmations > 1 ? "s" : ""} that committed to this result before it was revealed.` : "No other wallet attested it before the reveal."}${b.sealed ? ` ${b.sealed} sealed attestation${b.sealed > 1 ? "s" : ""} not opened yet.` : ""} <span class="small">${SEALED_NOTE}</span>`
+      : `${b.confirmations ? `<span class="ok">Attested</span> by ${b.confirmations} other wallet${b.confirmations > 1 ? "s" : ""} with the same result hash.` : "No other wallet has attested it yet."} <span class="small">${ATTEST_NOTE}</span>`],
     ["Tool", esc(b.tool)],
   ];
   view.innerHTML = `<div class="page">
@@ -1068,7 +1100,7 @@ async function renderBoardReport(id) {
     <div class="sheet"><div class="sheet-in">
       <p class="small" style="margin:0 0 4px">One command fetches the deployed code, builds the engine this report names, installs gno 1.8 if needed, and compares the result byte for byte (about a minute):</p>
       <pre class="cmd"><code>${esc(reproCmd(b.id))}</code></pre>
-      <div class="actions">${S.cfg.web ? "" : splitBtn("Re-run on this machine", 'id="rerunBtn"')}${b.workload ? `<button class="btn line" id="dlBench">Download bench.json</button>` : ""}
+      <div class="actions">${S.cfg.web || b.state ? "" : splitBtn("Re-run on this machine", 'id="rerunBtn"')}${b.workload ? `<button class="btn line" id="dlBench">Download bench.json</button>` : ""}
         <button class="btn quiet" id="copyVerify">Copy command</button></div>
       <div id="rerunOut" aria-live="polite"><p class="small" style="margin-top:14px">Add your <code>gnokey</code> key name after the report number to record the matching re-run on chain (<code>board.Confirm</code>). The board counts it only from a wallet other than the publisher's, and only when the result is identical.${S.cfg.web ? " Re-running needs gno, so it runs on your machine, not in the browser." : ""}</p></div>
       <p class="small" style="margin-top:14px">${b.workload ? TOLERANCE : "No gas workload was published with this report, so only the findings and the static scores can be re-run."}</p></div></div></div>`;
@@ -1078,6 +1110,30 @@ async function renderBoardReport(id) {
   $("#rerunBtn")?.addEventListener("click", () => rerunReport(b));
   $("#toDiff").onclick = () => { S.diffPick = { before: null, after: "board:" + b.id }; location.hash = "#/diff"; };
 }
+
+// renderSealedReport is a commit-reveal report before its result is public:
+// what is known (package, source, tool, workload) and the attestation window.
+function renderSealedReport(b) {
+  const cmd = `assayer attest ${b.id} -board ${curBoard()}${S.net.id === "testnet" ? " -net onyx" : S.net.id === "mainnet" ? " -net mainnet" : ""} -key <your key> -exec`;
+  view.innerHTML = `<div class="page">${pageHero(`BOARD REPORT ${b.id} · ${esc(shortName(b.pkgpath)).toUpperCase()} · VERSION ${b.version}`, esc(shortName(b.pkgpath)),
+      `${esc(sealedLine(b))}. The scores, gas and findings are hidden until the submitter reveals them.`, "", `<a href="#/board">Board</a> / report ${b.id} ${netBadge()}`)}
+    <div class="after-hero">${statStrip([["Attest until", "block " + group(b.openUntil)], ["Reveal by", "block " + group(b.revealBy)], ["Sealed attestations", b.sealed], ["Version", b.version]])}</div>
+    <div class="sheet"><div class="sheet-in">
+      <p><b>Package</b> <a href="#/board/pkg/${esc(b.pkgpath)}"><code>${esc(b.pkgpath)}</code></a>, version ${b.version}<br>
+      <b>Source</b> <code title="${esc(b.sourceHash)}">sha256 ${esc(b.sourceHash.slice(0, 16))}…</code><br>
+      <b>Reported by</b> <code title="${esc(b.submitter)}">${esc(short(b.submitter, 8))}</code>, block ${group(b.height)}<br>
+      <b>Tool</b> <code>${esc(b.tool)}</code><br>
+      <b>Commitment</b> <code title="${esc(b.resultCommit || "")}">${esc((b.resultCommit || "").slice(0, 16))}…</code></p>
+      ${b.state === "open" ? `<p class="small" style="margin-top:16px">Re-run the audit on the same source and attest it from your own wallet. Your attestation is a hash of the result and your address, so nobody can copy it, and it counts only if it matches what the submitter reveals.</p>
+        <pre class="cmd"><code>${esc(cmd)}</code></pre><div class="actions"><button class="btn quiet" id="copyAttest">Copy command</button>${b.workload ? `<button class="btn line" id="dlBench">Download bench.json</button>` : ""}</div>` : ""}
+      ${b.state === "unrevealed" ? `<div class="msg err">The submitter did not reveal this result in time. Treat it as withdrawn.</div>` : ""}
+      <p class="small" style="margin-top:14px">${SEALED_NOTE}</p></div></div></div>`;
+  $("#copyAttest")?.addEventListener("click", () => navigator.clipboard.writeText(cmd).then(() => toast("Command copied")));
+  $("#dlBench")?.addEventListener("click", () => download("bench.json", benchJSON(b.pkgpath, b.workload), "application/json"));
+}
+
+// SEALED_NOTE says what an attestation on the commit-reveal board shows.
+const SEALED_NOTE = "On the sealed board each attestation was sent before the result was public and names its wallet, so it shows that wallet had the result already. It does not show that the wallets are independent of each other or of the submitter.";
 
 // ATTEST_NOTE says what an attestation on assayer2 does and does not show.
 const ATTEST_NOTE = "On this board the result is public once submitted, so an attestation shows that another wallet sent the same result, not that it re-ran the audit.";
@@ -1090,7 +1146,7 @@ const ASSAYER_BOARD = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assay
 function reproCmd(id) {
   const env = [];
   if (S.net.id === "mainnet") env.push(`ASSAYER_REMOTE=${S.net.rpc}`, `ASSAYER_CHAINID=${S.net.chainId}`);
-  if (S.net.board && S.net.board !== ASSAYER_BOARD) env.push(`ASSAYER_BOARD=${S.net.board}`);
+  if (curBoard() && curBoard() !== ASSAYER_BOARD) env.push(`ASSAYER_BOARD=${curBoard()}`);
   return `git clone https://github.com/longbds0108/Assayer && cd Assayer\n${env.map((e) => e + " ").join("")}scripts/reproduce.sh ${id}`;
 }
 
@@ -1148,7 +1204,7 @@ async function renderBoardPkg(pkg) {
   let h;
   try { h = await boardAPI(`pkg/${pkg}?page=1&size=30`); } catch (e) { if (!stale(seq)) view.innerHTML = `<div class="page">${boardDown(e)}</div>`; return; }
   if (stale(seq)) return;
-  const vs = h.items.slice().reverse();
+  const vs = h.items.filter((v) => !isSealedReport(v)).reverse();
   const W = 600, H = 70, pad = 10;
   const xs = (i) => pad + (vs.length === 1 ? (W - 2 * pad) / 2 : (i / (vs.length - 1)) * (W - 2 * pad));
   const ys = (s) => H - pad - (s / 100) * (H - 2 * pad);
@@ -1161,6 +1217,7 @@ async function renderBoardPkg(pkg) {
       if (Math.abs(pct) < 0.05) return "";
       return `<span class="${pct > 0 ? "up" : "down"}">${esc(f.name)} ${pct > 0 ? "▲ +" : "▼ "}${pct.toFixed(1)}%</span>`;
     }).filter(Boolean).join(", ");
+    if (isSealedReport(v)) return `<tr class="click" data-id="${v.id}"><td>—</td><td>Version ${v.version}</td><td>${esc(SEALED_STATE[v.state]?.[0] || "")}</td><td></td><td class="num">${v.height ? group(v.height) : "—"}</td></tr>`;
     return `<tr class="click" data-id="${v.id}"><td>${miniMark(v.scores.overall)}</td><td>Version ${v.version}</td><td>${esc(countsText(v.counts))}</td>
       <td>${deltas || '<span class="small">no change</span>'}</td><td class="num">${v.height ? group(v.height) : "—"}</td></tr>`;
   }).join("");
@@ -1549,6 +1606,7 @@ function useNet(id) {
   const n = S.cfg.networks.find((x) => x.id === id);
   if (!n || n === S.net) return;
   S.net = n;
+  if (!n.sealedBoard) S.sealed = false;
   $("#netSel").value = n.id;
   store.set(NET_KEY, n.id);
   pingNet();
@@ -1578,8 +1636,13 @@ function route() {
   S.landingCleanup?.();
   S.landingCleanup = null;
   let h = decodeURIComponent(location.hash.replace(/^#\/?/, "")) || "home";
-  const qi = h.indexOf("?net=");
-  if (qi >= 0) { useNet(h.slice(qi + 5)); h = h.slice(0, qi) || "home"; }
+  const qi = h.indexOf("?");
+  if (qi >= 0) {
+    const q = new URLSearchParams(h.slice(qi + 1));
+    if (q.get("net")) useNet(q.get("net"));
+    if (q.get("board")) S.sealed = q.get("board") === "sealed" && !!S.net.sealedBoard;
+    h = h.slice(0, qi) || "home";
+  }
   const [top] = h.split("/");
   document.body.classList.toggle("landing", top === "home");
   const links = $$("#nav a");

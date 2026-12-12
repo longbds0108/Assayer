@@ -28,6 +28,10 @@ var demosJSON []byte
 // testnet and on mainnet (gnoland-1).
 const assayerBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board"
 
+// sealedBoard is the commit-reveal board. Set it on a network once it is
+// deployed there (scripts/deploy-assayer3.sh); the app shows a switch then.
+const sealedBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board"
+
 func main() {
 	var demos []server.WebDemo
 	if err := json.Unmarshal(demosJSON, &demos); err != nil {
@@ -41,7 +45,7 @@ func main() {
 			{ID: "mainnet", Name: "Mainnet", RPC: chain.MainnetRPC, ChainID: chain.MainnetChainID, Board: assayerBoard,
 				Gnoweb: chain.MainnetGnoweb, Up: true},
 			{ID: "testnet", Name: "Testnet (Onyx)", RPC: chain.OnyxRPC, ChainID: chain.OnyxChainID, Board: assayerBoard,
-				Indexer: chain.OnyxIndexer, Gnoweb: "https://onyx.testnets.gno.land", Faucet: chain.TestnetFaucet, Up: true},
+				SealedBoard: sealedBoard, Indexer: chain.OnyxIndexer, Gnoweb: "https://onyx.testnets.gno.land", Faucet: chain.TestnetFaucet, Up: true},
 		},
 	}
 	srv, err := server.New(cfg)

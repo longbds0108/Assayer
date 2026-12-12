@@ -33,7 +33,14 @@ type Published struct {
 	Workload   string `json:"workload"`
 	ResultHash string `json:"resultHash"`
 	Confirms   int    `json:"confirmations"`
-	Scores     struct {
+	// Commit-reveal boards (assayer3) only: "open", "reveal", "revealed" or
+	// "unrevealed", and the salted commitment to the result.
+	State        string `json:"state"`
+	OpenUntil    int64  `json:"openUntil"`
+	RevealBy     int64  `json:"revealBy"`
+	Sealed       int    `json:"sealed"`
+	ResultCommit string `json:"resultCommit"`
+	Scores       struct {
 		Overall, Security, State, Cost, Quality int
 	} `json:"scores"`
 	Funcs []struct {
@@ -97,6 +104,9 @@ type Result struct {
 	ConfirmArgs []string       `json:"confirmArgs,omitempty"`
 	Notes       []string       `json:"notes,omitempty"`
 	Rerun       *report.Report `json:"-"`
+	// Canonical is the re-run's result string, scores "\n" funcs "\n"
+	// findings, which attestations on a commit-reveal board hash.
+	Canonical string `json:"-"`
 }
 
 // Options configure a re-run.
@@ -182,6 +192,7 @@ func Run(o Options) (*Result, error) {
 	res.RerunTool = rerun.ToolString()
 	scores, funcs, findings, _ := rerun.SubmitArgs()
 	res.ResultHash = Hash(scores, funcs, findings)
+	res.Canonical = Canonical(scores, funcs, findings)
 	res.Reproduced = res.ResultHash == pub.ResultHash
 	s := pub.Scores
 	res.ScoresSame = scores == fmt.Sprintf("%d,%d,%d,%d,%d", s.Overall, s.Security, s.State, s.Cost, s.Quality)
@@ -200,7 +211,7 @@ func Run(o Options) (*Result, error) {
 		d.Same = d.Rerun == d.Published && d.Class == d.RerunCls
 		res.Funcs = append(res.Funcs, d)
 	}
-	if res.Reproduced {
+	if res.Reproduced && pub.State == "" { // assayer2 has Confirm; assayer3 counts sealed attestations only
 		res.ConfirmArgs = []string{strconv.Itoa(pub.ID), scores, funcs, findings}
 	}
 	return res, nil
@@ -209,6 +220,25 @@ func Run(o Options) (*Result, error) {
 // Hash is board.resultHash: sha256(scores "\n" funcs "\n" findings).
 func Hash(scores, funcs, findings string) string {
 	sum := sha256.Sum256([]byte(scores + "\n" + funcs + "\n" + findings))
+	return hex.EncodeToString(sum[:])
+}
+
+// Canonical is the result string the boards hash.
+func Canonical(scores, funcs, findings string) string {
+	return scores + "\n" + funcs + "\n" + findings
+}
+
+// Commit is a submitter's commitment on a commit-reveal board:
+// sha256(salt "\n" result).
+func Commit(salt, canonical string) string { return sha(salt + "\n" + canonical) }
+
+// Attestation is an attester's commitment on a commit-reveal board:
+// sha256(result "\n" address). It names the address, so it cannot be reused
+// by another wallet.
+func Attestation(canonical, addr string) string { return sha(canonical + "\n" + addr) }
+
+func sha(s string) string {
+	sum := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(sum[:])
 }
 

@@ -45,10 +45,12 @@ type Network struct {
 	RPC     string `json:"rpc"`
 	ChainID string `json:"chainId"`
 	Board   string `json:"board"`
-	Indexer string `json:"indexer,omitempty"`
-	Gnoweb  string `json:"gnoweb,omitempty"`
-	Faucet  string `json:"faucet,omitempty"`
-	Up      bool   `json:"up"`
+	// SealedBoard is the commit-reveal board (assayer3), when there is one.
+	SealedBoard string `json:"sealedBoard,omitempty"`
+	Indexer     string `json:"indexer,omitempty"`
+	Gnoweb      string `json:"gnoweb,omitempty"`
+	Faucet      string `json:"faucet,omitempty"`
+	Up          bool   `json:"up"`
 }
 
 // Discover reads each network's chain ID from its RPC, since testnet IDs

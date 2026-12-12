@@ -13,6 +13,10 @@
 #     whose result was altered, and a second confirmation from the same wallet
 #  5. scripts/reproduce.sh re-runs and confirms it from the outsider's wallet
 #  6. ScoreBy / ConfirmationCount report the score and the two re-runs
+#  6b. the commit-reveal board (assayer3): a sealed submit, a blind attestation
+#     from the verifier, and what it refuses while the window is open (the
+#     reveal and open after the window are in the board's gno tests: gnodev
+#     does not skip blocks)
 #  7. the dApp in Chrome: re-runs shown, re-run button, audit and publish with
 #     the local key, the wallet balance, the board.Submit Adena would sign
 #  8. the hosted build (make web) served locally: it loads, audits, has the
@@ -84,7 +88,7 @@ PUB="$(addr publisher)" VER="$(addr verifier)" OUT="$(addr outsider)"
 lsof -nP -iTCP:$RPC_PORT -sTCP:LISTEN >/dev/null 2>&1 && die "port $RPC_PORT is busy"
 gnodev local -node-rpc-listener "127.0.0.1:$RPC_PORT" -web-listener "127.0.0.1:$WEB_PORT" \
   -add-account "$PUB=1000000000ugnot" -add-account "$VER=1000000000ugnot" -add-account "$OUT=1000000000ugnot" \
-  gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board demo/r/slowboard demo/r/fastboard demo/r/leakyvault \
+  gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board gno/r/assayer3/board demo/r/slowboard demo/r/fastboard demo/r/leakyvault \
   >"$RUN/gnodev.log" 2>&1 &
 PIDS+=($!)
 for _ in $(seq 1 120); do grep -q 'node is ready' "$RUN/gnodev.log" 2>/dev/null && break; sleep 0.5; done
@@ -146,6 +150,27 @@ gnokey query vm/qeval -remote "127.0.0.1:$RPC_PORT" -data "$BOARD.ScoreBy(\"gno.
 expect "ScoreBy returns the published score ($SCORE)" "\\($SCORE int\\)" "$RUN/scoreby.log"
 gnokey query vm/qeval -remote "127.0.0.1:$RPC_PORT" -data "$BOARD.ConfirmationCount(1)" >"$RUN/count.log" 2>&1
 expect "ConfirmationCount is 2" '\(2 int\)' "$RUN/count.log"
+
+# ---------------------------------------------------------------- 6b. commit-reveal
+say "6b. Commit-reveal board: sealed submit, blind attestation"
+SEALED="gno.land/r/assayer3/board"
+cp "$RUN/slowboard/report.json" "$RUN/sealed.json"
+"$BIN" submit "$RUN/sealed.json" -board "$SEALED" -window 300 -exec -key publisher $(k) >"$RUN/sealed-submit.log" 2>&1
+expect "sealed Submit stores a commitment, not the result" '^submitted .* sealed: report 1,' "$RUN/sealed-submit.log"
+[[ -s "$RUN/sealed.json.salt" ]] && pass "the salt is kept next to the report" || fail "salt file $RUN/sealed.json.salt"
+curl -s "$RPC" -H 'Content-Type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"abci_query\",\"params\":{\"path\":\"vm/qrender\",\"data\":\"$(printf '%s:api/report/1' "$SEALED" | base64 | tr -d '\n')\"}}" \
+  | python3 -c 'import json,sys,base64; print(base64.b64decode(json.load(sys.stdin)["result"]["response"]["ResponseBase"]["Data"]).decode())' >"$RUN/sealed-api.json" 2>&1
+expect "while sealed the API has no scores" '"state":"open".*"scores":\{"overall":0' "$RUN/sealed-api.json"
+"$BIN" attest 1 -board "$SEALED" -exec -key verifier $(k) >"$RUN/attest.log" 2>&1
+expect "verifier re-runs blind and attests sealed" 'attested report 1 sealed \(1 sealed' "$RUN/attest.log"
+"$BIN" attest 1 -board "$SEALED" -exec -key verifier $(k) >"$RUN/attest2.log" 2>&1
+expect "refuses a second attestation from the same wallet" 'already attested by this address' "$RUN/attest2.log"
+"$BIN" attest 1 -board "$SEALED" -exec -key publisher $(k) >"$RUN/attest-self.log" 2>&1
+expect "refuses the submitter attesting its own report" 'attest it from another wallet' "$RUN/attest-self.log"
+"$BIN" reveal 1 "$RUN/sealed.json" -board "$SEALED" -exec -key publisher $(k) >"$RUN/reveal-early.log" 2>&1
+expect "refuses a reveal while the window is open" 'too early' "$RUN/reveal-early.log"
+"$BIN" open 1 -board "$SEALED" -exec -key verifier $(k) >"$RUN/open-early.log" 2>&1
+expect "refuses opening before the reveal" 'not revealed yet' "$RUN/open-early.log"
 
 # ---------------------------------------------------------------- 7-8. browser
 if [[ -z "${E2E_SKIP_UI:-}" ]]; then
