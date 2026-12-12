@@ -24,7 +24,8 @@ const step = async (name, fn) => {
 const publisher = process.env.E2E_PUBLISHER || "";
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
 await ctx.addInitScript(([net, addr]) => {
-  localStorage.setItem("assayer:net", JSON.stringify(net));
+  // The local app starts on the local network; the hosted build keeps its default.
+  if (net) localStorage.setItem("assayer:network", JSON.stringify(net));
   // A stand-in for the Adena extension: it answers like Adena and records the
   // transaction it is asked to sign, so the page's request can be checked.
   const ok = (data) => Promise.resolve({ status: "success", type: "SUCCESS", data });
@@ -33,7 +34,7 @@ await ctx.addInitScript(([net, addr]) => {
     SwitchNetwork: () => ok({}), AddNetwork: () => ok({}), On: () => {},
     DoContract: (req) => { window.__doContract = req; return ok({ hash: "stub" }); },
   };
-}, [mode === "local" ? "local" : "testnet", publisher]);
+}, [mode === "local" ? "local" : null, publisher]);
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -133,6 +134,19 @@ if (mode === "local") {
     await page.waitForSelector('[data-tab="gas"][aria-selected="true"]', { timeout: 30000 });
     const row = await page.$$eval("#tabBody tr", (rs) => rs.map((r) => r.innerText.replace(/\s+/g, " ")).find((x) => x.startsWith("TopAuthor")) || "");
     check("#/try/slowboard opens the measured gas", /O\(n²\)/.test(row) && /1,273/.test(row), row);
+  });
+  await step("Mainnet is the default network and ?net= switches it", async () => {
+    await page.evaluate(() => localStorage.removeItem("assayer:network"));
+    await page.goto(base + "/#/rules");
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector("#netSel")?.value, null, { timeout: 30000 });
+    const first = await page.$eval("#netSel", (s) => s.value);
+    await page.goto(base + "/#/docs?net=testnet");
+    await page.waitForTimeout(800);
+    const after = await page.$eval("#netSel", (s) => s.value);
+    const hash = await page.evaluate(() => location.hash);
+    check("Mainnet is the default network and ?net= switches it", first === "mainnet" && after === "testnet" && /How Assayer/i.test(await text("#view")),
+      `default ${first}, after ${hash}: ${after}`);
   });
 }
 
