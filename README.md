@@ -110,7 +110,7 @@ chains. `-net onyx` reads the testnet copy. arobi-whisper (reports 4 and 5) is d
 on mainnet those two re-run from the source in this repository:
 `scripts/reproduce.sh 4 -dir casestudy/whisper/original/r/g1jdc6h96he7wf7xfycu6u7wqhv5j762qtxu5k5t/whisper`.
 
-The board counts an attestation only from a wallet other than the publisher's, and only when the result hashes to the same bytes. On `assayer2` an attestation does not prove an independent re-run: once a report is submitted its result is public, so a wallet could send the same result without computing it. The sealed board [`assayer3`](docs/BOARD.md#sealed-results-assayer3board-commit-reveal) hides the result while other wallets attest, then reveals it (commit-reveal); it is tested but not deployed yet. No report has been attested by another wallet yet. If you send one, the app shows *attested by 1 other wallet*. [docs/CONFIRM.md](docs/CONFIRM.md) walks through it, from a new key and the faucet to the confirmation on Onyx.
+The board counts an attestation only from a wallet other than the publisher's, and only when the result hashes to the same bytes. On `assayer2` an attestation does not prove an independent re-run: once a report is submitted its result is public, so a wallet could send the same result without computing it. The sealed board [`assayer3`](docs/BOARD.md#sealed-results-assayer3board-commit-reveal) hides the result while other wallets attest, then reveals it (commit-reveal); it is deployed on mainnet at `gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board`. No report has been attested by another wallet yet. If you send one, the app shows *attested by 1 other wallet*. [docs/CONFIRM.md](docs/CONFIRM.md) walks through it, from a new key and the faucet to the confirmation on Onyx.
 
 ## Documentation
 
@@ -129,7 +129,7 @@ The board counts an attestation only from a wallet other than the publisher's, a
 `make test` runs the Go tests (the golden rule tests, the bounded patterns, the fit, a real offline bench, MCP, scoring, diff) and `gno test` on every Gno package. `make e2e` (`scripts/e2e-local.sh`) checks everything end to end on a private local chain in about a minute and a half:
 - new wallets publish, re-run and confirm a report on chain;
 - the board refuses self-confirmation, altered results and double confirmations;
-- on the sealed board (`assayer3`, not deployed yet) another wallet attests a result it cannot see, and the board refuses self-attestation, double attestation and an early reveal;
+- on the sealed board (`assayer3`, on mainnet) another wallet attests a result it cannot see, and the board refuses self-attestation, double attestation and an early reveal;
 - the dApp and the hosted build work in Chrome.
 
 ## Acknowledgements

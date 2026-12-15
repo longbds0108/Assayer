@@ -4,6 +4,12 @@ Engine versions (the rules, scoring and gas analysis that decide a report) are l
 [docs/engines.tsv](docs/engines.tsv). A release can change the tool without changing the engine; v0.6.0
 keeps engine 0.5 (`6eba2e0d9474`), so every report it writes has the same findings, scores and gas as v0.5.0.
 
+## v0.6.1 · 2026-12-15
+
+- The sealed board `assayer3/board` is deployed on mainnet (`gnoland-1`). The hosted app shows the *Sealed
+  results* switch on mainnet (it was set for Onyx, where `assayer3` is not deployed), `assayer serve`
+  sets it for mainnet by default, and `attest`, `reveal` and `open` default to mainnet.
+
 ## v0.6.0 · 2026-12-15
 
 **On Gno.land mainnet.**
@@ -22,7 +28,7 @@ keeps engine 0.5 (`6eba2e0d9474`), so every report it writes has the same findin
   wallets attest with `sha256(result, their address)`, then the submitter reveals and each attestation is
   opened and counted only if it matches. CLI `submit -board …/assayer3/board`, `attest`, `reveal`, `open`;
   the app switches between *Open results* and *Sealed results*. Tested (gno tests, hash vectors shared with
-  Go, e2e on a local chain); not deployed on a chain yet (`scripts/deploy-assayer3.sh`).
+  Go, e2e on a local chain); deployed on mainnet in v0.6.1.
 
 **Tools.**
 - `assayer init <dir>` writes a starter bench config from the realm's exported functions.

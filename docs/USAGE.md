@@ -107,7 +107,7 @@ It prints PASS or FAIL per check and exits non-zero on any failure. The logs sta
 | `assayer diff old.json new.json [-max 10]` | Regression check: gas +max %, worse complexity, new critical/high finding, lower score → exit 1 |
 | `assayer submit report.json [-exec] [-key k] [-board path] [-net mainnet\|onyx]` | Post to the board with the workload and engine version (prints the `gnokey` command unless `-exec`). Default: the Assayer board on **mainnet** (`gnoland-1`); `-net onyx` for the testnet, or `gno.land/r/assayer/board` when `-remote` is a local node |
 | `assayer verify <id> [-dir src] [-net mainnet\|onyx] [-confirm [-exec -key k]]` | Re-run a published report (default: the mainnet board): fetch the deployed code, check its hash, repeat the audit with the published workload, compare byte for byte; `-confirm` records the attestation on chain |
-| `assayer attest <id> [-dir src] [-addr g1…] [-exec -key k]` | Sealed board (`assayer3`): re-run a report while its result is hidden and send `sha256(result, your address)`; default board and network: the sealed board on Onyx |
+| `assayer attest <id> [-dir src] [-addr g1…] [-exec -key k]` | Sealed board (`assayer3`): re-run a report while its result is hidden and send `sha256(result, your address)`; default board and network: the sealed board on mainnet |
 | `assayer reveal <id> report.json [-exec -key k]` | Sealed board: publish your result after the window, with the salt `submit` kept in `report.json.salt` |
 | `assayer open <id> [-exec -key k]` | Sealed board: after the reveal, count your attestation (only if it matches) |
 | `assayer fetch gno.land/r/... <dir>` | Save a deployed package and its on-chain imports byte for byte, as a workspace you can measure offline |

@@ -25,8 +25,8 @@ import (
 	"assayer/internal/verify"
 )
 
-// SealedBoard is the commit-reveal board. It is on Onyx first; see
-// docs/TODO-ONCHAIN.md for where it is deployed.
+// SealedBoard is the commit-reveal board. It is deployed on mainnet
+// (gnoland-1); see docs/BOARD.md.
 const SealedBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board"
 
 // isSealed says whether board is a commit-reveal board (assayer3 or a local
@@ -145,12 +145,12 @@ func addSealedFlags(fs *flag.FlagSet) sealedFlags {
 	}
 }
 
-// gnokey fills in the network: the sealed board starts on Onyx, so that is
-// the default until it is on mainnet.
+// gnokey fills in the network: the sealed board is on mainnet, so that is
+// the default (-net onyx or -remote selects another chain).
 func (s sealedFlags) gnokey() chain.Gnokey {
 	k := *s.key
 	if k.Remote == "" {
-		k.Remote, k.ChainID = chain.OnyxRPC, chain.OnyxChainID
+		k.Remote, k.ChainID = chain.MainnetRPC, chain.MainnetChainID
 	}
 	if k.ChainID == "" {
 		k.ChainID = chain.KnownChainID(k.Remote)

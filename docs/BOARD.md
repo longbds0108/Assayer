@@ -35,7 +35,7 @@ The salt stops a guessable result (say, a score with no gas and no findings) fro
 
 **Tests.** `gno test ./gno/r/assayer3/board` covers the happy path, an early reveal, a wrong reveal (other scores, other salt, short salt, another wallet), an attestation after the reveal, a copied attestation, self-attestation, a double attestation, the unrevealed timeout, a non-canonical reveal, input checks, Render and JSON in each state, and hash vectors that `cli/internal/verify` checks too. `scripts/e2e-local.sh` step 6b runs the CLI against the board on gnodev: sealed submit, blind attestation from another wallet, and the refusals while the window is open.
 
-**Where it is deployed.** Not yet on any chain: see [TODO-ONCHAIN.md](TODO-ONCHAIN.md) (`scripts/deploy-assayer3.sh onyx|mainnet`). The app shows a *Sealed results* switch on the board page for a network that has it (the hosted build sets it for Onyx; `assayer serve -testnet-sealed-board`, `-mainnet-sealed-board`).
+**Where it is deployed.** On mainnet (`gnoland-1`) at [`gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board`](https://gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board), deployed with `scripts/deploy-assayer3.sh mainnet`. It is not on Onyx. The app shows a *Sealed results* switch on the mainnet board page (the hosted build and `assayer serve` set it for mainnet; `-testnet-sealed-board` adds one for a testnet). `assayer attest`, `reveal` and `open` default to mainnet; `-net onyx` selects the testnet.
 
 ## Live on Onyx
 

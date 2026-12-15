@@ -28,8 +28,8 @@ var demosJSON []byte
 // testnet and on mainnet (gnoland-1).
 const assayerBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board"
 
-// sealedBoard is the commit-reveal board. Set it on a network once it is
-// deployed there (scripts/deploy-assayer3.sh); the app shows a switch then.
+// sealedBoard is the commit-reveal board. It is deployed on mainnet only, so
+// only the mainnet network sets it; the app shows the Sealed results switch there.
 const sealedBoard = "gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board"
 
 func main() {
@@ -43,9 +43,9 @@ func main() {
 		// The first network is the one a new visitor starts on.
 		Networks: []server.Network{
 			{ID: "mainnet", Name: "Mainnet", RPC: chain.MainnetRPC, ChainID: chain.MainnetChainID, Board: assayerBoard,
-				Gnoweb: chain.MainnetGnoweb, Up: true},
+				SealedBoard: sealedBoard, Gnoweb: chain.MainnetGnoweb, Up: true},
 			{ID: "testnet", Name: "Testnet (Onyx)", RPC: chain.OnyxRPC, ChainID: chain.OnyxChainID, Board: assayerBoard,
-				SealedBoard: sealedBoard, Indexer: chain.OnyxIndexer, Gnoweb: "https://onyx.testnets.gno.land", Faucet: chain.TestnetFaucet, Up: true},
+				Indexer: chain.OnyxIndexer, Gnoweb: "https://onyx.testnets.gno.land", Faucet: chain.TestnetFaucet, Up: true},
 		},
 	}
 	srv, err := server.New(cfg)
