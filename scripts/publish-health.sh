@@ -40,12 +40,12 @@ while IFS=$'\t' read -r path _ _; do
     absent=$((absent + 1))
   elif [[ "$got" == "$want" ]]; then
     echo "# $path: same bytes as audited (${got:0:12})"
-    echo "bin/assayer submit docs/health/$slug/report.json -net $NET -gas-fee 100000ugnot -key $KEY -exec"
+    echo "bin/assayer submit docs/health/$slug/report.json -net $NET -gas-wanted 120000000 -gas-fee 150000ugnot -key $KEY -exec"
     same=$((same + 1))
   else
     echo "# $path: $NET has other bytes (${got:0:12}, audited ${want:0:12}); audit what is deployed, then submit that"
     echo "bin/assayer audit $path -net $NET -out /tmp/assayer-health/$slug"
-    echo "bin/assayer submit /tmp/assayer-health/$slug/report.json -net $NET -gas-fee 100000ugnot -key $KEY -exec"
+    echo "bin/assayer submit /tmp/assayer-health/$slug/report.json -net $NET -gas-wanted 120000000 -gas-fee 150000ugnot -key $KEY -exec"
     other=$((other + 1))
   fi
 done <"$ROOT/scripts/batch/realms.tsv"

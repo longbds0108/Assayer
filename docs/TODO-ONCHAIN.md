@@ -85,7 +85,7 @@ of the 11 with the same sha256 on mainnet as on Onyx; `gno.land/r/sys/params` ha
 scripts/publish-health.sh mainnet deployer      # prints the commands; nothing is sent
 ```
 
-Run the printed commands one by one. Each `submit -exec` simulates, then broadcasts; gnokey asks for the
+Storage measured by submitting each report to a board on a local gnodev (2026-12-15), at 100 ugnot per byte: gov/dao 30,008 B (3.00 GNOT), demo/profile 26,904 B (2.69), gnoland/blog 24,103 B (2.41), sys/params (mainnet bytes) 22,939 B (2.29), grc20factory 22,159 B (2.22), wugnot 19,379 B (1.94), sys/cla 17,106 B (1.71), sys/users 16,340 B (1.63), sys/names 15,776 B (1.58), valopers 15,193 B (1.52), coins 14,586 B (1.46): 22.45 GNOT for all eleven, plus 0.15 GNOT of fee each. gov/dao used 78.5M gas, so the commands ask for 120M. Run the printed commands one by one. Each `submit -exec` simulates, then broadcasts; gnokey asks for the
 password in the terminal. They become reports 6 and up, so run them after `ONLY=reports`.
 
 ## 0b. Deploy the sealed board (`assayer3/board`, commit-reveal)
