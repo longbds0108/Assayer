@@ -72,6 +72,31 @@ jobs:
           name: assayer-report
           path: ${{ runner.temp }}/head/
 
+  # The Assayer action (action.yml) on the demo realms. In a copy of this
+  # template, delete this job and use `uses: longbds0108/Assayer@v0.6.0`.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fastboard, gas measured, must pass fail-on high
+        uses: ./
+        with:
+          path: demo/r/fastboard
+          config: demo/bench/slowboard.json
+          fail-on: high
+      - name: leakyvault has a critical finding, so fail-on critical must fail
+        id: leaky
+        continue-on-error: true
+        uses: ./
+        with:
+          path: demo/r/leakyvault
+          fail-on: critical
+      - name: Check that the action failed on leakyvault
+        shell: bash
+        run: |
+          echo "leakyvault: outcome ${{ steps.leaky.outcome }}, overall ${{ steps.leaky.outputs.overall }}"
+          test "${{ steps.leaky.outcome }}" = failure
+
   # Assayer's own tests. In a copy of this template, delete this job.
   test:
     runs-on: ubuntu-latest
@@ -89,6 +114,6 @@ jobs:
         run: cd cli && go vet ./... && go test ./...
       - name: Gno tests
         run: |
-          for d in gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board demo/r/fastboard; do
+          for d in gno/p/assayer/pager/v0 gno/p/assayer/guard/v0 gno/r/assayer/board gno/r/assayer3/board demo/r/fastboard; do
             gno test "./$d"
           done

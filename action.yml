@@ -1,0 +1,77 @@
+name: Assayer
+description: "Audit a Gno realm before you deploy it (logic bugs, state layout, gas as the state grows) and fail on serious findings."
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  path:
+    description: Realm directory in your repo (or a deployed gno.land/r/… path).
+    required: true
+  config:
+    description: Bench config (JSON) to measure gas as the state grows. Without one, only the static rules run and gno is not installed.
+    required: false
+    default: ""
+  fail-on:
+    description: "Fail the step when a finding is at least this severe: critical, high, medium, low, or none."
+    required: false
+    default: high
+  gno-version:
+    description: gno release used to measure gas (only with config).
+    required: false
+    default: v1.8.0
+
+outputs:
+  overall:
+    description: Overall score, 0 to 100.
+    value: ${{ steps.run.outputs.overall }}
+  findings:
+    description: Number of findings.
+    value: ${{ steps.run.outputs.findings }}
+  report-dir:
+    description: Directory with report.md and report.json.
+    value: ${{ steps.run.outputs.report-dir }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version: stable
+        cache: false
+
+    - name: Cache gno ${{ inputs.gno-version }}
+      if: inputs.config != ''
+      id: gno-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/assayer-action/gno
+        key: assayer-gno-${{ inputs.gno-version }}-${{ runner.os }}
+
+    - name: Install gno ${{ inputs.gno-version }}
+      if: inputs.config != '' && steps.gno-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        git clone -q --depth 1 --branch "${{ inputs.gno-version }}" https://github.com/gnolang/gno.git ~/.cache/assayer-action/gno
+        (cd ~/.cache/assayer-action/gno && GOBIN="$HOME/.cache/assayer-action/gno/bin" go install ./gnovm/cmd/gno)
+
+    - name: Put gno on PATH
+      if: inputs.config != ''
+      shell: bash
+      run: |
+        echo "$HOME/.cache/assayer-action/gno/bin" >> "$GITHUB_PATH"
+        echo "GNOROOT=$HOME/.cache/assayer-action/gno" >> "$GITHUB_ENV"
+
+    - name: Build assayer
+      shell: bash
+      run: cd "${{ github.action_path }}/cli" && go build -o "$RUNNER_TEMP/assayer-bin/assayer" ./cmd/assayer
+
+    - name: Audit
+      id: run
+      shell: bash
+      env:
+        ASSAYER: ${{ runner.temp }}/assayer-bin/assayer
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+      run: bash "${{ github.action_path }}/scripts/action-run.sh"

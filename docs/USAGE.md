@@ -170,9 +170,9 @@ Tools: `audit_dir`, `audit_realm`, `estimate_gas`, `explain_rule`. A coding agen
 
 ## CI
 
-- [`.github/workflows/assayer.yml`](../.github/workflows/assayer.yml): template for pull requests. Audits the realm on the head and base commits, writes the report and the diff to the job summary and fails on a regression. Set `REALM_DIR` and `BENCH`.
-- [`.github/workflows/pages.yml`](../.github/workflows/pages.yml): on every push to main, rebuilds the hosted dApp (`make web`) and publishes it to the `gh-pages` branch.
-- [`.github/workflows/watch.yml`](../.github/workflows/watch.yml): every 6 hours, audits realms newly deployed on Onyx; with secrets `ASSAYER_MNEMONIC` and `ASSAYER_BOARD` it also submits them.
+A GitHub Action audits a realm on every pull request, puts the report in the job summary and fails on
+serious findings: `uses: longbds0108/Assayer@v0.6.0` with `path`, optional `config` and `fail-on`. Setup,
+inputs and outputs: [CI.md](CI.md).
 
 
 ## Demo (2–3 minutes)
