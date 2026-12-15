@@ -1524,17 +1524,18 @@ async function renderHealth(slug) {
   }
   const measured = h.realms.filter((x) => x.measured).length;
   const generated = h.realms.map((x) => x.report.generated).filter(Boolean).sort().at(-1) || "";
-  view.innerHTML = `<div class="page">${pageHero(`REALM HEALTH · ${h.realms.length} REALMS ON ONYX`, "Realm<br>health",
+  view.innerHTML = `<div class="page">${pageHero(`REALM HEALTH · ${h.realms.length} REALMS ON ONYX${mainNet() ? " · CHECKED ON MAINNET" : ""}`, "Realm<br>health",
       `Popular realms deployed on Onyx, fetched byte for byte and audited with engine ${esc(h.engine)}. Gas was measured for ${measured} of them, where a workload could be written; the others say why not. Nothing on this page is estimated by hand.`,
       statStrip([["Realms", h.realms.length], ["Gas measured", measured], ["Engine", `<code>${esc(h.engine)}</code>`]]))}
     <div class="sheet" style="margin-top:32px"><div class="scroll"><table class="tbl health-tbl"><thead><tr><th>Realm</th><th class="num">Score</th><th>Gas</th>
-      <th>Fastest-growing call</th><th>First to stop fitting in a block</th><th>Advisory findings</th></tr></thead><tbody>
+      <th>Fastest-growing call</th><th>First to stop fitting in a block</th><th>Advisory findings</th>${mainNet() ? "<th>On mainnet</th>" : ""}</tr></thead><tbody>
       ${h.realms.map((x) => { const s = healthSummary(x), r = x.report; return `<tr class="click" data-health="${esc(healthSlug(x.path))}" tabindex="0">
         <td><a class="code-font" href="#/health/${esc(healthSlug(x.path))}">${esc(healthName(x.path))}</a></td>
         <td class="num" style="color:${band(r.scores.overall)}">${r.scores.overall}</td>
         ${x.measured ? `<td data-label="Gas">Measured</td><td data-label="Fastest-growing call">${s.growth}</td><td data-label="First to stop fitting">${s.breaks}</td>`
           : `<td colspan="3" class="why" data-label="Gas"><b>Not measured</b><span class="small">: ${esc(x.why)}</span></td>`}
-        <td class="small" data-label="Advisory findings">${esc(countsText(counts(r.findings || [])))}</td></tr>`; }).join("")}
+        <td class="small" data-label="Advisory findings">${esc(countsText(counts(r.findings || [])))}</td>
+        ${mainNet() ? `<td class="small mn-cell" data-label="On mainnet" data-mn="${esc(x.path)}"><span class="spin sm"></span>checking</td>` : ""}</tr>`; }).join("")}
     </tbody></table></div></div>
     <div class="sheet" style="margin-top:16px"><div class="sheet-in">
       <div class="card-head flat"><h3>How these were made</h3><span class="sp-label">RE-RUN IT YOURSELF</span></div>
@@ -1542,12 +1543,42 @@ async function renderHealth(slug) {
         A realm marked <b>Not measured</b> has no workload yet, for the reason given. The block limit is the ${human(3e9)} gas a transaction may use.
         A fit with R² below ${NOISY_R2} is called noisy: the points do not follow one curve closely, so this page shows the raw points rather than a forecast.</p>
       <pre class="cmd"><code>scripts/audit-batch.sh</code></pre>
+      ${mainNet() ? `<p class="small"><b>On mainnet</b> is checked live when this page opens: the app fetches each realm from <code>${esc(mainNet().rpc)}</code>, hashes the files the same way, and says whether mainnet runs the bytes that were audited. Where it does, the report applies to mainnet as is; <code>scripts/publish-health.sh mainnet</code> prints the commands that publish those reports to the mainnet board.</p>` : ""}
       <p class="small">The script, the realm list and the workloads are in <code>scripts/</code> of the Assayer repository; the reports it wrote are in <code>docs/health/</code>.</p></div></div></div>`;
+  checkMainnet(h, seq);
   $$("[data-health]").forEach((tr) => {
     const go = () => (location.hash = "#/health/" + tr.dataset.health);
     tr.onclick = (e) => { if (!e.target.closest("a")) go(); };
     tr.onkeydown = (e) => { if (e.key === "Enter") go(); };
   });
+}
+
+// mainNet is the mainnet network when it is configured with a board.
+const mainNet = () => S.cfg.networks.find((n) => n.id === "mainnet" && n.board);
+
+// checkMainnet fills the "On mainnet" column: are the audited bytes the ones
+// mainnet runs, and is there a report for the realm on the mainnet board?
+async function checkMainnet(h, seq) {
+  const net = mainNet();
+  if (!net) return;
+  await Promise.all(h.realms.map(async (x) => {
+    let html;
+    try {
+      const src = await api(`source?path=${encodeURIComponent(x.path)}&remote=${encodeURIComponent(net.rpc)}`);
+      if (src.sourceHash !== x.report.sourceHash) html = `<span class="warn-t">Other bytes</span> <span title="${esc(src.sourceHash)}">(${esc(src.sourceHash.slice(0, 8))}…): this report is about the Onyx code</span>`;
+      else {
+        html = `<span class="ok">Same bytes</span>`;
+        try {
+          const v = JSON.parse(await abci(net, "vm/qrender", `${net.board}:api/pkg/${x.path}?page=1&size=1`));
+          const id = v.items?.[0]?.id;
+          if (id) html += ` · <a href="#/board/report/${id}?net=mainnet">board report ${id}</a>`;
+        } catch { /* no report on the mainnet board yet */ }
+      }
+    } catch { html = `<span class="small">Not deployed</span>`; }
+    if (stale(seq)) return;
+    const cell = document.querySelector(`[data-mn="${CSS.escape(x.path)}"]`);
+    if (cell) cell.innerHTML = html;
+  }));
 }
 
 function renderHealthRealm(h, x) {

@@ -144,7 +144,7 @@ each one. A realm with a workload in `scripts/batch/` gets its gas measured; for
 says why no workload was written. The script writes `docs/health/<realm>/report.{json,md}` and
 `cli/internal/server/web/health.json`, which the dApp shows on its Realm health page (`#/health`). To add a
 realm, add a line to `realms.tsv` (and a bench config if its writes can be driven) and run the script
-again. Publishing these reports to the board is a step for the owner: see [TODO-ONCHAIN.md](TODO-ONCHAIN.md).
+again. The page's *On mainnet* column is checked live when it opens: the app fetches each realm from mainnet, hashes it and says whether mainnet runs the audited bytes (on 2026-12-15: 10 of 11; `sys/params` differs), with a link to the realm's report on the mainnet board once there is one. Publishing these reports to the board is a step for the owner: `scripts/publish-health.sh mainnet` prints the commands, see [TODO-ONCHAIN.md](TODO-ONCHAIN.md).
 
 
 ## AI review

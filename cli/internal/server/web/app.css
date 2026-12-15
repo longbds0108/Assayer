@@ -675,3 +675,5 @@ pre.cmd { margin: 16px 0 0; padding: 14px 16px; border: 1px solid rgba(255, 255,
   .board-switch { grid-template-columns: minmax(0, 1fr); }
   .board-opt + .board-opt { border-left: 0; border-top: 1px solid var(--rule); }
 }
+.spin.sm { width: 11px; height: 11px; border-width: 2px; display: inline-block; vertical-align: -1px; margin-right: 6px; }
+.health-tbl td.mn-cell { white-space: normal; min-width: 150px; }

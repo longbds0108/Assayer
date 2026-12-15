@@ -136,6 +136,12 @@ if (mode === "local") {
     await page.goto(base + "/#/health");
     await page.waitForSelector(".health-tbl", { timeout: 15000 });
     const rows = await page.$$eval(".health-tbl tbody tr", (rs) => rs.length);
+    // The "On mainnet" column reads mainnet live; on 2026-12-15 sys/params was the one realm with other bytes.
+    const mn = await page.waitForFunction(() => {
+      const c = [...document.querySelectorAll("[data-mn]")];
+      return c.length && c.every((x) => !/checking/.test(x.innerText)) && c.map((x) => x.innerText.split(/[ (·]/)[0]);
+    }, null, { timeout: 90000 }).then((h) => h.jsonValue(), () => null);
+    if (mn) check("Realm health says which realms run the audited bytes on mainnet", mn.includes("Same") && mn.length === rows, mn.join(","));
     await page.goto(base + "/#/health/sys_cla");
     await page.waitForTimeout(800);
     const t = await text("#view");
