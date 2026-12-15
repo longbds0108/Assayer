@@ -1,13 +1,17 @@
 # Assayer
 
-**Assayer measures how the gas of each call in a Gno realm grows as the realm's state grows, and forecasts the state size at which a call stops fitting in a block.** A call past the 3B gas limit cannot be made at all, and a deployed realm cannot be patched, so it does this before you deploy: it runs the realm with `gno test` at growing state sizes (10, 50, … 400 items) and fits the growth, from O(1) to O(n²). It also runs 21 static bug rules, whose findings are advisory, and publishes the result on chain, where anyone can re-run it.
+[![gno.land mainnet: live on gnoland-1](docs/img/mainnet.svg)](https://gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board)
 
-**Open it:** [longbds0108.github.io/Assayer](https://longbds0108.github.io/Assayer/) runs in your browser, nothing to install. **Demo video:** [youtu.be/L3O1bZrCGHg](https://youtu.be/L3O1bZrCGHg). **On chain:** the [Assayer board on Onyx](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board).
+**Find out before you deploy a Gno realm whether its calls will still fit in a block when the realm is full.** Assayer runs the realm with `gno test` at growing state sizes, fits how each call's gas grows (O(1) to O(n²)), and says at what size a call passes the 3B gas limit, after which it cannot be called and the realm cannot be patched. It also runs 21 static bug rules, whose findings are advisory, and publishes the result on chain, on Gno.land mainnet, where anyone can re-run it.
+
+**Open it:** [longbds0108.github.io/Assayer](https://longbds0108.github.io/Assayer/) runs in your browser, nothing to install. **Demo video:** [youtu.be/L3O1bZrCGHg](https://youtu.be/L3O1bZrCGHg). **On chain:** the [Assayer board on mainnet](https://gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board) (gnoland-1), and the same board [on Onyx](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board).
+
+![A 53-second tour: slowboard's TopAuthor measures O(n²) and stops fitting in a block at about 1,273 posts; fastboard, the fix, stays O(1) or O(log n); Realm health checks 11 deployed realms against mainnet](docs/img/tour.gif)
 
 ## 2-minute tour
 
 1. **A call that breaks** (30 seconds). [Open slowboard in the app](https://longbds0108.github.io/Assayer/#/try/slowboard): it runs the example and opens the **Measured gas** tab. `TopAuthor` measures O(n²), 296.7M gas at 400 posts, and stops fitting in a block at about 1,273 posts.
-2. **The same on chain, on another team's realm** (30 seconds). Board reports [#4](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/4) and [#5](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/5) on Onyx: the messaging realm `arobi-whisper` as deployed (home page 151.32M gas at 400 identities, O(n log n)) and with a one-change fix (4.18M gas, O(log n)), measured with the same workload. `scripts/reproduce.sh 4` re-runs #4 and prints `REPRODUCED`.
+2. **The same on chain, on another team's realm** (30 seconds). Board reports [#4](https://gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/4) and [#5](https://gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/5) on mainnet (the same ids [on Onyx](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board:report/4)): the messaging realm `arobi-whisper` as deployed (home page 151.32M gas at 400 identities, O(n log n)) and with a one-change fix (4.18M gas, O(log n)), measured with the same workload. `scripts/reproduce.sh 4 -net onyx` re-runs #4 and prints `REPRODUCED`.
 3. **The whole case** (1 minute). The [arobi-whisper case study](casestudy/whisper/README.md): measured past the fitted sizes, the deployed home page passes the 3B limit between 2,000 and 2,200 identities. It has the fix, its trade-off and every command.
 
 | Gas as the state grows | Audit report | A board report on Onyx |
@@ -77,13 +81,19 @@ Measured beyond the fitted sizes, the original page passes the 3B query limit be
 
 Treat a forecast as a lower bound on the risk ([docs/GAS.md](docs/GAS.md)).
 
-**What a score on the board means.** A score is a claim by the wallet that published it. The board records that wallet, the source hash, the engine and the workload; it does not re-run anything itself. Another wallet runs `assayer verify <id> -confirm`. The board counts the report as reproduced only when that re-run hashes to the same bytes ([docs/BOARD.md](docs/BOARD.md)).
+**What a score on the board means.** A score is a claim by the wallet that published it. The board records that wallet, the source hash, the engine and the workload; it does not re-run anything itself. Another wallet runs `assayer verify <id> -confirm`. The board counts that wallet's attestation only when the result hashes to the same bytes; what an attestation does and does not show is in [docs/BOARD.md](docs/BOARD.md).
 
-## Live on Onyx
+## Live on mainnet and on Onyx
 
-- The board [`…/assayer2/board`](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board).
-- The packages `pager/v0` and `guard/v0`, the fixes the rules point to.
-- The demo realms `leakyvault`, `slowboard` and `fastboard`.
+The same packages, at the same paths and byte for byte, run on Gno.land mainnet (`gnoland-1`) and on the
+Onyx testnet (`onyx-1`), under `g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex`:
+
+- the board `assayer2/board` ([mainnet](https://gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board), [Onyx](https://onyx.testnets.gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board));
+- the packages `pager/v0` and `guard/v0`, the fixes the rules point to;
+- the demo realms `leakyvault`, `slowboard` and `fastboard`.
+
+`scripts/check-mainnet.sh` reads mainnet and says whether each package is live and whether reports 1 to 5
+match the Onyx ones field for field (package, source hash, tool, result hash).
 
 Reports #1 to #5 were published with engine 0.2 (`1ebef02f21a1`, commit `4728d93`). The current engine is 0.5 (`6eba2e0d9474`, commit `736f90a`): its rules skip collections that cannot grow after deployment (written only in `init`, capped by a constant, or grown only by a stored admin). A report stays re-runnable with the engine it names.
 

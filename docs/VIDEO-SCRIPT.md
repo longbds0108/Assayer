@@ -1,75 +1,100 @@
-# Demo video script (2 minutes)
+# Demo video script (2 minutes 30)
 
-Every number said or shown below is what the app and the commands print today (engine 0.5 for the app,
-engine 0.2 for board reports #4 and #5, gno 1.8.0). Record at 1440×900. Total: 2:00.
+Five parts: audit, forecast, compare, publish to mainnet, another wallet attesting. Every number below was
+printed by the app or a command on 2026-12-15 (engine 0.5, gno 1.8.0), except the ones written as `<…>`:
+those come from your own terminal while you record, so read them off the screen. Record at 1440×900.
 
 ## Before recording
 
 ```sh
 make build
-scripts/reproduce.sh 4 -net onyx     # once, so the engine for report #4 and gno 1.8 are already cached
+export PATH="$HOME/.cache/assayer/bin:$PATH" GNOROOT="$HOME/.cache/assayer/gno-v1.8.0"
+scripts/check-mainnet.sh            # all packages live, reports 1 to 5 on mainnet
+bin/assayer audit demo/r/slowboard -config demo/bench/slowboard.json -out /tmp/old -q
+bin/assayer audit demo/r/fastboard -config demo/bench/slowboard.json -out /tmp/new -q
 ```
 
-Open three tabs:
-1. `https://longbds0108.github.io/Assayer/#/audit`
-2. `https://longbds0108.github.io/Assayer/#/board/report/4` (the app reads report #4 from the board on Onyx)
+For the attestation you need a second key with a little GNOT on the chain you use (see part 5).
+
+Tabs:
+1. `https://longbds0108.github.io/Assayer/#/try/slowboard`
+2. `https://gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer2/board` (gnoweb, mainnet)
 3. A terminal in the repository root, font large enough to read on a phone.
 
-## 0:00–0:30 · A call that breaks
+## 0:00–0:25 · Audit
 
-**Screen.** Tab 1. Open `#/try/slowboard` (or keep *slowboard* selected and press *Run audit*). The report
-opens on **Measured gas**. Point at the `TopAuthor` row, then at the forecast box above the tabs.
+**Screen.** Tab 1. The audit runs in the browser and opens on the verdict: 64 of 100, *Fix before deploying*,
+2 high, 6 medium, 2 low. Open **Advisory findings** for two seconds, then **Measured gas**.
 
-**Voice.** "This is slowboard, a guestbook. Assayer ran it with gno test at five state sizes, up to 400 posts.
-`TopAuthor` grows as n squared: 296.7 million gas at 400 posts. Extrapolated, it stops fitting in a block after
-about 1,273 posts; measured at 1,300, it really costs 3.13 billion. Past that, nobody can call it, and a deployed
-realm can't be patched."
+**Voice.** "This is slowboard, a guestbook realm, before deploy. Assayer reads the code with 21 rules, and,
+more important, runs it with gno test at five state sizes, from 10 to 400 posts."
 
-**On screen, must be readable:** `TopAuthor · query · O(n²) · 296.7M · 1,273 items`.
+## 0:25–0:55 · Forecast
 
-## 0:30–1:05 · The same check on another team's realm, on chain
+**Screen.** The *When calls stop fitting in a block* box, then the `TopAuthor` row and its curve.
 
-**Screen.** Tab 2, board report #4. Show the line "Source matches the deployed code", then the gas table
-(`Render: · O(n log n) · 151.32M at 400`). Then open report #5 (change the URL to `#/board/report/5`):
-`Render: · O(log n) · 4.18M at 400`.
+**Voice.** "`TopAuthor` grows as n squared: 296.7 million gas at 400 posts, 1.48 million more for every post.
+Extrapolated, it stops fitting in a block after about 1,273 posts; measured at 1,300 it costs 3.13 billion.
+After that nobody can call it, and a deployed realm cannot be patched."
 
-**Voice.** "Here is the same measurement on a realm by another team, arobi-whisper, published to the Assayer
-board on Onyx. The source hash matches the deployed code. Its home page costs 151.32 million gas at 400
-identities and grows as n log n. Report 5 is a one-change fix measured with the same workload: 4.18 million
-gas, log n. Measured further, the original page costs 2.77 billion gas at 2,000 identities and 3.32 billion at
-2,200: over the limit."
+**Must be readable:** `TopAuthor · query · O(n²) · 296.7M · 1,273 items`.
 
-## 1:05–1:45 · Anyone can re-run it
+## 0:55–1:25 · Compare
 
-**Screen.** Tab 3. Type and run:
+**Screen.** Terminal:
 
 ```sh
-scripts/reproduce.sh 4 -net onyx
+bin/assayer diff /tmp/old/report.json /tmp/new/report.json
 ```
 
-With the engine already cached it took 26.9 s on the machine these numbers come from. Speed up the middle
-(the filetests running) and show the last lines at normal speed:
-
 ```
-  source matches the deployed code: yes (e736c1925a49b3e9)
-  same engine: yes · scores identical: yes · findings identical: yes
-  gas SendMessage            published 4.94M O(n)   re-run 4.94M O(n)   identical
-  gas RegisterIdentity       published 1.73M O(n)   re-run 1.73M O(n)   identical
-  gas Render:                published 151.32M O(n log n) re-run 151.32M O(n log n) identical
-
-REPRODUCED: the re-run gives the identical result (sha256 b189b172bf97a69c…).
+| TopAuthor | O(n^2) → O(1) | 296.7M | 23.2k | ▼ -100.0% |
+| Render:   | O(n) → O(log n) | 117.48M | 2.17M | ▼ -98.1% |
+| Like      | O(1) → O(log n) | 17.3k | 141.3k | ▲ +716.6% |
+| **total** |  | 414.95M | 3.04M | **▼ -99.3%** |
 ```
 
-Put a caption on the speed-up: "sped up: building the engine and running the filetests".
+**Voice.** "fastboard is the fix: the posts move into avl trees and the top author is kept as a counter.
+Same workload: TopAuthor drops to 23.2 thousand gas, constant. The total drops 99.3 percent. And the diff
+says what got worse: Like is now 141 thousand instead of 17, because it writes to a tree. In CI this exits 1
+on that regression, so the trade-off is a decision, not a surprise."
 
-**Voice.** "The report names its engine. This script builds that engine from its commit, fetches the deployed
-code, measures it again and compares byte for byte. Same gas to the unit: reproduced. With a key added, the
-same command confirms the report on chain from your wallet. The board only counts a confirmation from another
-wallet, and only when the result is identical."
+## 1:25–1:55 · Publish to mainnet
 
-## 1:45–2:00 · Close
+**Screen.** Terminal. Publish the Realm health report of `gno.land/r/sys/cla`, a realm whose mainnet bytes are
+the ones audited (`scripts/publish-health.sh mainnet` lists them):
 
-**Screen.** Tab 1, `#/health` (Realm health), scroll the table once. End on the README's 2-minute tour.
+```sh
+bin/assayer submit docs/health/sys_cla/report.json -net mainnet -gas-fee 100000ugnot -key deployer -exec
+```
 
-**Voice.** "The same audit runs on popular realms on Onyx. The rule findings are advisory; the measured gas is
-the result. Assayer: know when your realm breaks, before you deploy it."
+Type the password when gnokey asks (it is not shown). Show the line
+`submitted gno.land/r/sys/cla: gas used <…>, storage <…> bytes, result <id> int`, then Tab 2, reload, and open
+`:report/<id>`.
+
+**Voice.** "Publishing puts the result on Gno.land mainnet: the source hash, the engine, the gno version, the
+workload and the gas per function. The board stores what this wallet claims; it does not re-run anything.
+That is what other wallets are for."
+
+## 1:55–2:30 · Another wallet attests
+
+**Screen.** Terminal, with a second key:
+
+```sh
+scripts/reproduce.sh <id> <second-key>      # mainnet board, assayer2
+```
+
+Speed up the middle (building the engine, running the filetests) with a caption "sped up". Show the end:
+`REPRODUCED` and the line that records it on chain (the engine's own build, from commit `736f90a`, still words it `confirmed: report <id> now has 1 independent re-run(s)`). Then reload the report
+in the app: *Attested by 1 other wallet*, and the note under it.
+
+**Voice.** "A second wallet re-runs the report with the engine it names, on the code that is deployed, and
+gets the same bytes. Its attestation is on chain. On this board the result was already public, so the app
+says exactly that: it shows the other wallet sent the same result, not that it computed it. The sealed board,
+assayer3, closes that gap: the result stays hidden while other wallets attest. Assayer: know when your realm
+breaks, before you deploy it."
+
+If the sealed board is deployed by then (`docs/TODO-ONCHAIN.md`, 0b), use it instead for this part:
+`bin/assayer submit … -board …/assayer3/board -window 300`, `bin/assayer attest <id>` from the second key,
+then after the window `bin/assayer reveal` and `bin/assayer open`. That takes at least 300 blocks (about 18
+minutes on mainnet), so record it in two takes.
