@@ -101,6 +101,7 @@ It prints PASS or FAIL per check and exits non-zero on any failure. The logs sta
 | `assayer audit <dir \| gno.land/r/...> [-config bench.json] [-gas offline\|chain\|none] [-out dir]` | Everything: static rules, `gno lint`, gas (when a config is given), cross-check, scores → `report.md` + `report.json` |
 | `assayer lint <dir \| path> [-fail-on high] [-json]` | Static rules only (fast, no gno needed); `-fail-on` for CI |
 | `assayer gas -config bench.json [-mode offline\|chain] [-check 800,1200]` | Gas only; `-check` measures beyond the fitted sizes and prints the forecast error |
+| `assayer init <dir> [-o bench.json] [-force]` | A starter bench config from the realm's exported functions ([GAS.md](GAS.md#starting-a-config)) |
 | `assayer explain [RULE]` | Explain card: risk, attacker's view, what to check, fix (`explain` alone lists all rules) |
 | `assayer review report.json` | AI review → `review.md` / `review.json` (explain cards when no API key) |
 | `assayer diff old.json new.json [-max 10]` | Regression check: gas +max %, worse complexity, new critical/high finding, lower score → exit 1 |
@@ -161,11 +162,9 @@ assayer review report.json
 
 ## Agent mode (MCP)
 
-```bash
-claude mcp add assayer -- /path/to/bin/assayer mcp
-```
-
-Tools: `audit_dir`, `audit_realm`, `estimate_gas`, `explain_rule`. A coding agent can then audit a realm before deploying it and look up the fix for any finding.
+`assayer mcp` serves the audit, the gas measurement and the rule explanations to coding agents
+(`audit_dir`, `audit_realm`, `estimate_gas`, `explain_rule`). Setup in three steps and an example prompt:
+[MCP.md](MCP.md).
 
 
 ## CI

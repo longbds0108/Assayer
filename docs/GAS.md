@@ -21,6 +21,16 @@ A bench config says how to grow the state and what to measure ([demo/bench/slowb
 }
 ```
 
+### Starting a config
+
+`assayer init <dir> [-o bench.json]` reads the realm's exported functions and writes a first config: the
+setup grows the state with one write function (a crossing function named like `Add…`, `Create…`,
+`Register…`, `Post…`, `Set…`, else the first one), and every exported function whose arguments are strings,
+integers, booleans or addresses is measured (crossing ones as transactions, the others as queries), plus
+`Render("")`. Functions with other argument types are listed as not measured. The values are placeholders:
+check that one setup call adds one item, and edit the arguments where a realistic value matters. On
+`demo/r/slowboard` it picks `AddPost` and measures the same `TopAuthor` O(n²) as the hand-written config.
+
 Placeholders: `{i}` item index, `{n}` size, `{mid}` n/2, `{last}` n−1, `{caller}` the address making the call. Argument types are read from the function signatures, so `"{mid}"` becomes an `int` and `"bench {n}"` a string. Optional: `ugnotPerGas` (default 0.001, i.e. Onyx's 1ugnot/1000gas), `storagePrice` (default 100 ugnot/byte), `gasWanted`.
 
 **Realms with one entry per address.** `"setup": {"callers": "distinct", "steps": [...]}` makes each iteration a new user (an address derived from the iteration number) that runs every step; `"before"` runs calls once first; a call's `"caller"` is `"first"` (the user of iteration 0) or `"fresh"` (a user the setup never saw). [casestudy/whisper/bench.json](../casestudy/whisper/bench.json) registers and sends a message per user. Chain mode signs with one key, so it refuses these workloads.

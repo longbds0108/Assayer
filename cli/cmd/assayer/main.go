@@ -36,6 +36,7 @@ Usage:
   assayer lint <dir | gno.land/r/...> [-fail-on high]
   assayer gas -config bench.json [-mode offline|chain] [-dir pkgdir]
   assayer explain [RULE]
+  assayer init <dir> [-o bench.json]   (a starter bench config from the realm's exported functions)
   assayer review report.json [-out dir]
   assayer diff old.json new.json [-max 10]
   assayer submit report.json [-exec] [-board path] [-key k] [-remote r] [-chainid c]
@@ -70,6 +71,8 @@ func main() {
 		err = cmdGas(args)
 	case "explain":
 		err = cmdExplain(args)
+	case "init":
+		err = cmdInit(args)
 	case "review":
 		err = cmdReview(args)
 	case "diff":

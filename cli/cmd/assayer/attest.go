@@ -7,17 +7,21 @@ import (
 	"bufio"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 
 	"assayer/internal/chain"
+	"assayer/internal/gas"
 	"assayer/internal/report"
+	"assayer/internal/source"
 	"assayer/internal/verify"
 )
 
@@ -320,4 +324,58 @@ func keyAddress(k chain.Gnokey) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("no key %q in gnokey list (pass -addr g1…)", k.Key)
+}
+
+// cmdInit writes a starter bench config for a realm directory: a setup that
+// grows the state with one write function, and one measured call per
+// exported function whose arguments it can fill.
+func cmdInit(args []string) error {
+	fs := flag.NewFlagSet("init", flag.ExitOnError)
+	out := fs.String("o", "bench.json", "where to write the config")
+	force := fs.Bool("force", false, "overwrite the file if it exists")
+	pos, err := parse(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) != 1 {
+		return errors.New("usage: assayer init <realm dir> [-o bench.json] [-force]")
+	}
+	pkg, err := source.LoadDir(pos[0])
+	if err != nil {
+		return err
+	}
+	var files []gas.File
+	for _, f := range pkg.Sources() {
+		files = append(files, gas.File{Name: f.Name, Body: f.Body})
+	}
+	res, err := gas.Starter(pkg.PkgPath, files)
+	if err != nil {
+		return err
+	}
+	c := res.Config
+	if c.Setup.Func == "" {
+		return errors.New("no exported crossing function (func F(cur realm, …)) with string, int, bool or address arguments to grow the state with: write the setup by hand (docs/GAS.md)")
+	}
+	absOut, _ := filepath.Abs(*out)
+	absDir, _ := filepath.Abs(pos[0])
+	if rel, err := filepath.Rel(filepath.Dir(absOut), absDir); err == nil {
+		c.Dir = filepath.ToSlash(rel)
+	}
+	if _, err := os.Stat(*out); err == nil && !*force {
+		return fmt.Errorf("%s exists (add -force to overwrite)", *out)
+	}
+	b, err := json.MarshalIndent(c, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(*out, append(b, '\n'), 0o644); err != nil {
+		return err
+	}
+	fmt.Fprintf(os.Stderr, "wrote %s for %s: setup %s(%s), %d call(s) measured\n", *out, c.PkgPath, c.Setup.Func, strings.Join(c.Setup.Args, ", "), len(c.Calls))
+	for _, s := range res.Skipped {
+		fmt.Fprintln(os.Stderr, "  not measured:", s)
+	}
+	fmt.Fprintln(os.Stderr, "check that the setup adds one item per call and that the arguments make sense ({i} item index, {n} size, {mid} n/2, {caller} the caller), then:")
+	fmt.Fprintf(os.Stderr, "  assayer audit %s -config %s\n", pos[0], *out)
+	return nil
 }

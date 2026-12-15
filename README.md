@@ -111,6 +111,7 @@ The board counts an attestation only from a wallet other than the publisher's, a
 | [docs/GAS.md](docs/GAS.md) | bench configs, offline and chain measurement, the fit, forecasts, scoring |
 | [docs/BOARD.md](docs/BOARD.md) | the on-chain board: trust model, API, reports on Onyx, the sealed (commit-reveal) board and its limits, deploying your own |
 | [docs/CONFIRM.md](docs/CONFIRM.md) | re-run a board report and confirm it from your own wallet, step by step |
+| [docs/MCP.md](docs/MCP.md) | coding agents: the MCP server in three steps, with an example prompt |
 | [docs/CI.md](docs/CI.md) | the GitHub Action: audit a realm on every pull request, fail on serious findings |
 | [docs/EVALUATION.md](docs/EVALUATION.md) | precision on 35 realms by other builders in five samples, with every verdict |
 | [casestudy/whisper](casestudy/whisper/README.md) | before and after on another team's realm |
