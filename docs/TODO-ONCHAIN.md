@@ -74,6 +74,20 @@ Mainnet realm or package path: gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9
 The Realm health reports in section 1 stay on Onyx: the realms they audit are deployed there, and the
 mainnet GNOT is better kept for the deploy.
 
+## 0a. Publish the Realm health reports on mainnet (after reports 1 to 5)
+
+`scripts/publish-health.sh mainnet deployer` fetches each realm of the Realm health batch from mainnet and
+prints one `assayer submit` per realm whose deployed bytes are the ones audited. On 2026-12-15 it found 10
+of the 11 with the same sha256 on mainnet as on Onyx; `gno.land/r/sys/params` has other bytes on mainnet
+(`4ff959e03507…`, audited `595cdea74373…`), so the script prints an audit of the mainnet bytes first.
+
+```bash
+scripts/publish-health.sh mainnet deployer      # prints the commands; nothing is sent
+```
+
+Run the printed commands one by one. Each `submit -exec` simulates, then broadcasts; gnokey asks for the
+password in the terminal. They become reports 6 and up, so run them after `ONLY=reports`.
+
 ## 0b. Deploy the sealed board (`assayer3/board`, commit-reveal)
 
 New package, new path: `gno.land/r/g1yd9jn96nrgg8qyfkpcavxxvrp9g5u7nja3s9ex/assayer3/board`. Nothing

@@ -128,6 +128,15 @@ A target that starts with `gno.land/` is fetched from the chain (`vm/qfile`, def
 assayer audit gno.land/r/gnoland/blog
 ```
 
+### Hackathon realms
+
+`scripts/audit-hackathon.sh` audits every realm listed in `docs/hackathon/realms.txt` (one package path per
+line, then `mainnet` or `onyx`, then an optional bench config) from the chain it is deployed on. It writes
+`docs/hackathon/<realm>/report.{json,md}`, a draft issue for the realm's authors in
+`docs/hackathon/<realm>/issue.md` (nothing is posted) and a table of all of them in `docs/hackathon/SUMMARY.md`.
+A realm that cannot be fetched is listed there with the error. `scripts/audit-hackathon.sh gno.land/r/x/y`
+audits just the realms given.
+
 ### Realm health (a batch of deployed realms)
 
 `scripts/audit-batch.sh` fetches the realms listed in `scripts/batch/realms.tsv` from Onyx and audits

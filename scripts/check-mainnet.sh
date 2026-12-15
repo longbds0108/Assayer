@@ -8,7 +8,7 @@
 # "live", or "inert" while its package review is pending), the deployer's
 # balance, the board's report count, and for each report on mainnet whether its
 # resultHash, source hash, package and tool equal the Onyx report with the same id.
-# Exits 0 when every package is live and every mainnet report matches Onyx.
+# Exits 0 when every package is live and reports 1 to 5 are on mainnet and match Onyx.
 #
 # The Onyx reports are read from the testnet, or from the local copies that
 # scripts/deploy-mainnet.sh uses ($MIRROR/reports/<id>.json) when it is down.
@@ -60,7 +60,15 @@ if ! stats=$(abci "$REMOTE" vm/qrender "$BOARD:api/stats" 2>/dev/null); then
 fi
 n=$(printf '%s' "$stats" | python3 -c 'import json,sys; print(json.load(sys.stdin)["reports"])')
 echo "Board: $n report(s) on mainnet"
+if ((n < 5)); then
+	ok=0
+	echo "  reports 1 to 5 (the Onyx copies) are not all on mainnet yet: ONLY=reports scripts/deploy-mainnet.sh <key>"
+fi
 for ((id = 1; id <= n; id++)); do
+	if ((id > 5)); then # later reports (Realm health, new audits) are not copies of Onyx's
+		abci "$REMOTE" vm/qrender "$BOARD:api/report/$id" | python3 -c "import json,sys; m=json.load(sys.stdin); print('  #%s %s  overall %s  attested %s' % (m['id'], m['pkgpath'], m['scores']['overall'], m.get('confirmations', 0)))"
+		continue
+	fi
 	abci "$REMOTE" vm/qrender "$BOARD:api/report/$id" >"$work/m$id.json"
 	if ! abci "$ONYX" vm/qrender "$BOARD:api/report/$id" >"$work/o$id.json" 2>/dev/null; then
 		if [[ -f "$MIRROR/reports/$id.json" ]]; then cp "$MIRROR/reports/$id.json" "$work/o$id.json"; else : >"$work/o$id.json"; fi
@@ -81,5 +89,5 @@ sys.exit(0 if match else 1)
 PY
 done
 echo
-[[ $ok == 1 ]] && echo "All packages live; every mainnet report matches Onyx." || echo "Not complete yet (see above)."
+[[ $ok == 1 ]] && echo "All packages live; reports 1 to 5 on mainnet match Onyx." || echo "Not complete yet (see above)."
 [[ $ok == 1 ]]

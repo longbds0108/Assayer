@@ -304,7 +304,10 @@ func (g Gnokey) bin() string {
 
 func (g Gnokey) common(o TxOpts) []string {
 	args := []string{"-gas-wanted", strconv.FormatInt(o.GasWanted, 10), "-gas-fee", o.GasFee,
-		"-broadcast", "-chainid", g.ChainID, "-remote", g.Remote, "-insecure-password-stdin"}
+		"-broadcast", "-chainid", g.ChainID, "-remote", g.Remote}
+	if !g.prompts() {
+		args = append(args, "-insecure-password-stdin")
+	}
 	if o.Simulate != "" {
 		args = append(args, "-simulate", o.Simulate)
 	}
@@ -356,9 +359,16 @@ func (g Gnokey) exec(args []string) (TxResult, string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, g.bin(), args...)
-	cmd.Stdin = strings.NewReader(g.Password + "\n")
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
+	if g.prompts() {
+		// gnokey reads the password from the terminal without echo and
+		// prints its prompt on stderr, which the user has to see.
+		cmd.Stdin = os.Stdin
+		cmd.Stderr = io.MultiWriter(&out, os.Stderr)
+	} else {
+		cmd.Stdin = strings.NewReader(g.Password + "\n")
+	}
 	err := cmd.Run()
 	s := out.String()
 	res, perr := ParseTx(s)
@@ -366,6 +376,24 @@ func (g Gnokey) exec(args []string) (TxResult, string, error) {
 		return res, s, fmt.Errorf("gnokey %s: %s", args[1], firstLine(s))
 	}
 	return res, s, perr
+}
+
+// prompts says whether gnokey should ask for the password itself: no
+// password was given and stdin is a terminal. Otherwise the password (empty
+// for a key without one) is piped with -insecure-password-stdin.
+func (g Gnokey) prompts() bool {
+	if g.Password != "" {
+		return false
+	}
+	st, err := os.Stdin.Stat()
+	if err != nil || st.Mode()&os.ModeCharDevice == 0 {
+		return false
+	}
+	// /dev/null is a character device too, but nobody can type into it.
+	if null, err := os.Stat(os.DevNull); err == nil && os.SameFile(st, null) {
+		return false
+	}
+	return true
 }
 
 // ShellQuote renders a command for display.

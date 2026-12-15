@@ -1,0 +1,5 @@
+# Realms built for the Gnome Tavern hackathon, audited by scripts/audit-hackathon.sh.
+# One per line: <pkgpath> [mainnet|onyx] [bench config, relative to the repo]
+# The network defaults to mainnet. Lines starting with # are ignored.
+# Example:
+#   gno.land/r/<namespace>/<realm>  mainnet
